@@ -18,8 +18,9 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--sky); color: var(--ink);
   font: 700 1.125rem/1.3 Grandstander, "Trebuchet MS", sans-serif;
-  -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent; overscroll-behavior: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
+.parents, .gate, input, textarea { user-select: text; -webkit-user-select: text; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 button img { pointer-events: none; }
 img { display: block; user-select: none; -webkit-user-drag: none; }
@@ -561,6 +562,8 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 /* ================= Đàn hát ================= */
 .song { background: #3a2f7c; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 1.5fr); }
 .game { grid-template-columns: minmax(0, 1fr); }
+/* Ghim hàng, để khi câu hỏi được giấu đi thì các phần khác không xô lệch */
+.sheet, .maze-field, .band { grid-row: 3; } .pots, .lyric { grid-row: 4; } .keys { grid-row: 5; }
 .song .call { position: static; transform: none; justify-self: center; white-space: normal; font-size: clamp(1.2rem, 4.4vmin, 1.9rem); }
 .song .gate-dots i { background: rgba(255, 255, 255, .3); } .song .gate-dots .on { background: #ffd533; }
 .band { display: flex; align-items: flex-end; justify-content: center; gap: min(5vw, 3rem); min-height: 0; padding-top: .6rem; }
@@ -580,7 +583,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   .stop { --s: min(25vw, calc(14 * var(--vh))); } .stop.chest { --s: min(34vw, calc(18 * var(--vh))); }
   .trip-walker { width: min(19vw, calc(10.5 * var(--vh))); margin-top: calc(min(25vw, 14 * var(--vh)) * -.4); }
   .trip-land { top: 13%; } .trip-sky img:nth-child(1) { top: 9%; } .trip-sky img:nth-child(2) { top: 10%; } .trip-sky img:nth-child(3) { display: none; }
-  .sheet svg { width: 100%; height: auto; }
+  .sheet svg { width: 100%; height: auto; } .game-go { width: 4.6rem; height: 4.6rem; padding: 1.15rem; }
 }
 @media (max-width: 600px) {
   .bar { flex-wrap: nowrap; }
@@ -604,6 +607,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   .paint .call, .maze .call, .song .call { position: absolute; top: calc(.75rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: 1.3rem; padding: .35rem 1.1rem .35rem .5rem; white-space: nowrap; }
   .paint .gate-dots, .maze .gate-dots, .song .gate-dots { visibility: hidden; }
   .paint, .maze { grid-template-rows: auto minmax(0, 1fr); } .song { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.3fr); }
+  .sheet, .maze-field, .band { grid-row: 2; } .lyric { grid-row: 3; } .keys { grid-row: 4; }
   .sheet { padding: 0 9rem .7rem 6rem; }
   .pots { position: absolute; right: max(.8rem, env(safe-area-inset-right)); top: 5.2rem; width: 8rem; gap: .8rem; padding: 0; } .pot { width: 3.1rem; }
   .game-go { right: auto; left: max(1rem, env(safe-area-inset-left)); bottom: 1.2rem; width: 4.6rem; height: 4.6rem; padding: 1.15rem; }

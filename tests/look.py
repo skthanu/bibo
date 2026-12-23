@@ -22,6 +22,7 @@ SCREENS = {
 MEASURE = """() => { const out = [];
  for (const b of document.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (!r.width || b.closest('[hidden]')) continue;
    const name = b.className + '/' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 20);
+   if (b.matches('.pot, .good, .stop, .go, .back-btn, .home-btn') && (r.width / r.height > 1.3 || r.height / r.width > 1.3)) out.push('méo: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
    const i = b.querySelector('img'); if (i) { const q = i.getBoundingClientRect(); if (q.width < 14 || q.height < 14 || !i.naturalWidth) out.push('hình mất: ' + name + ' ' + Math.round(q.width) + 'x' + Math.round(q.height)); else if (q.width < Math.min(r.width, r.height) * .3 && !b.classList.contains('cover')) out.push('hình quá nhỏ: ' + name); }
    if (r.top < innerHeight && r.bottom > 0 && !b.matches('.prop, .hider, .bubble') && (r.left < -4 || r.right > innerWidth + 4)) out.push('tràn ngang: ' + name);
    if (b.matches('.good, .go, .dock-btn, .dock-go, .home-btn, .back-btn, .choice, .pot, .bar-key') && r.bottom > innerHeight + 4) out.push('tràn dưới: ' + name);
@@ -51,6 +52,12 @@ async def main():
                     await pg.wait_for_selector(".game .call:not([hidden])", timeout=8000)
                     await pg.wait_for_timeout(300)
                 found = await pg.evaluate(MEASURE) + errs
+                if name in ("to-mau", "me-cung", "dan-hat"):  # cuối ván câu hỏi được giấu đi, bố cục phải giữ nguyên
+                    await pg.evaluate("document.querySelector('.call').hidden = true; const go = document.querySelector('.game-go'); if (go) go.hidden = false")
+                    await pg.wait_for_timeout(350)  # chờ nút Tiếp hiện hẳn
+                    found += ["cuối ván: " + x for x in await pg.evaluate(MEASURE)]
+                    if OUT:
+                        await pg.screenshot(path=str(OUT / f"{tag}-{name}-cuoi.png"))
                 errs.clear()
                 if OUT:
                     await pg.screenshot(path=str(OUT / f"{tag}-{name}.png"))
