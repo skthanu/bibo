@@ -211,7 +211,7 @@
   async function shop(app) {
     const level = app.level("shop"), COUNT = 6;
     const goods = app.pool(4, ["food", "fruits"]).slice(0, clamp(3 + level, 4, 8));
-    const most = level >= 5 ? 3 : level >= 2 ? 2 : 1; // cấp cao: khách gọi nhiều món, bé phải nhớ
+    const most = level >= 6 ? 3 : level >= 3 ? 2 : 1; // cấp cao: khách gọi nhiều món, bé phải nhớ
     const top = head(app, level), seat = h("div.seat"), counter = h("div.counter"), shelf = h("div.shelf");
     const repeat = h("button.call", { "aria-label": "Nghe lại", onclick: () => ask && ask() }, h("span.icon-box", {}, icon("speaker")));
     const ctx = app.show(h("div.game.shop", {}, top.bar, h("div.awning", { "aria-hidden": "true" }), h("div.hall", {}, seat, repeat), counter, shelf), { play: true, tune: "play" });
@@ -231,7 +231,8 @@
       const all = [...need];
       const guest = h("div.guest", {}, pic(guests[c]));
       seat.replaceChildren(guest);
-      counter.replaceChildren();
+      // Mỗi món khách gọi là một đĩa trống trên quầy, để bé thấy khách còn đợi mấy món.
+      counter.replaceChildren(...all.map(() => h("span.sold")));
       ask = () => talk(...all.filter(w => need.includes(w)).flatMap(w => [order(w), 250]));
       await wait(450);
       if (!ctx.alive) return;
@@ -244,8 +245,9 @@
             need.splice(need.indexOf(w), 1);
             if (!slips) app.heard(w.id, true);
             fx("right"); rehit(b, "bounce"); b.classList.remove("hint");
-            counter.append(h("span.sold", {}, pic(w.id)));
-            if (need.length) talk(w.id); else done();
+            const plate = counter.querySelector(".sold:not(.full)");
+            plate.classList.add("full"); plate.append(pic(w.id));
+            if (need.length) talk(w.id, 300, order(need[0])); else done(); // còn món thì khách nói lại ngay, phòng khi bé đưa nhanh quá chưa kịp nghe
           } else {
             slips++;
             if (slips === 1) app.heard(need[0].id, false);

@@ -8,8 +8,11 @@
 
   function playUrl(url, speed) {
     return new Promise(done => {
-      let guard;
+      let guard, over = false;
       const end = () => {
+        // Câu bị chen ngang còn báo lỗi muộn (AbortError) sau khi câu mới đã bắt đầu: chỉ được dọn đúng một lần, kẻo xóa nhầm của câu mới.
+        if (over) return;
+        over = true;
         clearTimeout(guard);
         voice.onended = voice.onerror = null;
         hush(false);
@@ -38,7 +41,8 @@
     return new Promise(done => {
       if (!root.speechSynthesis) return wait(1200 + text.length * 45).then(done);
       const u = new SpeechSynthesisUtterance(text), v = englishVoice();
-      const end = () => { clearTimeout(guard); u.onend = u.onerror = null; hush(false); release = null; done(); };
+      let over = false;
+      const end = () => { if (over) return; over = true; clearTimeout(guard); u.onend = u.onerror = null; hush(false); release = null; done(); };
       const guard = setTimeout(end, 3000 + text.length * 130);
       release = end;
       u.lang = "en-US"; if (v) u.voice = v;

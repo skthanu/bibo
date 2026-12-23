@@ -71,6 +71,35 @@ async def games(browser, url, name, levels, size):
     await pg.context.close()
 
 
+async def real_sound(browser, url):
+    """Tiếng thật, không giả lập: câu sau chen ngang lúc câu trước còn đang tải thì vẫn phải kết thúc đúng lúc."""
+    ctx = await browser.new_context()
+    pg = await ctx.new_page()
+    await pg.goto(url)
+    await pg.click(".welcome", force=True)
+    ms = await pg.evaluate("""async () => { const out = [];
+        for (let i = 0; i < 4; i++) { Sound.talk('line-hello'); const t = performance.now(); await Sound.talk('line-yes'); out.push(Math.round(performance.now() - t)); }
+        return out; }""")
+    check("tiếng: chen ngang liên tục không bị treo", max(ms) < 4000, f"{ms} ms")
+    await ctx.close()
+
+
+async def two_orders(browser, url):
+    """Khách gọi 2 món: đưa món đầu thật nhanh, khách phải nói rõ món còn lại."""
+    pg = await fresh(browser, url, {"levels": {"shop": 4}}, (390, 844))
+    await pg.evaluate("void G.play('shop')")
+    give = "() => { const n = CTX.probe().need[0]; [...document.querySelectorAll('.good')].find(b => b.word.en === n).click(); }"
+    await pg.wait_for_function("CTX.probe().need.length === 1"); await pg.evaluate(give)
+    await pg.wait_for_function("CTX.probe().need.length === 2")
+    plates = await pg.locator(".sold").count()
+    rest = await pg.evaluate("(() => { const n = CTX.probe().need[1], w = [...document.querySelectorAll('.good')].find(b => b.word.en === n).word; return w.id + (w.want ? '-want' : '-say') + '.mp3'; })()")
+    await pg.evaluate("PLAYED.clear()"); await pg.evaluate(give); await pg.wait_for_timeout(500)
+    heard = rest in await pg.evaluate("[...PLAYED]")
+    left = await pg.locator(".sold:not(.full)").count()
+    check("bán hàng: đưa xong món đầu thì khách nói ngay món còn lại, quầy còn một đĩa trống", plates == 2 and left == 1 and heard and not pg.errs, f"đĩa {plates}, trống {left}, nghe {heard} {pg.errs}")
+    await pg.context.close()
+
+
 async def back(browser, url):
     """Nút quay lại trong app và nút Back của máy."""
     pg = await fresh(browser, url, size=(390, 844))
@@ -168,7 +197,10 @@ async def village(browser, url):
     await buy("blue"); await buy("hat"); await buy("cat")
     s = await st()
     check("làng: mua khăn, mũ, con mèo", s["scarf"] == "blue" and s["worn"].get("hat") and [i["w"] for i in s["items"]] == ["toys-ball", "animals-cat"] and s["rice"] == r0 + 10 - 65, f"còn {s['rice']}")
-    await pg.wait_for_timeout(900)
+    # Mèo được đặt ngẫu nhiên và hay đi dạo, có lúc đứng đè lên quả bóng: cho đứng yên ở góc khác.
+    await pg.emulate_media(reduced_motion="reduce")
+    await pg.evaluate("Object.assign(G.state.items[1], { x: 40, y: 56 }); G.save(); G.village()")
+    await pg.wait_for_timeout(300)
     async def drag(sel, x, y):
         b = await pg.locator(sel).bounding_box()
         await pg.mouse.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2); await pg.mouse.down(); await pg.mouse.move(x, y, steps=6); await pg.mouse.up()
@@ -248,7 +280,7 @@ async def main():
                 **{f"paint{l}": games(b, file, "paint", l, (390, 844)) for l in range(1, 7)},
                 "maze1": games(b, file, "maze", 1, (390, 844)), "maze9": games(b, file, "maze", 9, (1180, 820)),
                 **{f"song{l}": games(b, file, "song", l, (390, 844)) for l in range(1, 6)},
-                "back": back(b, file), "journey": journey(b, file),
+                "back": back(b, file), "two": two_orders(b, file), "sound": real_sound(b, file), "journey": journey(b, file),
                 "stories": stories(b, file), "village": village(b, file), "ai": ai(b, base)}
         gate = asyncio.Semaphore(8)  # mở quá nhiều tab cùng lúc thì trình duyệt chậm, kết quả sai
 
