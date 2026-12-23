@@ -382,7 +382,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 .counter { min-height: calc(12 * var(--vh)); display: flex; align-items: flex-end; justify-content: center; gap: 1rem; background: #c98d5a; border-top: 1rem solid #e9b27d; padding: .4rem; }
 .sold { width: calc(10 * var(--vh)); animation: enter .4s; } .sold img { width: 100%; }
 .shelf { background: #a96f42; padding: 1rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); --s: min(20.5vw, calc(17 * var(--vh)), 8.5rem); display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
-.good { flex: none; width: var(--s); height: var(--s); padding: 13%; background: #fff3dd; border-radius: 1.2rem; box-shadow: 0 .4rem 0 #7e4e2a; }
+.good { flex: none; width: var(--s); height: var(--s); padding: calc(var(--s) * .13); background: #fff3dd; border-radius: 1.2rem; box-shadow: 0 .4rem 0 #7e4e2a; }
 .good:active { transform: translateY(.25rem); }
 .good img { width: 100%; height: 100%; }
 .good.bounce { animation: bounce .4s; } .good.shake { animation: shake .4s; } .good.hint { animation: nudge .9s infinite; outline: .4rem solid #ffd533; }

@@ -1,0 +1,63 @@
+"""Mở từng màn ở ba cỡ máy và đo: hình nào trong nút bị co mất, nút nào tràn khỏi màn hình, trang có bị cuộn ngang không.
+Chạy:  python tests/look.py [thư mục lưu ảnh chụp]
+"""
+import asyncio, sys
+from pathlib import Path
+from playwright.async_api import async_playwright
+
+sys.stdout.reconfigure(encoding="utf-8")
+ROOT = Path(__file__).resolve().parent.parent
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+SIZES = {"dt-doc": (390, 844), "dt-nho": (360, 640), "dt-ngang": (844, 390), "may-tinh-bang": (1180, 820)}
+SEED = """() => { const s = Progress.fresh(), d = Progress.dayOf(new Date());
+ for (const t of BIBO_DATA.topics) { s.lessons[t.id + '-0'] = d - 1; t.lessons.flat().forEach(w => Progress.learn(s, w.id, d - 1)); }
+ s.rice = 200; s.settings.limit = 0; s.levels = { shop: 5, night: 4 }; s.items = ['animals-cow', 'toys-ball', 'nature-tree'].map((w, i) => ({ w, x: 20 + i * 25, y: 70 })); localStorage.bibo = JSON.stringify(s); }"""
+SCREENS = {
+    "lang": "G.village()", "tui-do": "G.village(); [...document.querySelectorAll('.dock-btn')].pop().click()", "bac-thang": "G.map()", "so-sticker": "G.book()",
+    "chay": "void G.play('run')", "ban-hang": "void G.play('shop')", "tim-dem": "void G.play('night')", "tu-sach": "G.stories()",
+    "chuyen": "void Stories.play(G, BIBO_STORIES[3])", "nhan-lua": "G.win({ game: 'run', rice: 30, up: true, color: '#8FD14F', again() {} })", "bai-hoc": "G.map(); document.querySelector('.lesson').click()",
+}
+# Chỉ xét phần tử đang ở trong tầm nhìn; đồ vật bay, chạy hoặc cố ý giấu thì bỏ qua.
+MEASURE = """() => { const out = [];
+ for (const b of document.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (!r.width || b.closest('[hidden]')) continue;
+   const name = b.className + '/' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 20);
+   const i = b.querySelector('img'); if (i) { const q = i.getBoundingClientRect(); if (q.width < 14 || q.height < 14 || !i.naturalWidth) out.push('hình mất: ' + name + ' ' + Math.round(q.width) + 'x' + Math.round(q.height)); else if (q.width < Math.min(r.width, r.height) * .3 && !b.classList.contains('cover')) out.push('hình quá nhỏ: ' + name); }
+   if (r.top < innerHeight && r.bottom > 0 && !b.matches('.prop, .hider, .bubble') && (r.left < -4 || r.right > innerWidth + 4)) out.push('tràn ngang: ' + name);
+   if (b.matches('.good, .go, .dock-btn, .home-btn, .choice, .back') && r.bottom > innerHeight + 4) out.push('tràn dưới: ' + name);
+   if (r.width < 34 || r.height < 34) out.push('nút quá bé: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+ if (document.documentElement.scrollWidth > innerWidth + 1) out.push('trang cuộn ngang'); return [...new Set(out)]; }"""
+
+
+async def main():
+    bad = 0
+    async with async_playwright() as p:
+        b = await p.chromium.launch(channel="chrome")
+
+        async def one(tag, size):
+            nonlocal bad
+            pg = await b.new_page(viewport=dict(width=size[0], height=size[1]))
+            errs = []
+            pg.on("pageerror", lambda e: errs.append(str(e)))
+            await pg.add_init_script("document.addEventListener('DOMContentLoaded', () => { const v = Village.open; Village.open = g => { window.G = g; return v(g); }; }, true)")
+            await pg.goto((ROOT / "index.html").as_uri())
+            await pg.evaluate(SEED)
+            await pg.reload()
+            await pg.evaluate("document.querySelector('.welcome').click()")
+            for name, js in SCREENS.items():
+                await pg.evaluate(js)
+                await pg.wait_for_timeout(1900 if name in ("ban-hang", "chay") else 900)
+                found = await pg.evaluate(MEASURE) + errs
+                errs.clear()
+                if OUT:
+                    await pg.screenshot(path=str(OUT / f"{tag}-{name}.png"))
+                if found:
+                    bad += 1
+                    print("  LỖI", tag, name, found)
+            await pg.close()
+
+        await asyncio.gather(*(one(t, s) for t, s in SIZES.items()))
+        await b.close()
+    print("HỎNG" if bad else "TẤT CẢ ĐẠT")
+    sys.exit(bool(bad))
+
+asyncio.run(main())
