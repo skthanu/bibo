@@ -25,9 +25,33 @@
     });
   }
 
+  // Giọng đọc có sẵn trong máy, dùng cho chuyện AI soạn (không có tiếng thu trước).
+  function englishVoice() {
+    const list = root.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)) : [];
+    const liked = /natural|premium|enhanced|samantha|ava|google us|aria|jenny|zira/i;
+    return list.sort((a, b) => (liked.test(b.name) - liked.test(a.name)) || (/US/i.test(b.lang) - /US/i.test(a.lang)))[0] || null;
+  }
+  if (root.speechSynthesis) speechSynthesis.getVoices(); // gọi sớm để trình duyệt nạp danh sách giọng
+
+  function speak(text) {
+    return new Promise(done => {
+      if (!root.speechSynthesis) return wait(1200 + text.length * 45).then(done);
+      const u = new SpeechSynthesisUtterance(text), v = englishVoice();
+      const end = () => { clearTimeout(guard); u.onend = u.onerror = null; document.body.classList.remove("talking"); release = null; done(); };
+      const guard = setTimeout(end, 3000 + text.length * 130);
+      release = end;
+      u.lang = "en-US"; if (v) u.voice = v;
+      u.rate = rate * .85; u.pitch = 1.1;
+      u.onend = u.onerror = end;
+      document.body.classList.add("talking");
+      speechSynthesis.speak(u);
+    });
+  }
+
   function stop() {
     turn++;
     voice.pause();
+    if (root.speechSynthesis) speechSynthesis.cancel();
     if (release) release();
   }
 
@@ -38,6 +62,7 @@
     const mine = turn;
     for (const p of parts) {
       if (typeof p === "number") await wait(p);
+      else if (p.say) await speak(p.say);
       else await playUrl(p.startsWith("blob:") ? p : `audio/${p}.mp3`, p.startsWith("blob:") ? 1 : rate);
       if (mine !== turn) return false;
     }
@@ -96,5 +121,5 @@
 
   const canRecord = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && root.MediaRecorder);
 
-  root.Sound = { talk, stop, fx, unlock, record, canRecord, wait, setSlow: on => { rate = on ? .8 : 1; } };
+  root.Sound = { talk, stop, fx, unlock, record, canRecord, wait, englishVoice, setSlow: on => { rate = on ? .8 : 1; } };
 })(window);

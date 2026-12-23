@@ -12,7 +12,11 @@ sys.stdout.reconfigure(encoding="utf-8")  # cửa sổ lệnh Windows
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://raw.githubusercontent.com/microsoft/fluentui-emoji/main/assets/"
 EXTRA = {"ui-star": "Star", "ui-book": "Notebook with decorative cover", "ui-basket": "Basket",
-         "ui-home": "House", "ui-gift": "Wrapped gift", "ui-mic": "Studio microphone"}
+         "ui-home": "House", "ui-gift": "Wrapped gift", "ui-mic": "Studio microphone",
+         "ui-rice": "Sheaf of rice", "ui-learn": "Graduation cap", "ui-shop": "Convenience store",
+         "ui-torch": "Flashlight", "ui-story": "Open book", "ui-flag": "Chequered flag", "ui-heart": "Sparkling heart",
+         "ui-replay": "Counterclockwise arrows button", "ui-lock": "Locked"}
+ONLY = set(sys.argv[1:])  # để trống: tải hết
 SIZE = 320
 
 
@@ -55,6 +59,8 @@ def main():
     pictures = {**json.loads((ROOT / "tools/pictures.json").read_text("utf-8")), **EXTRA}
     chick = None
     for word, name in pictures.items():
+        if ONLY and word not in ONLY:
+            continue
         if isinstance(name, int):
             chick = chick or fetch("Baby chick")
             img = flock(chick, name)

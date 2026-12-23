@@ -63,7 +63,7 @@ async def main():
                 pg.on("requestfailed", lambda r: "ERR_ABORTED" in (r.failure or "") or errors.append(f"thiếu {r.url.split('/')[-1]} {r.failure}"))
                 await pg.add_init_script(FAST)
                 await pg.goto((ROOT / "index.html").as_uri())
-                await pg.evaluate("document.querySelector('.welcome').click()")
+                await pg.evaluate("document.querySelector('.welcome').click(); document.querySelector('.dock-btn').click()")
                 await pg.evaluate("([t, i]) => document.querySelectorAll('.terrace')[BIBO_DATA.topics.length - 1 - t].querySelectorAll('.lesson')[i].click()", [k // 2, i])
                 await pg.evaluate(BOT, k % 3 == 0)
                 try:

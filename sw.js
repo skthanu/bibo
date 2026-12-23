@@ -3,14 +3,14 @@
 self.window = self;
 importScripts("js/data.js");
 
-const CACHE = "bibo-1";
+const CACHE = "bibo-2";
 const D = self.BIBO_DATA;
 const words = D.topics.flatMap(t => t.lessons.flat());
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
-  ...["data", "progress", "sound", "ui", "play", "parents", "app"].map(f => `js/${f}.js`),
+  ...["data", "story-data", "progress", "sound", "ui", "play", "village", "games", "stories", "ai", "parents", "app"].map(f => `js/${f}.js`),
   ...["grandstander", "andika", "andika-bold"].map(f => `fonts/${f}.woff2`),
-  ...["ui-star", "ui-book", "ui-basket", "ui-home", "ui-mic"].map(f => `img/${f}.webp`),
+  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay"].map(f => `img/ui-${f}.webp`),
   "img/icon-192.png",
   ...words.map(w => `img/${w.id}.webp`),
 ];
@@ -27,7 +27,7 @@ async function unpackAudio(cache) {
 }
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all([c.addAll(FILES), unpackAudio(c)])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))), unpackAudio(c)])).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
@@ -61,7 +61,7 @@ self.addEventListener("fetch", e => {
     if (/\.(mp3|webp|woff2|png)$/.test(url.pathname)) return hit || fetch(req);
     // Mã nguồn: ưu tiên bản mới, mất mạng thì dùng bản đã lưu.
     try {
-      const fresh = await fetch(req);
+      const fresh = await fetch(req, { cache: "no-cache" });
       if (fresh.ok) cache.put(url.pathname, fresh.clone());
       return fresh;
     } catch (err) {

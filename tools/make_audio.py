@@ -6,7 +6,7 @@ https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
 Chạy: python tools/make_audio.py <thư mục chứa 2 file trên> [--all | mã-từ ...]
 Mặc định chỉ tạo file còn thiếu.
 """
-import base64, json, subprocess, sys
+import base64, json, re, subprocess, sys
 from pathlib import Path
 import numpy as np
 import onnxruntime as ort
@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parent.parent
 VOICE = "af_heart"
 
 
-def load():
-    text = (ROOT / "js/data.js").read_text("utf-8")
+def load(name):
+    text = (ROOT / "js" / name).read_text("utf-8")
+    text = text[text.index("window."):]
     return json.loads(text[text.index("=") + 1:].strip().rstrip(";"))
 
 
@@ -38,11 +39,21 @@ def after_lead(x, sr, soonest):
     return None
 
 
+def voiced(x, sr):
+    loud = np.where(np.abs(x) > .012)[0]
+    return (loud[-1] - loud[0]) / sr
+
+
 def read(tts, text, speed):
+    # Lời có nhiều câu thì dễ bị cắt nhầm ở chỗ nghỉ giữa câu: so với bản đọc không có câu mồi.
+    full = 0
+    if re.search(r"[.!?,] ", text):
+        x, sr = tts.create(text, voice=VOICE, speed=speed, lang="en-us", trim=False)
+        full = voiced(x, sr)
     for lead, soonest in LEADS:
         x, sr = tts.create(lead + text, voice=VOICE, speed=speed, lang="en-us", trim=False)
         x = after_lead(x, sr, soonest)
-        if x is not None:
+        if x is not None and voiced(x, sr) > full * .82:
             return x, sr
     raise SystemExit(f"Không tách được câu mồi khỏi: {text}")
 
@@ -67,12 +78,21 @@ def level(x):
 def main():
     model = Path(sys.argv[1])
     only = [a for a in sys.argv[2:] if a != "--all"]
-    data = load()
+    data = load("data.js")
     jobs = [(f"line-{k}", v, 1.0) for k, v in data["lines"].items()]
     for t in data["topics"]:
         for w in (w for lesson in t["lessons"] for w in lesson):
             jobs += [(w["id"], w["en"].capitalize() + ".", .82), (w["id"] + "-say", w["say"], .88),
                      (w["id"] + "-ask", w["ask"], .9)]
+            if "want" in w:
+                jobs.append((w["id"] + "-want", w["want"], .88))
+    for s in load("story-data.js"):
+        for i, scene in enumerate(s["scenes"]):
+            name, act = f"story-{s['id']}-{i}", scene["act"]
+            jobs.append((name, scene["text"], .88))
+            if act:
+                jobs.append((name + "-act", act["text"], .88))
+                jobs += [(f"{name}-r{k}", o["reply"], .9) for k, o in enumerate(act.get("options", []))]
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 6  # để chạy được vài nhóm từ cùng lúc
     tts = Kokoro.from_session(ort.InferenceSession(str(model / "kokoro-v1.0.onnx"), opts, providers=["CPUExecutionProvider"]),

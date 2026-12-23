@@ -8,7 +8,8 @@
 
   const dayOf = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
 
-  const fresh = () => ({ v: 1, words: {}, lessons: {}, days: {}, extra: {}, settings: { ...DEFAULTS } });
+  const fresh = () => ({ v: 1, words: {}, lessons: {}, days: {}, extra: {}, settings: { ...DEFAULTS },
+    rice: 0, items: [], own: {}, worn: {}, scarf: "red", wish: null, levels: {}, read: {}, aiStories: [] });
 
   function restore(raw) {
     try {

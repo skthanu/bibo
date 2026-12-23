@@ -1,4 +1,4 @@
-// Các màn hình: chào, ruộng bậc thang (chọn bài), bài học, sổ sticker, đi ngủ.
+// Nối các màn hình: chào, làng, ruộng bậc thang (chọn bài), bài học, trò chơi, chuyện, sổ sticker, đi ngủ.
 (function (root) {
   const { h, pic, tint, shuffle, calf, icon, shade } = root.UI;
   const { talk, fx, stop, unlock, wait } = root.Sound;
@@ -13,6 +13,7 @@
   let ctx = { alive: false };
   let counting = false, touched = Date.now();
   root.Sound.setSlow(state.settings.slow);
+  root.UI.look = root.Village.lookOf(state);
 
   function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* chế độ riêng tư: chơi được nhưng không nhớ */ } }
@@ -39,13 +40,68 @@
 
   /* ---------- Chào ---------- */
   function welcome() {
-    const go = () => { unlock(); fx("star"); home(); talk("line-hello"); };
+    const go = () => { unlock(); fx("star"); village(); talk("line-hello", 200, "line-village"); };
     show(h("button.welcome", { onclick: go, "aria-label": "Vào chơi" },
       h("span.title", {}, "Bi Bô"),
       h("span.stack", {}, DATA.topics.slice(0, 5).reverse().map((t, i) => h("i", { style: { ...tint(t.color), "--i": i } }))),
       calf("happy"),
       h("span.start", {}, icon("next"))));
   }
+
+  /* ---------- Làng và những gì các trò chơi cần ---------- */
+  const allWords = DATA.topics.flatMap(t => t.lessons.flat());
+  const game = {
+    get state() { return state; },
+    show, save, today, topicOf, wordOf,
+    knownWords: () => allWords.filter(w => w.id in state.words),
+    dueCount: () => P.dueWords(state, today()).filter(id => wordOf[id]).length,
+    isDue: id => id in state.words && state.words[id].due <= today(),
+    // Từ bé đã biết trong các chủ đề cần; thiếu thì mượn thêm từ đầu chủ đề. Không để hai từ trùng chữ (orange).
+    pool(min, topics, skip = []) {
+      const mine = allWords.filter(w => (!topics || topics.includes(topicOf[w.id].id)) && !skip.includes(topicOf[w.id].id));
+      const list = shuffle(mine.filter(w => w.id in state.words));
+      for (const w of mine) if (list.length < min && !list.includes(w)) list.push(w);
+      const seen = new Set();
+      return list.filter(w => !seen.has(w.en) && seen.add(w.en));
+    },
+    // Trò chơi cũng tính vào lịch ôn, nhưng chỉ với từ bé đã học.
+    heard(id, right) { if (id in state.words) { P.answer(state, id, right, today()); save(); } },
+    level: name => state.levels[name] || 1,
+    tired: () => P.isTired(state, today()),
+    play(name) { if (game.tired()) return sleepy(); root.Games[name](game); },
+    place(id) {
+      const it = { w: id, x: Math.round(12 + Math.random() * 76), y: Math.round(52 + Math.random() * 28) };
+      state.items.push(it); save();
+      return it;
+    },
+    village: () => village(), map: () => map(), book: () => book(), stories: () => root.Stories.shelf(game),
+    sleepy: () => sleepy(), parents: () => parents(), win: result => win(result),
+  };
+
+  function village() { root.UI.look = root.Village.lookOf(state); root.Village.open(game); }
+
+  // Hết một ván: nhận lúa, có thể lên cấp.
+  function win({ game: name, rice, up, again, color }) {
+    const tired = game.tired();
+    state.rice += rice;
+    if (name && up) state.levels[name] = game.level(name) + 1;
+    save();
+    show(h("div.finish", { style: tint(color) },
+      h("div.confetti", { "aria-hidden": "true" }, confetti()),
+      h("div.prize", {}, pic("ui-rice"), h("b", {}, "+" + rice)),
+      calf("happy"),
+      name && up ? h("p.levelup", {}, pic("ui-flag"), h("b", {}, game.level(name))) : null,
+      h("div.ground", { "aria-hidden": "true" }),
+      h("div.after", {},
+        !tired && h("button.tool.big", { "aria-label": "Chơi lại", onclick: () => { fx("tap"); again(); } }, pic("ui-replay")),
+        h("button.go", { "aria-label": "Về làng", onclick: () => { fx("tap"); tired ? sleepy() : village(); } }, icon("next")))), { play: true });
+    fx("star");
+    talk(400, name && up ? "line-levelup" : "line-finish");
+  }
+
+  const confetti = () => Array.from({ length: 26 }, (_, i) => h("i", {
+    style: { "--x": Math.random() * 100 + "%", "--d": Math.random() * .7 + "s", "--r": Math.random() * 720 - 360 + "deg", background: shade(DATA.topics[i % DATA.topics.length].color, i % 2 ? 0 : -.12) },
+  }));
 
   /* ---------- Ruộng bậc thang ---------- */
   const CREST = [
@@ -54,7 +110,7 @@
     "M0 44C120 14 260 16 420 40S760 60 1000 20V100H0Z",
   ];
 
-  function home() {
+  function map() {
     const next = P.nextLesson(state, DATA), due = P.dueWords(state, today()).length;
     let here = null;
     const terraces = DATA.topics.map((t, ti) => {
@@ -73,10 +129,9 @@
     }).reverse();
     show(h("div.home", {},
       h("header.bar", {},
-        h("span.brand", {}, "Bi Bô"),
+        h("button.tool", { onclick: () => { fx("tap"); village(); }, "aria-label": "Về làng" }, pic("ui-home")), h("span.gap"),
         due > 0 && h("button.tool", { onclick: () => { fx("tap"); startReview(); }, "aria-label": `Ôn tập ${due} từ` }, pic("ui-basket"), h("b", {}, due)),
-        h("button.tool", { onclick: () => { fx("tap"); book(); }, "aria-label": "Sổ sticker" }, pic("ui-book")),
-        h("button.adult", { onclick: () => root.Parents.gate(() => parents()) }, "Bố mẹ")),
+        h("button.tool", { onclick: () => { fx("tap"); book(); }, "aria-label": "Sổ sticker" }, pic("ui-book"))),
       h("div.top-sky", { "aria-hidden": "true" }, pic("nature-sun"), pic("nature-cloud"), pic("nature-cloud")),
       h("main.field", {}, terraces)), { play: false });
     if (here) here.scrollIntoView({ block: "center" });
@@ -120,7 +175,7 @@
   function startReview() {
     if (P.isTired(state, today())) return sleepy();
     const words = P.dueWords(state, today()).map(id => wordOf[id]).filter(Boolean).slice(0, 8);
-    if (!words.length) return home();
+    if (!words.length) return village();
     const steps = words.map(w => c => Play.find(c, w, options(w, 4)));
     if (words.length >= 3) steps.splice(4, 0, c => Play.pairs(c, words.slice(0, 4)));
     steps.push(c => Play.speak(c, words[0]));
@@ -133,7 +188,7 @@
     const next = h("button.go", { "aria-label": "Tiếp", hidden: true }, icon("next"));
     const guide = h("button.guide", { "aria-label": "Nghe lại", onclick: () => { if (c.again) { fx("tap"); c.again(); } } }, calf(), h("span.say", {}, icon("speaker")));
     const el = h("div.play", { style: tint(color) },
-      h("header.head", {}, h("button.home-btn", { "aria-label": "Về nhà", onclick: () => { fx("tap"); home(); } }, pic("ui-home")), bar),
+      h("header.head", {}, h("button.home-btn", { "aria-label": "Về làng", onclick: () => { fx("tap"); village(); } }, pic("ui-home")), bar),
       main, h("div.ground", { "aria-hidden": "true" }), h("footer.foot", {}, guide, next));
     const c = show(el, { play: true });
     Object.assign(c, {
@@ -157,28 +212,40 @@
     finish(color, words);
   }
 
+  // Xong bài: mở quà. Trong quà là một thứ vừa học, mang về làng được.
   function finish(color, words) {
-    const tired = P.isTired(state, today());
-    const bits = Array.from({ length: 26 }, (_, i) => h("i", {
-      style: { "--x": Math.random() * 100 + "%", "--d": Math.random() * .7 + "s", "--r": Math.random() * 720 - 360 + "deg", background: shade(DATA.topics[i % DATA.topics.length].color, i % 2 ? 0 : -.12) },
-    }));
+    const tired = game.tired(), useful = words.filter(w => root.Village.useOf(w.id, topicOf) === "place");
+    const present = useful.length ? shuffle(useful)[0] : null;
+    let taps = 0;
+    state.rice += 20;
+    if (present && state.items.length < 40) game.place(present.id);
+    save();
+    const go = h("button.go", { "aria-label": "Về làng", hidden: true, onclick: () => { fx("tap"); tired ? sleepy() : village(); } }, icon("next"));
+    const box = h("button.gift", { "aria-label": "Mở quà", onclick: () => {
+      if (taps >= 3) return;
+      taps++;
+      fx("pop"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+      if (taps < 3) return;
+      fx("star");
+      box.replaceChildren(pic(present ? present.id : "ui-rice"));
+      box.classList.add("opened");
+      box.parentNode.append(h("div.confetti", { "aria-hidden": "true" }, confetti()));
+      go.hidden = false;
+      present ? talk(300, present.id, 250, present.id + "-say") : talk(300, "line-finish");
+    } }, pic("ui-gift"));
     show(h("div.finish", { style: tint(color) },
-      h("div.confetti", { "aria-hidden": "true" }, bits),
       h("div.won", {}, words.slice(0, 8).map((w, i) => h("button.sticker", { "aria-label": w.en, style: { "--i": i }, onclick: () => { fx("tap"); talk(w.id); } }, pic(w.id)))),
-      calf("happy"),
-      h("div.ground", { "aria-hidden": "true" }),
-      h("div.after", {},
-        h("button.tool.big", { "aria-label": "Sổ sticker", onclick: () => { fx("tap"); book(); } }, pic("ui-book")),
-        h("button.go", { "aria-label": "Tiếp", onclick: () => { fx("tap"); tired ? sleepy() : home(); } }, icon("next")))), { play: true });
+      box, h("div.prize.small", {}, pic("ui-rice"), h("b", {}, "+20")),
+      h("div.ground", { "aria-hidden": "true" }), h("div.after", {}, go)), { play: true });
     fx("star");
-    talk(500, "line-finish");
+    talk(500, "line-finish", 200, "line-gift");
   }
 
   /* ---------- Sổ sticker ---------- */
   function book() {
     const known = DATA.topics.flatMap(t => t.lessons.flat()).filter(w => w.id in state.words).length;
     show(h("div.book", {},
-      h("header.head", {}, h("button.home-btn", { "aria-label": "Về nhà", onclick: () => { fx("tap"); home(); } }, pic("ui-home")),
+      h("header.head", {}, h("button.home-btn", { "aria-label": "Về làng", onclick: () => { fx("tap"); village(); } }, pic("ui-home")),
         h("p.count", {}, pic("ui-star"), h("b", {}, known))),
       DATA.topics.map(t => h("section.page", { style: tint(t.color) },
         h("h2", { lang: "en" }, t.en),
@@ -195,24 +262,26 @@
 
   /* ---------- Hết giờ chơi ---------- */
   function sleepy() {
-    show(h("div.night", {},
+    show(h("div.bedtime", {},
       pic("nature-moon", ".moon"),
       calf("sleep"),
       h("p", {}, `Hôm nay chơi đủ ${state.settings.limit} phút rồi. Mai mình chơi tiếp nhé!`),
-      h("button.adult", { onclick: () => root.Parents.gate(() => { P.giveMore(state, 10, today()); save(); home(); }) }, "Bố mẹ cho chơi thêm 10 phút"),
-      h("button.adult", { onclick: () => home() }, "Về nhà")));
+      h("button.adult", { onclick: () => root.Parents.gate(() => { P.giveMore(state, 10, today()); save(); village(); }) }, "Bố mẹ cho chơi thêm 10 phút"),
+      h("button.adult", { onclick: () => village() }, "Về làng")));
     talk("line-sleepy");
   }
 
-  function parents() {
+  function parents(idea) {
     show(root.Parents.page({
-      state, data: DATA, today: today(), topicOf, wordOf, back: home,
+      state, data: DATA, today: today(), topicOf, wordOf, back: village, game, idea,
       changed: () => { save(); root.Sound.setSlow(state.settings.slow); },
-      reset: () => { const keep = state.settings; state = P.fresh(); state.settings = keep; save(); parents(); },
+      reset: () => { const { settings, aiStories } = state; state = P.fresh(); Object.assign(state, { settings, aiStories }); save(); root.UI.look = root.Village.lookOf(state); parents(); },
     }));
   }
 
   welcome();
+  // Bố mẹ vừa kết nối xong và được đưa về đây: mở lại góc bố mẹ và soạn tiếp.
+  root.AI.resume().then(r => { if (r) parents(r.idea); }, e => parents({ error: e.message }));
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     const link = h("link", { rel: "manifest", href: "manifest.webmanifest" });
     document.head.append(link);

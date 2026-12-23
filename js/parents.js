@@ -24,7 +24,7 @@
     input.focus();
   }
 
-  function page({ state, data, today, topicOf, wordOf, back, changed, reset }) {
+  function page({ state, data, today, topicOf, wordOf, back, changed, reset, game, idea }) {
     const P = root.Progress, all = Object.keys(wordOf), known = all.filter(id => id in state.words);
     const minutes = Math.round((state.days[today] || 0) / 60);
     const week = Array.from({ length: 7 }, (_, i) => Math.round((state.days[today - 6 + i] || 0) / 60));
@@ -69,7 +69,7 @@
     }, "Xóa tiến độ, học lại từ đầu");
 
     return h("div.parents", {},
-      h("header", {}, h("button.plain", { onclick: back }, "Về màn hình của bé"), h("h1", {}, "Góc bố mẹ")),
+      h("header", {}, h("button.plain", { onclick: back }, "Về làng của bé"), h("h1", {}, "Góc bố mẹ")),
       h("p.lead", {}, known.length
         ? `Bé đã gặp ${known.length} trên ${all.length} từ. Hôm nay chơi ${minutes} phút, 7 ngày qua ${sum} phút.`
         : `Bé chưa học bài nào. Mỗi bài có 4–5 từ và dài vài phút, bắt đầu ở bậc thang dưới cùng.`),
@@ -77,6 +77,8 @@
       latest && h("section", {}, h("h2", {}, "Nói với bé hôm nay"),
         h("p", {}, "Nghe tiếng Anh từ người thân, trong lúc sinh hoạt, giúp bé nhớ lâu hơn bất kỳ ứng dụng nào. Thử những câu của bài gần nhất:"),
         h("ul.phrases", {}, latest.map(w => h("li", {}, pic(w.id), h("span", {}, h("b", { lang: "en" }, w.say), h("small", {}, w.vi)), listen(w.id + "-say", w.say))))),
+
+      writer({ state, data, wordOf, topicOf, changed, game, idea, today }),
 
       hard.length > 0 && h("section", {}, h("h2", {}, "Từ bé hay nhầm"),
         h("ul.phrases", {}, hard.map(id => h("li", {}, pic(id), h("span", {}, h("b", { lang: "en" }, wordOf[id].en), h("small", {}, `${wordOf[id].vi}, nhầm ${state.words[id].miss} lần`)), listen(id, wordOf[id].en))))),
@@ -97,8 +99,60 @@
         wipe),
 
       h("section", {}, h("h2", {}, "Bé học thế nào"),
-        h("p", {}, "Mỗi từ mới được hỏi lại ngay trong bài, rồi sau 1, 2, 4, 8, 16 và 30 ngày. Khi có từ tới hạn, chiếc giỏ hiện ở góc trên màn hình của bé. Bé chọn sai thì được nghe tên hình vừa chọn và thử lại, không bị trừ điểm."),
-        h("p", {}, "Mỗi ngày một bài và một lần mở giỏ là đủ. Tiến độ chỉ lưu trên máy này, trong trình duyệt này.")));
+        h("p", {}, "Mỗi từ mới được hỏi lại ngay trong bài, rồi sau 1, 2, 4, 8, 16 và 30 ngày. Khi có từ tới hạn, chiếc giỏ hiện ở góc trên ruộng bậc thang. Bé chọn sai thì được nghe tên hình vừa chọn và thử lại, không bị trừ điểm."),
+        h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được dùng để xây làng, mỗi món đồ là một từ bé đã học. Lúa không mua được bằng tiền thật."),
+        h("p", {}, "Mỗi ngày một bài mới rồi chơi tùy thích trong giờ cho phép là đủ. Tiến độ chỉ lưu trên máy này, trong trình duyệt này.")));
+  }
+
+  /* ----- Nhờ AI soạn chuyện ----- */
+  let drafts = []; // chuyện vừa soạn, chờ bố mẹ duyệt; tắt trang là mất
+  function writer({ state, data, wordOf, topicOf, changed, game, idea, today }) {
+    const P = root.Progress, AI = root.AI;
+    const box = h("textarea", { id: "idea", rows: 2, maxlength: 80, placeholder: "Ví dụ: đi biển, xe cứu hỏa, chú mèo lười" });
+    if (typeof idea === "string") box.value = idea;
+    const note = h("p.note", { role: "status" }), list = h("div.drafts"), go = h("button.solid", { onclick: start });
+    const label = () => { go.textContent = AI.ready() ? "Soạn 3 chuyện" : "Kết nối OpenRouter và soạn 3 chuyện"; };
+
+    function start() {
+      if (!AI.canConnect()) { note.textContent = "Phần này chỉ chạy ở bản trên web: skthanu.github.io/bibo"; return; }
+      AI.ready() ? write() : AI.connect(box.value).catch(() => { note.textContent = "Trình duyệt này không mở được trang kết nối. Thử Chrome hoặc Safari bản mới."; });
+    }
+    async function write() {
+      go.disabled = true;
+      note.textContent = "AI đang soạn, đợi khoảng một phút nhé.";
+      try {
+        const words = data.topics.filter(t => t.id !== "numbers").flatMap(t => t.lessons.flat());
+        const focus = [...new Set([...P.hardWords(state), ...P.dueWords(state, today), ...Object.keys(state.words)])].filter(id => wordOf[id] && topicOf[id].id !== "numbers").slice(0, 12).map(id => wordOf[id]);
+        drafts = [...await AI.write(box.value, words, focus, wordOf), ...drafts];
+        note.textContent = "Xong. Bố mẹ đọc qua rồi chọn chuyện cho bé.";
+      } catch (e) { note.textContent = e.message; }
+      go.disabled = false;
+      label(); draw();
+    }
+    const said = a => !a ? "" : a.type === "choose" ? `${a.text} ${a.options.map(o => `[${wordOf[o.word].en}] ${o.reply}`).join(" ")}` : a.text;
+    function card(s, kept) {
+      const drop = () => { if (kept) state.aiStories.splice(state.aiStories.indexOf(s), 1); else drafts.splice(drafts.indexOf(s), 1); changed(); draw(); };
+      return h("details.draft", {}, h("summary", {}, h("b", { lang: "en" }, s.title), h("small", {}, s.vi)),
+        h("ol", {}, s.scenes.map(c => h("li", {}, h("span", { lang: "en" }, c.text), h("small", {}, c.vi), c.act && h("small", { lang: "en" }, said(c.act))))),
+        h("div.row", {},
+          h("button.plain", { onclick: () => root.Stories.play(game, s, { preview: () => game.parents() }) }, "Xem thử"),
+          !kept && h("button.solid", { onclick: () => { drafts.splice(drafts.indexOf(s), 1); state.aiStories.push(s); state.aiStories.splice(0, Math.max(0, state.aiStories.length - 30)); changed(); draw(); } }, "Cho bé xem"),
+          h("button.plain.danger", { onclick: drop }, kept ? "Xóa chuyện" : "Bỏ")));
+    }
+    function draw() {
+      list.replaceChildren(
+        ...(drafts.length ? [h("h3", {}, "Chờ bố mẹ duyệt"), ...drafts.map(s => card(s, false))] : []),
+        ...(state.aiStories.length ? [h("h3", {}, "Bé đang xem được"), ...state.aiStories.slice().reverse().map(s => card(s, true))] : []));
+    }
+    label(); draw();
+    if (idea && idea.error) note.textContent = idea.error;
+    else if (typeof idea === "string" && AI.ready()) setTimeout(write, 0);
+    return h("section.writer", {}, h("h2", {}, "Nhờ AI soạn chuyện mới"),
+      h("p", {}, "Gõ thứ bé đang thích. AI viết 3 chuyện tương tác bằng những từ bé cần ôn, bố mẹ đọc duyệt rồi bé mới thấy."),
+      h("label", { for: "idea" }, h("b", {}, "Ý tưởng")), box,
+      h("p", {}, h("small", {}, "Đừng gõ tên thật hay thông tin riêng của bé. Chỉ ý tưởng này và danh sách từ vựng được gửi đi, không gửi giọng nói. Cần tài khoản OpenRouter của người lớn có sẵn ít tiền, mỗi lần soạn tốn chưa tới 100 đồng. Quyền truy cập tự hết sau 1 giờ và không lưu trên máy.")),
+      go, note, list,
+      !root.Sound.englishVoice() && root.speechSynthesis && h("p", {}, h("small", {}, "Chuyện AI dùng giọng đọc của máy. Nếu bấm Xem thử mà không nghe tiếng, máy chưa có giọng tiếng Anh: vào cài đặt của máy, mục giọng đọc, tải thêm giọng English (US).")));
   }
 
   root.Parents = { gate, page };

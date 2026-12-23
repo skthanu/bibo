@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><meta charset="utf-8"><title>Kiểm thử nhịp ôn tập</title>
 <body style="font:16px/1.6 sans-serif;padding:1rem"><h1>Kiểm thử nhịp ôn tập</h1><ol id="out"></ol>
-<script src="../js/data.js"></script><script src="../js/progress.js"></script>
+<script src="../js/data.js"></script><script src="../js/progress.js"></script><script src="../js/story-data.js"></script><script src="../js/ai.js"></script>
 <script>
 const P = Progress, D = BIBO_DATA, results = [];
 function test(name, fn) { let err = ""; try { fn(); } catch (e) { err = e.message; } results.push({ name, err }); }
@@ -38,6 +38,28 @@ test("Kho từ: mã không trùng, đủ trường", () => {
   const all = D.topics.flatMap(t => t.lessons.flat()); eq(new Set(all.map(w => w.id)).size, all.length);
   for (const w of all) for (const k of ["id", "en", "vi", "say", "ask"]) if (!w[k]) throw Error(`${w.id} thiếu ${k}`);
 });
+const W = {}; D.topics.forEach(t => t.lessons.flat().forEach(w => { W[w.id] = w; }));
+const scene = x => ({ text: "Hi.", vi: "Chào.", cast: ["animals-cat"], act_type: "none", act_text: "", target: "", options: [], ...x });
+const story = scenes => ({ stories: [{ title: "T", title_vi: "V", bg: "sea", scenes }] });
+const doit = scene({ act_type: "do", act_text: "Jump!" });
+test("Chuyện AI đúng dạng thì giữ đủ cảnh và hoạt động", () => {
+  const [s] = AI.tidy(story([doit, scene({ cast: ["animals-cat", "animals-dog"], act_type: "tap", act_text: "Find the dog!", target: "animals-dog" }),
+    scene({ act_type: "choose", act_text: "What now?", options: [{ word: "toys-ball", reply: "Bounce!" }, { word: "toys-kite", reply: "Up!" }] }), scene()]), W);
+  eq(s.scenes.map(c => c.act && c.act.type), ["do", "tap", "choose", null]); eq(s.bg, "sea");
+});
+test("Hoạt động sai dạng bị bỏ, cảnh vẫn dùng được", () => {
+  const [s] = AI.tidy(story([doit, scene({ act_type: "tap", act_text: "Find!", target: "animals-dog" }), scene({ act_type: "choose", act_text: "?", options: [{ word: "toys-ball", reply: "A" }] }), scene()]), W);
+  eq(s.scenes.map(c => c.act && c.act.type), ["do", null, null, null]);
+});
+test("Cảnh có từ xấu, hình lạ, chữ lạ hoặc quá dài bị loại", () => {
+  eq(AI.tidy(story([doit, scene(), scene({ text: "He has a gun." }), scene({ cast: ["dragon"] }), scene({ text: "Xin chào bé" }), scene({ text: "a".repeat(200) })]), W), []);
+});
+test("AI trả về rác thì ra danh sách rỗng, không vỡ", () => { for (const x of [null, {}, { stories: 5 }, { stories: [null] }, { stories: [{}] }, story([null, 3])]) eq(AI.tidy(x, W), []); });
+test("Chuyện có sẵn qua được chính bộ lọc của AI", () => {
+  for (const s of BIBO_STORIES) { const [o] = AI.tidy({ stories: [{ ...s, title_vi: s.vi, scenes: s.scenes.map(c => scene({ text: c.text, vi: c.vi, cast: c.cast.filter(i => W[i]), act_type: c.act ? c.act.type : "none", act_text: c.act ? c.act.text : "", target: c.act && c.act.target || "", options: c.act && c.act.options || [] })) }] }, W);
+    if (!o || o.scenes.length !== s.scenes.length || o.scenes.some((c, i) => !c.act !== !s.scenes[i].act)) throw Error(s.id); }
+});
+test("Yêu cầu gửi AI: không dùng Gemini, cấm lưu dữ liệu", () => { const r = AI.request("x", Object.values(W), []); if (/gemini|google/i.test(r.model)) throw Error(r.model); eq(r.provider.zdr, true); eq(r.provider.data_collection, "deny"); });
 window.RESULTS = results;
 document.getElementById("out").append(...results.map(r => { const li = document.createElement("li"); li.textContent = r.err ? `LỖI: ${r.name} (${r.err})` : `Đạt: ${r.name}`; li.style.color = r.err ? "#b00020" : "#146c2e"; return li; }));
 </script>

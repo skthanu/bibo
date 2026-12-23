@@ -35,10 +35,21 @@
     return a;
   }
 
+  // Bô đang mặc gì (đổi trong làng, hiện ở mọi màn).
+  const look = { scarf: "#e8353f", hat: false, glasses: false };
+  const dress = svg => svg.replace("#E8353F", UI.look.scarf).replace("#C4222F", shade(UI.look.scarf, -.18));
+
   // Nghé Bô. mood: "" | "happy" | "sleep"
   const calf = (mood = "") => h("div.calf" + (mood ? "." + mood : ""), {
-    "aria-hidden": "true", html: `
-<svg viewBox="0 0 240 250">
+    "aria-hidden": "true", html: dress(BODY).replace("</g>\n</svg>", (UI.look.glasses ? '<image href="img/clothes-glasses.webp" x="60" y="28" width="120" height="120"/>' : "") + (UI.look.hat ? '<image href="img/clothes-hat.webp" x="55" y="-48" width="130" height="130"/>' : "") + "</g>\n</svg>") });
+
+  // Bản ảnh của Bô để vẽ lên canvas.
+  function calfImage() {
+    const svg = dress(BODY).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="500" ').replace(">", "><style>.mouth-open,.eyes-shut{display:none}</style>");
+    return Object.assign(new Image(), { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) });
+  }
+
+  const BODY = `<svg viewBox="0 0 240 250">
   <g class="calf-body">
     <path d="M62 244c-10-54 14-92 58-92s68 38 58 92z" fill="#66779F"/>
     <path d="M92 244c-4-36 6-58 28-58s32 22 28 58z" fill="#8E9DC0"/>
@@ -61,8 +72,8 @@
       <circle cx="92" cy="82" r="5" fill="#fff"/><circle cx="156" cy="82" r="5" fill="#fff"/></g>
     <g class="eyes-shut" fill="none" stroke="#1B2347" stroke-width="6" stroke-linecap="round"><path d="M76 92c6-12 18-12 24 0"/><path d="M140 92c6-12 18-12 24 0"/></g>
     <ellipse cx="68" cy="112" rx="10" ry="7" fill="#FF9DA5" opacity=".7"/><ellipse cx="172" cy="112" rx="10" ry="7" fill="#FF9DA5" opacity=".7"/>
-  </g>
-</svg>` });
+</g>
+</svg>`;
 
   const ICON = {
     speaker: '<path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
@@ -71,5 +82,5 @@
   };
   const icon = name => h("span.icon", { "aria-hidden": "true", html: `<svg viewBox="0 0 24 24">${ICON[name]}</svg>` });
 
-  root.UI = { h, pic, shade, tint, shuffle, calf, icon };
+  const UI = root.UI = { h, pic, shade, tint, shuffle, calf, calfImage, icon, look };
 })(window);

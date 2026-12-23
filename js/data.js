@@ -17,7 +17,21 @@ window.BIBO_DATA = {
   "finish": "You did it! Hooray!",
   "book": "This is your sticker book!",
   "sleepy": "I'm sleepy. See you later!",
-  "notyet": "Not yet! Let's learn this one soon."},
+  "notyet": "Not yet! Let's learn this one soon.",
+  "village": "Welcome to our village!",
+  "hungry": "I'm hungry!",
+  "yummy": "Yummy! Thank you!",
+  "notthat": "Hmm, no thank you. Listen again.",
+  "run": "Run and catch!",
+  "shop": "Welcome to my shop!",
+  "night": "It's dark! Find it with your light!",
+  "thanks": "Thank you! Bye bye!",
+  "levelup": "Level up!",
+  "norice": "Oh no! We need more rice. Let's play a game!",
+  "gift": "A present for you! Open it!",
+  "pretty": "Wow! So pretty!",
+  "storytime": "Story time!",
+  "ouch": "Oops!"},
 "topics": [
 {"id": "animals", "en": "Animals", "vi": "Con vật", "color": "#8FD14F", "lessons": [
  [
@@ -35,16 +49,16 @@ window.BIBO_DATA = {
 ]},
 {"id": "fruits", "en": "Fruits", "vi": "Trái cây", "color": "#FFD533", "lessons": [
  [
-  {"id": "fruits-apple", "en": "apple", "vi": "quả táo", "say": "Yummy! It's an apple.", "ask": "Where's the apple?"},
-  {"id": "fruits-banana", "en": "banana", "vi": "quả chuối", "say": "Yummy! It's a banana.", "ask": "Where's the banana?"},
-  {"id": "fruits-orange", "en": "orange", "vi": "quả cam", "say": "Yummy! It's an orange.", "ask": "Where's the orange?"},
-  {"id": "fruits-grapes", "en": "grapes", "vi": "quả nho", "say": "Yummy! They're grapes.", "ask": "Where are the grapes?"}
+  {"id": "fruits-apple", "en": "apple", "vi": "quả táo", "say": "Yummy! It's an apple.", "ask": "Where's the apple?", "want": "I want an apple, please."},
+  {"id": "fruits-banana", "en": "banana", "vi": "quả chuối", "say": "Yummy! It's a banana.", "ask": "Where's the banana?", "want": "I want a banana, please."},
+  {"id": "fruits-orange", "en": "orange", "vi": "quả cam", "say": "Yummy! It's an orange.", "ask": "Where's the orange?", "want": "I want an orange, please."},
+  {"id": "fruits-grapes", "en": "grapes", "vi": "quả nho", "say": "Yummy! They're grapes.", "ask": "Where are the grapes?", "want": "I want some grapes, please."}
  ],
  [
-  {"id": "fruits-mango", "en": "mango", "vi": "quả xoài", "say": "Yummy! It's a mango.", "ask": "Where's the mango?"},
-  {"id": "fruits-watermelon", "en": "watermelon", "vi": "dưa hấu", "say": "Yummy! It's a watermelon.", "ask": "Where's the watermelon?"},
-  {"id": "fruits-strawberry", "en": "strawberry", "vi": "dâu tây", "say": "Yummy! It's a strawberry.", "ask": "Where's the strawberry?"},
-  {"id": "fruits-pineapple", "en": "pineapple", "vi": "quả dứa", "say": "Yummy! It's a pineapple.", "ask": "Where's the pineapple?"}
+  {"id": "fruits-mango", "en": "mango", "vi": "quả xoài", "say": "Yummy! It's a mango.", "ask": "Where's the mango?", "want": "I want a mango, please."},
+  {"id": "fruits-watermelon", "en": "watermelon", "vi": "dưa hấu", "say": "Yummy! It's a watermelon.", "ask": "Where's the watermelon?", "want": "I want some watermelon, please."},
+  {"id": "fruits-strawberry", "en": "strawberry", "vi": "dâu tây", "say": "Yummy! It's a strawberry.", "ask": "Where's the strawberry?", "want": "I want a strawberry, please."},
+  {"id": "fruits-pineapple", "en": "pineapple", "vi": "quả dứa", "say": "Yummy! It's a pineapple.", "ask": "Where's the pineapple?", "want": "I want a pineapple, please."}
  ]
 ]},
 {"id": "colors", "en": "Colors", "vi": "Màu sắc", "color": "#FFB43B", "lessons": [
