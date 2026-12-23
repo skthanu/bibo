@@ -1,0 +1,72 @@
+// Lưu toàn bộ ứng dụng vào máy để bé chơi được khi mất mạng.
+// Mỗi lần đổi hình, tiếng hoặc từ vựng: tăng số ở CACHE để máy của bé tải bản mới.
+self.window = self;
+importScripts("js/data.js");
+
+const CACHE = "bibo-1";
+const D = self.BIBO_DATA;
+const words = D.topics.flatMap(t => t.lessons.flat());
+const FILES = [
+  "./", "index.html", "manifest.webmanifest", "css/style.css",
+  ...["data", "progress", "sound", "ui", "play", "parents", "app"].map(f => `js/${f}.js`),
+  ...["grandstander", "andika", "andika-bold"].map(f => `fonts/${f}.woff2`),
+  ...["ui-star", "ui-book", "ui-basket", "ui-home", "ui-mic"].map(f => `img/${f}.webp`),
+  "img/icon-192.png",
+  ...words.map(w => `img/${w.id}.webp`),
+];
+
+// Tiếng được tải gộp trong audio/pack.json (base64) rồi bung ra từng file. Không tải lẻ từng mp3,
+// vì trình tải như IDM sẽ chặn lại, bật hàng trăm hộp tải và trả về file rỗng.
+async function unpackAudio(cache) {
+  const res = await fetch("audio/pack.json", { cache: "no-cache" });
+  if (res.status !== 200) throw new Error("Không tải được audio/pack.json");
+  for (const [name, b64] of Object.entries(await res.json())) {
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    await cache.put(`audio/${name}.mp3`, new Response(bytes, { headers: { "Content-Type": "audio/mpeg", "Content-Length": String(bytes.length) } }));
+  }
+}
+
+self.addEventListener("install", e => {
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([c.addAll(FILES), unpackAudio(c)])).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", e => {
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("bibo-") && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+// Safari xin tiếng theo từng khúc (Range), nên phải tự cắt từ bản đã lưu.
+async function part(res, range) {
+  const buf = await res.arrayBuffer();
+  const m = /bytes=(\d+)-(\d*)/.exec(range);
+  const from = m ? +m[1] : 0, to = m && m[2] ? Math.min(+m[2], buf.byteLength - 1) : buf.byteLength - 1;
+  return new Response(buf.slice(from, to + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": res.headers.get("Content-Type") || "audio/mpeg",
+      "Content-Range": `bytes ${from}-${to}/${buf.byteLength}`,
+      "Content-Length": String(to - from + 1), "Accept-Ranges": "bytes",
+    },
+  });
+}
+
+self.addEventListener("fetch", e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(url.pathname, { ignoreSearch: true });
+    const range = req.headers.get("range");
+    if (hit && range) return part(hit, range);
+    if (/\.(mp3|webp|woff2|png)$/.test(url.pathname)) return hit || fetch(req);
+    // Mã nguồn: ưu tiên bản mới, mất mạng thì dùng bản đã lưu.
+    try {
+      const fresh = await fetch(req);
+      if (fresh.ok) cache.put(url.pathname, fresh.clone());
+      return fresh;
+    } catch (err) {
+      if (hit) return hit;
+      throw err;
+    }
+  })());
+});

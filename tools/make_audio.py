@@ -1,0 +1,99 @@
+"""Tạo tiếng đọc cho mọi từ trong js/data.js bằng Kokoro (chạy ngay trên máy, giấy phép Apache 2.0).
+
+Cần:  pip install kokoro-onnx soundfile   và ffmpeg
+Tải kokoro-v1.0.onnx + voices-v1.0.bin tại
+https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+Chạy: python tools/make_audio.py <thư mục chứa 2 file trên> [--all | mã-từ ...]
+Mặc định chỉ tạo file còn thiếu.
+"""
+import base64, json, subprocess, sys
+from pathlib import Path
+import numpy as np
+import onnxruntime as ort
+from kokoro_onnx import Kokoro
+
+sys.stdout.reconfigure(encoding="utf-8")  # cửa sổ lệnh Windows
+ROOT = Path(__file__).resolve().parent.parent
+VOICE = "af_heart"
+
+
+def load():
+    text = (ROOT / "js/data.js").read_text("utf-8")
+    return json.loads(text[text.index("=") + 1:].strip().rstrip(";"))
+
+
+# Câu mồi và thời điểm sớm nhất (phần trăm giây) mà câu mồi có thể kết thúc; câu đầu không được thì thử câu sau.
+LEADS = [("Now, listen. ", 50), ("Listen to me. ", 50), ("Okay, look here. ", 60), ("Listen. ", 30)]
+
+
+def after_lead(x, sr, soonest):
+    """Kokoro chèn một tiếng "ơ" rất ngắn ở đầu mỗi lần đọc. Vì vậy cho đọc câu mồi trước,
+    rồi chỉ giữ phần sau khoảng lặng đầu tiên kể từ khi câu mồi kết thúc."""
+    h = int(.01 * sr)
+    level = np.array([np.sqrt(np.mean(x[i:i + h] ** 2)) for i in range(0, len(x) - h, h)])
+    on = np.where(level > .01)[0]
+    for a, b in zip(on, on[1:]):
+        if a >= soonest and b - a >= 11:
+            return x[(b - min(13, b - a - 3)) * h:]  # chừa phụ âm nhẹ như f, h, th
+    return None
+
+
+def read(tts, text, speed):
+    for lead, soonest in LEADS:
+        x, sr = tts.create(lead + text, voice=VOICE, speed=speed, lang="en-us", trim=False)
+        x = after_lead(x, sr, soonest)
+        if x is not None:
+            return x, sr
+    raise SystemExit(f"Không tách được câu mồi khỏi: {text}")
+
+
+def trim(x, sr):
+    loud = np.where(np.abs(x) > 0.012)[0]
+    a, b = 0, min(len(x), loud[-1] + int(.14 * sr))
+    x = x[a:b].copy()
+    f = int(.03 * sr)
+    x[:f // 4] *= np.linspace(0, 1, f // 4)
+    x[-f:] *= np.linspace(1, 0, f)
+    return np.concatenate([np.zeros(int(.05 * sr), x.dtype), x])
+
+
+def level(x):
+    voiced = x[np.abs(x) > 0.02]
+    x = x * (0.13 / np.sqrt(np.mean(voiced ** 2)))
+    peak = np.abs(x).max()
+    return x * (.97 / peak) if peak > .97 else x
+
+
+def main():
+    model = Path(sys.argv[1])
+    only = [a for a in sys.argv[2:] if a != "--all"]
+    data = load()
+    jobs = [(f"line-{k}", v, 1.0) for k, v in data["lines"].items()]
+    for t in data["topics"]:
+        for w in (w for lesson in t["lessons"] for w in lesson):
+            jobs += [(w["id"], w["en"].capitalize() + ".", .82), (w["id"] + "-say", w["say"], .88),
+                     (w["id"] + "-ask", w["ask"], .9)]
+    opts = ort.SessionOptions()
+    opts.intra_op_num_threads = 6  # để chạy được vài nhóm từ cùng lúc
+    tts = Kokoro.from_session(ort.InferenceSession(str(model / "kokoro-v1.0.onnx"), opts, providers=["CPUExecutionProvider"]),
+                              str(model / "voices-v1.0.bin"))
+    made = 0
+    for name, text, speed in jobs:
+        out = ROOT / "audio" / f"{name}.mp3"
+        if only and not any(name == o or name.startswith(o + "-") for o in only):
+            continue
+        if out.exists() and not only and "--all" not in sys.argv:
+            continue
+        x, sr = read(tts, text, speed)
+        x = level(trim(x, sr))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-",
+                        "-b:a", "64k", str(out)], input=x.astype("<f4").tobytes(), check=True)
+        made += 1
+    # Gói chung cho chế độ ngoại tuyến (xem sw.js).
+    pack = {name: base64.b64encode((ROOT / "audio" / f"{name}.mp3").read_bytes()).decode() for name, _, _ in jobs}
+    (ROOT / "audio/pack.json").write_text(json.dumps(pack), "utf-8")
+    print(made, "file tiếng đã tạo,", len(pack), "file trong gói")
+
+
+if __name__ == "__main__":
+    main()

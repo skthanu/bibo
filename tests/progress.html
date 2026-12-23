@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi"><meta charset="utf-8"><title>Kiểm thử nhịp ôn tập</title>
+<body style="font:16px/1.6 sans-serif;padding:1rem"><h1>Kiểm thử nhịp ôn tập</h1><ol id="out"></ol>
+<script src="../js/data.js"></script><script src="../js/progress.js"></script>
+<script>
+const P = Progress, D = BIBO_DATA, results = [];
+function test(name, fn) { let err = ""; try { fn(); } catch (e) { err = e.message; } results.push({ name, err }); }
+function eq(a, b) { a = JSON.stringify(a); b = JSON.stringify(b); if (a !== b) throw Error(`cần ${b}, nhận ${a}`); }
+
+test("Từ mới học: mai hỏi lại", () => { const s = P.fresh(); P.learn(s, "a", 100); eq(P.dueWords(s, 100), []); eq(P.dueWords(s, 101), ["a"]); });
+test("Đúng khi chưa tới hạn thì không lên bậc", () => { const s = P.fresh(); P.learn(s, "a", 100); P.answer(s, "a", true, 100); eq([s.words.a.box, s.words.a.due, s.words.a.ok], [1, 101, 1]); });
+test("Đúng khi tới hạn: 1, 2, 4, 8, 16, 30 ngày rồi giữ 30", () => {
+  const s = P.fresh(), gaps = []; let d = 0; P.learn(s, "a", d);
+  gaps.push(s.words.a.due - d);
+  for (let i = 0; i < 6; i++) { d = s.words.a.due; P.answer(s, "a", true, d); gaps.push(s.words.a.due - d); }
+  eq(gaps, [1, 2, 4, 8, 16, 30, 30]);
+});
+test("Sai thì lùi một bậc, mai hỏi lại, không xuống dưới bậc 1", () => {
+  const s = P.fresh(); P.learn(s, "a", 0); P.answer(s, "a", true, 1); P.answer(s, "a", true, 3); eq(s.words.a.box, 3);
+  P.answer(s, "a", false, 5); eq([s.words.a.box, s.words.a.due], [2, 6]);
+  for (let i = 0; i < 5; i++) P.answer(s, "a", false, 6); eq(s.words.a.box, 1);
+});
+test("Học lại bài cũ không làm mất tiến độ", () => { const s = P.fresh(); P.learn(s, "a", 0); P.answer(s, "a", true, 1); P.learn(s, "a", 2); eq(s.words.a.box, 2); });
+test("Từ yếu được ôn trước", () => { const s = P.fresh(); s.words = { a: { box: 4, due: 1 }, b: { box: 1, due: 3 }, c: { box: 1, due: 2 } }; eq(P.dueWords(s, 5), ["c", "b", "a"]); });
+test("Bài kế tiếp đi theo thứ tự, hết bài thì null", () => {
+  const s = P.fresh(); eq(P.nextLesson(s, D), "animals-0"); s.lessons["animals-0"] = 1; eq(P.nextLesson(s, D), "animals-1");
+  D.topics.forEach(t => t.lessons.forEach((_, i) => { s.lessons[`${t.id}-${i}`] = 1; })); eq(P.nextLesson(s, D), null);
+});
+test("Hết giờ chơi, cho thêm 10 phút, qua ngày thì tính lại", () => {
+  const s = P.fresh(); P.addSeconds(s, 20 * 60 - 5, 9); eq(P.isTired(s, 9), false); P.addSeconds(s, 305, 9); eq(P.isTired(s, 9), true);
+  P.giveMore(s, 10, 9); eq(P.isTired(s, 9), false); P.addSeconds(s, 600, 9); eq(P.isTired(s, 9), true); eq(P.isTired(s, 10), false);
+  s.settings.limit = 0; eq(P.isTired(s, 9), false);
+});
+test("Dữ liệu lưu bị hỏng hoặc trống thì bắt đầu mới", () => { for (const x of [null, "", "{", "5", '{"v":9}']) eq(P.restore(x), P.fresh()); });
+test("Lưu rồi mở lại còn nguyên", () => { const s = P.fresh(); P.learn(s, "a", 3); s.settings.vi = false; eq(P.restore(JSON.stringify(s)), s); });
+test("Ngày đổi lúc nửa đêm theo giờ máy", () => { eq(P.dayOf(new Date(2026, 11, 24, 0, 1)) - P.dayOf(new Date(2026, 11, 23, 23, 59)), 1); });
+test("Kho từ: mã không trùng, đủ trường", () => {
+  const all = D.topics.flatMap(t => t.lessons.flat()); eq(new Set(all.map(w => w.id)).size, all.length);
+  for (const w of all) for (const k of ["id", "en", "vi", "say", "ask"]) if (!w[k]) throw Error(`${w.id} thiếu ${k}`);
+});
+window.RESULTS = results;
+document.getElementById("out").append(...results.map(r => { const li = document.createElement("li"); li.textContent = r.err ? `LỖI: ${r.name} (${r.err})` : `Đạt: ${r.name}`; li.style.color = r.err ? "#b00020" : "#146c2e"; return li; }));
+</script>
