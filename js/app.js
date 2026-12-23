@@ -3,7 +3,6 @@
   const { h, pic, tint, shuffle, calf, icon, shade } = root.UI;
   const { talk, fx, stop, unlock, wait } = root.Sound;
   const P = root.Progress, Play = root.Play, DATA = root.BIBO_DATA;
-  const KEY = "bibo";
   const app = document.getElementById("app");
 
   const topicOf = {}, wordOf = {};
@@ -11,16 +10,17 @@
 
   for (const t of root.BIBO_EXTRA.treasures) { wordOf[t.id] = t; topicOf[t.id] = { id: "treasure" }; }
 
-  let state = P.restore(read());
+  const Kids = root.Kids;
+  let kid = Kids.current().id; // bé đang chơi; mọi thứ lưu vào ngăn của bé này
+  let state = P.restore(Kids.read(kid));
   let ctx = { alive: false };
   let trail = [], visiting = false, step = null; // các màn đã qua, đang ở trong một màn chơi hay không, chặng hành trình đang làm
   let counting = false, touched = Date.now();
-  root.Sound.setSlow(state.settings.slow);
-  root.Sound.setMusic(state.settings.music);
-  root.UI.look = root.Village.lookOf(state);
+  settle();
 
-  function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* chế độ riêng tư: chơi được nhưng không nhớ */ } }
+  function save() { Kids.write(kid, JSON.stringify(state)); }
+  function settle() { Kids.now = kid; root.Sound.setSlow(state.settings.slow); root.Sound.setMusic(state.settings.music); root.UI.look = root.Village.lookOf(state); }
+  function switchKid(id) { kid = id; Kids.use(id); state = P.restore(Kids.read(id)); trail = []; step = null; settle(); }
   const today = () => P.dayOf(new Date());
 
   // Chỉ tính giờ khi màn hình đang mở và bé còn chạm trong 60 giây gần đây.
@@ -63,7 +63,8 @@
 
   /* ---------- Chào ---------- */
   function welcome() {
-    const go = () => { unlock(); fx("star"); village(); talk("line-hello", 200, "line-village"); };
+    if (Kids.asks()) return who();
+    const go = () => { unlock(); fx("star"); enter(); };
     show(h("button.welcome", { onclick: go, "aria-label": "Vào chơi" },
       h("span.title", {}, "Bi Bô"),
       h("span.stack", {}, DATA.topics.slice(0, 5).reverse().map((t, i) => h("i", { style: { ...tint(t.color), "--i": i } }))),
@@ -71,10 +72,22 @@
       h("span.start", {}, icon("next"))));
   }
 
+  function enter() { village(); talk("line-hello", 200, "line-village"); }
+
+  // Nhà có nhiều bé: hỏi ai chơi, bé chạm vào con vật của mình.
+  function who(aloud) {
+    show(h("div.who", {}, h("h1", { lang: "en" }, "Who is playing?"),
+      h("div.kids", {}, Kids.all().map(k => h("button.kid", { "aria-label": k.name, onclick: () => { unlock(); fx("star"); switchKid(k.id); enter(); } }, h("span", {}, pic(k.pic)), h("b", {}, k.name))))));
+    if (aloud) talk("line-whoplays");
+  }
+
   /* ---------- Làng và những gì các trò chơi cần ---------- */
   const allWords = DATA.topics.flatMap(t => t.lessons.flat());
   const game = {
     get state() { return state; },
+    get kid() { return kid; },
+    who: () => who(true), house: room => root.House.open(game, room), market: tab => root.Market.open(game, tab), songs: () => root.Games.songbook(game),
+    dress: () => { root.UI.look = root.Village.lookOf(state); }, dropping: null,
     show, save, today, topicOf, wordOf,
     knownWords: () => allWords.filter(w => w.id in state.words),
     dueCount: () => P.dueWords(state, today()).filter(id => wordOf[id]).length,
@@ -120,17 +133,20 @@
   // Hết một ván: nhận lúa, có thể lên cấp.
   function win({ game: name, rice, up, again, color }) {
     const tired = game.tired();
+    const before = state.rice;
     state.rice += rice;
     if (name && up) state.levels[name] = game.level(name) + 1;
     game.arrived();
     show(h("div.finish", { style: tint(color) },
       h("div.confetti", { "aria-hidden": "true" }, confetti()),
       h("div.prize", {}, pic("ui-rice"), h("b", {}, "+" + rice)),
+      root.Market.goalBar(game, before),
       calf("happy"),
       name && up ? h("p.levelup", {}, pic("ui-flag"), h("b", {}, game.level(name))) : null,
       h("div.ground", { "aria-hidden": "true" }),
       h("div.after", {},
         !tired && h("button.tool.big", { "aria-label": "Chơi lại", onclick: () => { fx("tap"); again(); } }, pic("ui-replay")),
+        !tired && h("button.tool.big" + (root.Market.goalReady(game) ? ".beckon" : ""), { "aria-label": "Đi chợ tiêu lúa", onclick: () => { fx("tap"); game.market(); } }, pic("ui-market")),
         h("button.go", { "aria-label": "Đi tiếp", onclick: () => { fx("tap"); tired ? sleepy() : back(); } }, icon("next")))), { play: true });
     fx("star");
     talk(400, name && up ? "line-levelup" : "line-finish");
@@ -323,15 +339,16 @@
 
   function parents(idea) {
     show(root.Parents.page({
-      state, data: DATA, today: today(), topicOf, wordOf, back, game, idea,
-      changed: () => { save(); root.Sound.setSlow(state.settings.slow); root.Sound.setMusic(state.settings.music); },
-      reset: () => { const { settings, aiStories } = state; state = P.fresh(); Object.assign(state, { settings, aiStories }); save(); root.UI.look = root.Village.lookOf(state); parents(); },
+      state, data: DATA, today: today(), topicOf, wordOf, back, game, idea, kid,
+      open: id => { switchKid(id); trail = [{ id: "village", open: () => village() }]; parents(); },
+      changed: () => { save(); settle(); },
+      reset: () => { const { settings, aiStories } = state; state = P.fresh(); Object.assign(state, { settings, aiStories }); save(); settle(); parents(); },
     }), { place: { id: "parents", open: () => parents() }, tune: null });
   }
 
   welcome();
   // Bố mẹ vừa kết nối xong và được đưa về đây: mở lại góc bố mẹ và soạn tiếp.
-  root.AI.resume().then(r => { if (r) parents(r.idea); }, e => parents({ error: e.message }));
+  root.AI.resume().then(r => { if (!r) return; if (Kids.all().some(k => k.id === r.kid)) switchKid(r.kid); parents(r.idea); }, e => parents({ error: e.message }));
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     const link = h("link", { rel: "manifest", href: "manifest.webmanifest" });
     document.head.append(link);

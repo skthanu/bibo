@@ -255,58 +255,134 @@
 
   /* ================= Đàn hát ================= */
   const KEYS = [60, 62, 64, 65, 67, 69, 71, 72], HUES = ["#e8353f", "#ff7a2f", "#ffc61a", "#5cbf3a", "#25b8c9", "#2f6bff", "#8a3ffc", "#ff5fa2"];
-  async function song(app) {
-    const level = app.level("song"), S = EXTRA.songs[(level - 1) % EXTRA.songs.length];
+  const COUNT_IN = 4; // số phách dạo đầu, giống COUNT_IN trong tools/make_songs.py
+
+  // Mọi nốt của bài kèm giờ hát (giây), khớp với file audio/sing-<bài>.mp3.
+  function score(S) {
+    const list = [], starts = [];
+    let t = COUNT_IN * S.beat;
+    S.lines.forEach((line, n) => {
+      starts.push(t);
+      line.notes.forEach((key, k) => { list.push({ t, key, line: n, k }); t += line.beats[k] * S.beat; });
+      t += (line.rest || 0) * S.beat;
+    });
+    return { list, starts, total: t + .6 };
+  }
+
+  // Tập từng câu, rồi hát cả bài. pick: bé tự chọn bài; whole: vào thẳng phần cả bài.
+  async function song(app, pick, whole) {
+    const level = app.level("song"), due = EXTRA.songs[(level - 1) % EXTRA.songs.length], S = pick || due;
     const top = head(app, level), band = h("div.band", {}, S.cast.map(id => h("span.player", {}, pic(id)))), lyric = h("p.lyric", { lang: "en" });
-    let next = null, ask = null;
+    let next = null, ask = null, skip = null;
+    const skipped = new Promise(r => { skip = r; });
     const again = h("button.call.sing-again", { "aria-label": "Nghe lại câu hát", onclick: () => ask && ask() }, h("span.icon-box", {}, icon("speaker")), h("span", { lang: "en" }, S.title));
+    const all = h("button.whole-btn", { hidden: true, "aria-label": "Hát cả bài", onclick: () => { fx("star"); whole = true; skip(); } }, pic("ui-song"), h("span", {}, "Cả bài"));
     const bars = KEYS.map((m, i) => h("button.bar-key", { "aria-label": `Phím ${i + 1}`, style: { "--k": HUES[i], "--kd": shade(HUES[i], -.25), "--h": 100 - i * 6 + "%" },
       onpointerdown: () => hit(i), onclick: e => { if (e.detail === 0) hit(i); } })); // detail 0 = bấm bằng bàn phím
-    const ctx = app.show(h("div.game.song", {}, top.bar, again, band, lyric, h("div.keys", {}, bars)), { play: true });
+    const el = h("div.game.song", {}, top.bar, h("div.song-top", {}, again, all), band, lyric, h("div.keys", {}, bars));
+    const ctx = app.show(el, { play: true });
     ctx.probe = () => ({ next });
     let onHit = null;
-    function hit(i) { note(KEYS[i]); rehit(bars[i], "struck"); if (onHit) onHit(i); }
-    const light = i => { next = i; bars.forEach((b, k) => b.classList.toggle("lit", k === i)); };
+    function hit(i) { rehit(bars[i], "struck"); if (onHit) onHit(i); else note(KEYS[i]); }
+    const light = i => { if (i === next) return; next = i; bars.forEach((b, k) => b.classList.toggle("lit", k === i)); };
     const show = line => {
       const bits = [], re = /([^·\s-]+-?)([·\s]?)/g;
       for (let m; (m = re.exec(line.text));) { bits.push(h("i", {}, m[1])); if (/\s/.test(m[2])) bits.push(" "); }
       lyric.replaceChildren(...bits);
       return bits.filter(b => b !== " ");
     };
+
+    /* ----- Từng câu: đàn chờ bé bấm đúng nốt ----- */
     top.steps(0, S.lines.length);
-    await talk("line-song", 200);
-    for (let n = 0; n < S.lines.length && ctx.alive; n++) {
+    if (!whole) await talk("line-song", 200);
+    for (let n = 0; n < S.lines.length && ctx.alive && !whole; n++) {
       const line = S.lines[n], bits = show(line);
       ask = () => talk(`song-${S.id}-${n}`);
-      await ask();
-      if (!ctx.alive) return;
-      for (let k = 0; k < line.notes.length; k++) {
+      await Promise.race([ask(), skipped]);
+      for (let k = 0; k < line.notes.length && ctx.alive && !whole; k++) {
         light(line.notes[k]); bits[k].className = "now";
-        await new Promise(ok => { onHit = i => { if (i === line.notes[k]) ok(); }; });
-        if (!ctx.alive) return;
+        await Promise.race([skipped, new Promise(ok => { onHit = i => { note(KEYS[i]); if (i === line.notes[k]) ok(); }; })]);
+        if (!ctx.alive || whole) break;
         bits[k].className = "sung";
         rehit(band.children[k % band.children.length], "hop");
       }
       onHit = null; light(null);
+      if (!ctx.alive) return;
+      if (whole) break;
       top.earn(3); top.steps(n + 1, S.lines.length);
+      all.hidden = false; // xong một câu là hát cả bài được
       await wait(350);
     }
     if (!ctx.alive) return;
-    // Cả ban nhạc chơi lại trọn bài.
-    again.hidden = true;
-    await talk("line-sing", 200);
-    band.classList.add("dancing");
-    for (let n = 0; n < S.lines.length && ctx.alive; n++) {
-      const line = S.lines[n], bits = show(line);
-      for (let k = 0; k < line.notes.length && ctx.alive; k++) {
-        note(KEYS[line.notes[k]], 0, .4 + line.beats[k] * .4);
-        if (k % 2 === 0) note(KEYS[line.notes[0]] - 24, 0, .5);
-        rehit(bars[line.notes[k]], "struck"); bits[k].className = "sung";
-        await wait(line.beats[k] * 480);
-      }
+
+    /* ----- Cả bài: Bô hát chậm, bóng rơi xuống phím nào thì bé bấm phím đó. Bấm lỡ cũng không sao. ----- */
+    again.hidden = all.hidden = true;
+    el.classList.add("whole"); band.classList.add("dancing");
+    const { list, starts, total } = score(S), FALL = 1.7;
+    let got = 0, cut = true;
+    const hide = () => { if (document.hidden) cut = true; };
+    document.addEventListener("visibilitychange", hide);
+    while (cut && ctx.alive) { // rời app giữa chừng thì tiếng tắt, quay lại hát từ đầu
+      cut = false; got = 0;
+      for (const e of list) { e.hit = false; if (e.ball) e.ball.remove(); e.ball = null; }
+      top.steps(0, S.lines.length);
+      let shown = 0, bits = show(S.lines[0]), t = 0, last = null;
+      await talk("line-whole", 300);
+      if (!ctx.alive) break;
+      if (document.hidden) { await new Promise(r => document.addEventListener("visibilitychange", r, { once: true })); cut = true; continue; }
+      const track = root.Sound.sing(S.id, total);
+      await track.ready;
+      onHit = i => {
+        const e = list.filter(x => x.key === i && !x.hit && Math.abs(x.t - t) < .5).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
+        if (!e) return fx("tap");
+        e.hit = true; got++;
+        note(KEYS[i], 0, .5);
+        if (e.ball) { e.ball.classList.add("caught"); const b = e.ball; setTimeout(() => b.remove(), 350); e.ball = null; }
+        if (got % 5 === 0) { top.earn(1); rehit(band.children[got / 5 % band.children.length], "hop"); }
+      };
+      await new Promise(ok => {
+        const frame = now => {
+          if (!ctx.alive || cut) return ok();
+          const dt = last === null ? 0 : Math.min((now - last) / 1000, .1), heard = track.time();
+          last = now; t += dt;
+          if (heard !== null) t = Math.abs(heard - t) > .25 ? heard : t + (heard - t) * .1; // bám theo tiếng hát
+          const n = starts.filter(s => s <= t + S.beat).length - 1;
+          if (n > shown) { shown = n; bits = show(S.lines[n]); top.steps(n, S.lines.length); }
+          let now2 = null;
+          for (const e of list) {
+            const left = e.t - t;
+            if (e.line === shown && bits[e.k]) bits[e.k].className = left <= 0 ? (left > -.35 ? "now" : "sung") : "";
+            if (left < .35 && left > -.4 && !e.hit && !now2) now2 = e;
+            if (left < FALL && left > -.4 && !e.hit) {
+              if (!e.ball) { e.ball = h("i.ball"); bars[e.key].append(e.ball); }
+              e.ball.style.setProperty("--p", Math.min(1 - left / FALL, 1));
+              e.ball.classList.toggle("late", left < -.15);
+            } else if (e.ball) { e.ball.remove(); e.ball = null; }
+          }
+          light(now2 ? now2.key : null);
+          t >= total ? ok() : requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      });
+      onHit = null; light(null);
     }
-    if (ctx.alive) app.win({ game: "song", rice: top.total(), up: true, again: () => song(app), color: "#B3A6FF" });
+    document.removeEventListener("visibilitychange", hide);
+    if (!ctx.alive) return;
+    top.steps(S.lines.length, S.lines.length);
+    app.state.sung[S.id] = 1;
+    app.win({ game: "song", rice: top.total() + 5, up: S === due, again: () => song(app, S, true), color: "#B3A6FF" });
   }
 
-  Object.assign(root.Games, { trace, paint, maze, song });
+  // Danh sách bài hát: tập từng câu, hoặc hát luôn cả bài.
+  function songbook(app) {
+    const go = (s, whole) => { fx("tap"); app.tired() ? app.sleepy() : song(app, s, whole); };
+    app.show(h("div.arcade.songs", {}, h("header.head", {}, root.UI.nav(app), h("h1", { lang: "en" }, "Songs"), h("span.gap"), h("span.purse", {}, pic("ui-rice"), h("b", {}, app.state.rice))),
+      h("div.tiles", {}, EXTRA.songs.map((s, i) => h("div.tile", { style: root.UI.tint(["#B3A6FF", "#FFD533", "#52D3E6", "#8FD14F", "#FF93BC", "#FF9A5C"][i % 6]) },
+        pic(s.cast[0]), h("b", { lang: "en" }, s.title), app.state.sung[s.id] && pic("ui-star", ".badge"),
+        h("div.song-ways", {}, h("button.way-btn", { "aria-label": `${s.title}, tập từng câu`, onclick: () => go(s, false) }, pic("ui-learn"), h("small", {}, "Từng câu")),
+          h("button.way-btn", { "aria-label": `${s.title}, hát cả bài`, onclick: () => go(s, true) }, pic("ui-song"), h("small", {}, "Cả bài"))))))),
+    { play: true, place: { id: "songs", open: () => songbook(app) } });
+  }
+
+  Object.assign(root.Games, { trace, paint, maze, song, songbook });
 })(window);

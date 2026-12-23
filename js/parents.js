@@ -24,7 +24,8 @@
     input.focus();
   }
 
-  function page({ state, data, today, topicOf, wordOf, back, changed, reset, game, idea }) {
+  function page({ state, data, today, topicOf, wordOf, back, changed, reset, game, idea, kid, open }) {
+    const name = root.Kids.all().find(k => k.id === kid).name, many = root.Kids.all().length > 1;
     const P = root.Progress, all = data.topics.flatMap(t => t.lessons.flat()).map(w => w.id), known = all.filter(id => id in state.words);
     const minutes = Math.round((state.days[today] || 0) / 60);
     const week = Array.from({ length: 7 }, (_, i) => Math.round((state.days[today - 6 + i] || 0) / 60));
@@ -64,15 +65,17 @@
       onclick: () => {
         if (wipe.dataset.sure) return reset();
         wipe.dataset.sure = 1;
-        wipe.textContent = "Bấm lần nữa để xóa hết sticker và tiến độ";
+        wipe.textContent = `Bấm lần nữa để xóa hết sticker, lúa và làng của ${name}`;
       },
-    }, "Xóa tiến độ, học lại từ đầu");
+    }, `Xóa tiến độ của ${name}, học lại từ đầu`);
 
     return h("div.parents", {},
       h("header", {}, h("button.plain", { onclick: back }, "Quay lại làng của bé"), h("h1", {}, "Góc bố mẹ")),
       h("p.lead", {}, known.length
-        ? `Bé đã gặp ${known.length} trên ${all.length} từ. Hôm nay chơi ${minutes} phút, 7 ngày qua ${sum} phút.`
-        : `Bé chưa học bài nào. Mỗi bài có 4–5 từ và dài vài phút, bắt đầu ở bậc thang dưới cùng.`),
+        ? `${name} đã gặp ${known.length} trên ${all.length} từ. Hôm nay chơi ${minutes} phút, 7 ngày qua ${sum} phút.`
+        : `${name} chưa học bài nào. Mỗi bài có 4–5 từ và dài vài phút, bắt đầu ở bậc thang dưới cùng.`),
+
+      family({ kid, open }),
 
       latest && h("section", {}, h("h2", {}, "Nói với bé hôm nay"),
         h("p", {}, "Nghe tiếng Anh từ người thân, trong lúc sinh hoạt, giúp bé nhớ lâu hơn bất kỳ ứng dụng nào. Thử những câu của bài gần nhất:"),
@@ -90,9 +93,9 @@
             h("span", {}, t.vi), h("span.meter", { "aria-hidden": "true" }), h("span", {}, `${met}/${ws.length} từ` + (firm ? `, nhớ chắc ${firm}` : "")));
         }))),
 
-      h("section", {}, h("h2", {}, "Cài đặt"),
+      h("section", {}, h("h2", {}, many ? `Cài đặt cho ${name}` : "Cài đặt"),
         h("label.setting", {}, h("span", {}, h("b", {}, "Thời gian chơi mỗi ngày"), h("small", {}, "Hết giờ, nghé Bô đi ngủ. Bài đang học dở vẫn được học xong.")), limit),
-        toggle("record", "Thu giọng bé rồi phát lại", "Bé nghe lại chính giọng mình ở phần nói theo. Giọng thu không được lưu hay gửi đi đâu.",
+        toggle("record", "Thu giọng bé rồi phát lại", "Bé nghe lại giọng mình ở phần nói theo, và trong nhà Bô có micro để Bô nhại lại lời bé. Giọng thu không được lưu hay gửi đi đâu.",
           !root.Sound.canRecord() && "Trình duyệt này không thu được giọng. Bé vẫn nói theo bình thường."),
         toggle("vi", "Hiện nghĩa tiếng Việt", "Chữ nhỏ dưới từ mới, để người lớn đi cùng bé."),
         toggle("music", "Nhạc nền", "Nhạc nhẹ ở làng và trong trò chơi, tự nhỏ lại khi có tiếng đọc."),
@@ -102,8 +105,42 @@
       h("section", {}, h("h2", {}, "Bé học thế nào"),
         h("p", {}, "Mỗi từ mới được hỏi lại ngay trong bài, rồi sau 1, 2, 4, 8, 16 và 30 ngày. Khi có từ tới hạn, chiếc giỏ hiện ở góc trên ruộng bậc thang. Bé chọn sai thì được nghe tên hình vừa chọn và thử lại, không bị trừ điểm."),
         h("p", {}, "Nút đỏ ở giữa màn hình làng dẫn bé đi hết hành trình của ngày: một bài học, một trò chơi, một trò làm bằng tay, một chuyện rồi mở kho báu. Đi hết khoảng 15 phút, mai có hành trình mới."),
-        h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được dùng để xây làng, mỗi món đồ là một từ bé đã học. Lúa không mua được bằng tiền thật."),
+        h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được tiêu ở chợ (đồ cho làng, đồ cho Bô mặc, nhà mới, vùng đất mới) và trong nhà Bô (cho ăn, làm bánh). Lúa không mua được bằng tiền thật."),
+        h("p", {}, "Nghé Bô lúc thì đói, lúc buồn ngủ, mắc vệ sinh hay lấm bẩn. Bé nhìn mặt, nghe Bô nói rồi chăm Bô, nhờ đó quen với câu tiếng Anh sinh hoạt hằng ngày. Bô không ốm, không giận khi bé vắng nhà."),
         h("p", {}, "Mỗi ngày một bài mới rồi chơi tùy thích trong giờ cho phép là đủ. Tiến độ chỉ lưu trên máy này, trong trình duyệt này.")));
+  }
+
+  /* ----- Hồ sơ các bé trên máy này ----- */
+  function family({ kid, open }) {
+    const K = root.Kids, list = h("ul.family");
+    const add = h("button.solid", { onclick: () => {
+      const used = K.all().map(k => k.pic), id = K.add(`Bé ${K.all().length + 1}`, K.PICS.find(p => !used.includes(p)));
+      draw(); const box = list.querySelector(`[data-kid="${id}"] input`); box.focus(); box.select();
+    } }, "Thêm bé");
+    const owner = h("select", { onchange: e => K.fix(+e.target.value || null) }), device = h("label.setting", {}, h("span", {}, h("b", {}, "Máy này dành cho"), h("small", {}, "Chọn một bé thì mở app là vào thẳng hồ sơ của bé đó.")), owner);
+    function row(k) {
+      const s = root.Progress.restore(K.read(k.id)), here = k.id === kid;
+      const pics = h("div.pic-row", { hidden: true }, K.PICS.map(p => h("button" + (p === k.pic ? ".on" : ""), { "aria-label": "Chọn hình này", onclick: () => { K.edit(k.id, k.name, p); draw(); } }, pic(p))));
+      const box = h("input", { type: "text", maxlength: 12, value: k.name, autocomplete: "off", "aria-label": "Tên gọi ở nhà", onchange: () => { K.edit(k.id, box.value.trim() || k.name, k.pic); draw(); } });
+      const del = K.all().length > 1 && h("button.plain.danger", { onclick: () => {
+        if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = `Bấm lần nữa để xóa hẳn ${k.name}`; return; }
+        K.remove(k.id);
+        here ? open(K.current().id) : draw();
+      } }, "Xóa");
+      return h("li", { "data-kid": k.id }, h("div.kid-row", {}, h("button.kid-pic", { "aria-label": "Đổi hình", onclick: () => { pics.hidden = !pics.hidden; } }, pic(k.pic)),
+        h("span", {}, box, h("small", {}, `${Object.keys(s.words).length} từ, ${s.rice} lúa` + (here ? ". Đang mở" : ""))),
+        !here && h("button.plain", { onclick: () => open(k.id) }, "Mở hồ sơ"), del), pics);
+    }
+    function draw() {
+      list.replaceChildren(...K.all().map(row));
+      add.hidden = K.all().length >= K.MAX;
+      device.hidden = K.all().length < 2;
+      owner.replaceChildren(h("option", { value: 0 }, "Hỏi mỗi lần mở"), ...K.all().map(k => h("option", { value: k.id, selected: K.fixed() === k.id }, k.name)));
+    }
+    draw();
+    return h("section", {}, h("h2", {}, "Hồ sơ các bé"),
+      h("p", {}, "Mỗi bé có sticker, lúa, làng, giờ chơi và cài đặt riêng, không dính tới nhau. Hồ sơ chỉ nằm trên máy này, máy khác không thấy."),
+      list, add, device);
   }
 
   /* ----- Nhờ AI soạn chuyện ----- */

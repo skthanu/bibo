@@ -100,6 +100,8 @@ def main():
     jobs += [("paint-" + i, f"Color the {names[i]}.", .92) for i in more["paint"]]
     for x in more["treasures"]:
         jobs += [(x["id"], x["en"].capitalize() + ".", .82), (x["id"] + "-say", x["say"], .92)]
+    jobs += [(x["id"], x["say"], .92) for x in more["market"]]
+    jobs += [("put-" + i, f"Put in the {names[i]}.", .92) for i in more["bake"]]
     for s in more["songs"]:
         jobs += [(f"song-{s['id']}-{i}", x.get("say", x["text"].replace("·", "")), .85) for i, x in enumerate(s["lines"])]
     opts = ort.SessionOptions()
@@ -120,6 +122,8 @@ def main():
         made += 1
     # Gói chung cho chế độ ngoại tuyến (xem sw.js).
     pack = {name: base64.b64encode((ROOT / "audio" / f"{name}.mp3").read_bytes()).decode() for name, _, _ in jobs}
+    # Bài hát do make_songs.py tạo.
+    pack |= {f"sing-{s['id']}": base64.b64encode((ROOT / "audio" / f"sing-{s['id']}.mp3").read_bytes()).decode() for s in more["songs"]}
     (ROOT / "audio/pack.json").write_text(json.dumps(pack), "utf-8")
     print(made, "file tiếng đã tạo,", len(pack), "file trong gói")
 

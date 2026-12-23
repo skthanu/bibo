@@ -9,7 +9,8 @@
   const dayOf = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
 
   const fresh = () => ({ v: 1, words: {}, lessons: {}, days: {}, extra: {}, settings: { ...DEFAULTS },
-    rice: 0, items: [], own: {}, worn: {}, scarf: "red", wish: null, levels: {}, read: {}, aiStories: [],
+    rice: 20, items: [], own: {}, worn: {}, scarf: "red", home: null, land: null, goal: null, levels: {}, read: {}, sung: {}, aiStories: [],
+    need: null, wish: null, needAt: 0, needs: 0, love: 0, // Bô đang cần gì, thèm món gì, lúc nào lại cần, đã cần mấy lần, tình bạn
     trip: null, trips: 0, won: [] }); // hành trình hôm nay, số hành trình đã xong, kho báu đã có
 
   function restore(raw) {
@@ -17,6 +18,7 @@
       const s = JSON.parse(raw);
       if (!s || s.v !== 1) return fresh();
       const f = fresh();
+      if (s.worn && (s.worn.hat || s.worn.glasses)) s.worn = { head: s.worn.hat ? "clothes-hat" : null, eyes: s.worn.glasses ? "clothes-glasses" : null }; // bản cũ
       return { ...f, ...s, settings: { ...f.settings, ...s.settings } };
     } catch (e) { return fresh(); }
   }

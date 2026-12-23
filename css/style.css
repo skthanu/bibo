@@ -349,8 +349,6 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 .dock-btn b { position: absolute; right: -.35rem; top: -.2rem; min-width: 1.5rem; padding: .15rem .3rem 0; line-height: 1.35rem; border-radius: 1rem; background: var(--red); color: #fff; font-size: .95rem; }
 .beckon img { animation: beckon 1s ease-in-out infinite; }
 @keyframes beckon { 50% { transform: translateY(-22%) scale(1.15); } }
-.drawer { position: absolute; z-index: 119; left: 0; right: 0; bottom: 0; max-height: 58%; overflow-y: auto; padding: 1rem max(1rem, calc(50vw - 26rem)) calc(8.2rem + env(safe-area-inset-bottom)); background: #fff3c9; border-radius: 1.6rem 1.6rem 0 0; }
-.drawer p { font-size: 1.2rem; text-align: center; padding: 1rem; }
 .wares { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); gap: .7rem; }
 .ware { padding: .4rem; }
 .ware > img { width: 100%; aspect-ratio: 1; }
@@ -566,7 +564,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 .game { grid-template-columns: minmax(0, 1fr); }
 /* Ghim hàng, để khi câu hỏi được giấu đi thì các phần khác không xô lệch */
 .sheet, .maze-field, .band { grid-row: 3; } .pots, .lyric { grid-row: 4; } .keys { grid-row: 5; }
-.song .call { position: static; transform: none; justify-self: center; white-space: normal; font-size: clamp(1.2rem, 4.4vmin, 1.9rem); }
+.song .call { position: static; transform: none; white-space: normal; font-size: clamp(1.2rem, 4.4vmin, 1.9rem); }
 .song .gate-dots i { background: rgba(255, 255, 255, .3); } .song .gate-dots .on { background: #ffd533; }
 .band { display: flex; align-items: flex-end; justify-content: center; gap: min(5vw, 3rem); min-height: 0; padding-top: .6rem; }
 .player { height: 100%; max-height: min(11rem, 26vw); aspect-ratio: 1; min-width: 0; display: block; } .player img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
@@ -591,14 +589,14 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   .bar { flex-wrap: nowrap; }
   .village .brand { font-size: 1.4rem; padding: .5rem .7rem .3rem; }
   .purse, .level { font-size: 1.2rem; padding-right: .65rem; } .purse img, .level img { width: 1.9rem; height: 1.9rem; }
-  .game-head { gap: .5rem; padding-left: .75rem; padding-right: .75rem; } .game-head .home-btn, .back-btn { width: 3.4rem; height: 3.4rem; } .back-btn { padding: .9rem 1rem .9rem .8rem; } .game .home-btn, .trip .home-btn { display: none; } /* màn hẹp: nút quay lại là đủ */
+  .game-head { gap: .5rem; padding-left: .75rem; padding-right: .75rem; } .game-head .home-btn, .back-btn { width: 3.4rem; height: 3.4rem; } .back-btn { padding: .9rem 1rem .9rem .8rem; } .game .home-btn, .trip .home-btn, .house .home-btn { display: none; } /* màn hẹp: nút quay lại là đủ */
   .head { gap: .8rem; padding-left: .75rem; padding-right: .75rem; }
   .gate-dots { gap: .2rem; } .gate-dots i { width: .7rem; height: .7rem; flex-basis: .7rem; }
   .page-box { gap: .9rem; min-height: calc(29 * var(--vh)); } .page-box .go { width: 4rem; height: 4rem; padding: 1.05rem; }
   .dock-btn small { font-size: .74rem; }
   .arcade h1, .library h1 { font-size: 2.1rem; }
 }
-@media (max-height: 480px) { .drawer { padding-bottom: 6.5rem; max-height: 75%; } .call { top: 4.8rem; } .shelf { --s: min(10vw, 5rem); padding: .6rem; } .counter { min-height: 2.5rem; } .awning { height: 1.2rem; } }
+@media (max-height: 480px) { .call { top: 4.8rem; } .shelf { --s: min(10vw, 5rem); padding: .6rem; } .counter { min-height: 2.5rem; } .awning { height: 1.2rem; } }
 @media (max-aspect-ratio: 1/1) {
   .actor:only-child { --s: min(64vw, calc(36 * var(--vh))); }
   .actor:first-child:nth-last-child(2), .actor:first-child:nth-last-child(2) ~ .actor { --s: min(43vw, calc(34 * var(--vh))); }
@@ -606,7 +604,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 
 /* Điện thoại cầm ngang: câu hỏi lên thanh trên, lọ màu sang bên phải, nhường chỗ cho tranh và mê cung */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .paint .call, .maze .call, .song .call { position: absolute; top: calc(.75rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: 1.3rem; padding: .35rem 1.1rem .35rem .5rem; white-space: nowrap; }
+  .paint .call, .maze .call, .song-top { position: absolute; top: calc(.75rem + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: 1.3rem; padding: .35rem 1.1rem .35rem .5rem; white-space: nowrap; }
   .paint .gate-dots, .maze .gate-dots, .song .gate-dots { visibility: hidden; }
   .paint, .maze { grid-template-rows: auto minmax(0, 1fr); } .song { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.3fr); }
   .sheet, .maze-field, .band { grid-row: 2; } .lyric { grid-row: 3; } .keys { grid-row: 4; }
@@ -616,3 +614,146 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   .maze-board { width: min(97vw, calc((100 * var(--vh) - 6rem) * var(--cols) / var(--rows))); }
   .lyric { min-height: 0; padding: .35em 1rem .1em; }
 }
+
+
+/* ================= Nét mặt của Bô ================= */
+.calf.hungry .mouth-shut, .calf.sleepy .mouth-shut, .calf.potty .mouth-shut, .calf.push .mouth-shut, .calf.dirty .mouth-shut, .calf.push .eyes-open { display: none; }
+.talking .hero .mouth-mood { display: none; }
+.calf.sleepy .eyes-open { animation: none; }
+.drool { animation: drool 1.6s ease-in infinite; }
+@keyframes drool { from { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(34px); opacity: 0; } }
+.calf.hungry .calf-body { animation: rumble 1.5s infinite; transform-origin: 120px 244px; }
+@keyframes rumble { 0%, 60%, 100% { transform: none; } 68%, 84% { transform: scale(1.05, .97); } 76%, 92% { transform: scale(.96, 1.03); } }
+.yawn { animation: yawn 3.4s ease-in-out infinite; transform-origin: 120px 146px; }
+@keyframes yawn { 0%, 30% { transform: scale(.7, .25); } 55%, 80% { transform: scale(1.15, 1.15); } 100% { transform: scale(.7, .25); } }
+.calf.sleepy .calf-head { animation: doze 3s ease-in-out infinite; }
+.calf.potty { animation: need-go .34s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes need-go { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg) translateY(-2%); } }
+.sweat { animation: sweat 1s ease-in infinite; } .sweat.s2 { animation-delay: .45s; }
+@keyframes sweat { from { transform: none; opacity: 1; } to { transform: translateY(40px); opacity: 0; } }
+.calf.push { animation: strain .12s linear infinite alternate; } @keyframes strain { to { transform: translateX(1.2%); } }
+
+/* ================= Làng: nhà, bong bóng, để dành ================= */
+.cottage { z-index: 40; } .cottage img { width: 100%; }
+.cottage small { position: absolute; left: 50%; bottom: -4%; transform: translateX(-50%); padding: .15rem .7rem .1rem; background: #fff; border-radius: 1rem; font: 700 .9rem/1.4 Andika, sans-serif; white-space: nowrap; }
+.cottage:active img { transform: scale(.95); }
+.wish { padding: .6rem; } .wish img { width: 100%; height: 100%; }
+.goal-btn { position: absolute; z-index: 60; left: 1rem; top: calc(5.4rem + env(safe-area-inset-top)); }
+.goal { display: flex; align-items: center; gap: .5rem; padding: .3rem .6rem; background: #fff; border-radius: 1.6rem; }
+.goal > img { width: 2rem; height: 2rem; } .goal > img:last-child { width: 2.7rem; height: 2.7rem; }
+.goal-way { width: min(26vw, 9rem); height: .9rem; border-radius: 1rem; background: #e3e7f1; overflow: hidden; }
+.goal-way i { display: block; height: 100%; width: calc(var(--p) * 100%); background: #ffb43b; border-radius: 1rem; transition: width 1.2s .2s; }
+.goal.full { background: #ffe169; } .goal.full > img:last-child { animation: nudge .9s infinite; }
+.brand.me { display: flex; align-items: center; gap: .5rem; padding: .25rem .9rem .25rem .4rem; font-size: 1.5rem; color: var(--ink); min-width: 0; } .brand.me img { width: 2.8rem; height: 2.8rem; } .brand.me span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scenery { position: absolute; inset: 0; pointer-events: none; }
+.scenery img { position: absolute; width: min(26vw, calc(22 * var(--vh))); left: 74%; top: 28%; } .scenery img:nth-child(2) { width: min(14vw, calc(12 * var(--vh))); left: 40%; top: 35%; } .scenery img:nth-child(3) { width: min(17vw, calc(15 * var(--vh))); left: 58%; top: 33%; }
+.at-beach .h1 { background: #6fd3ea; border-color: #4fb6cf; } .at-beach .h2 { background: #46bcd9; border-color: #fff; } .at-beach .h3 { background: #ffe3a3; border-color: #e6c579; }
+.village.at-snow { background: #cfe6ff; } .at-snow .h1 { background: #b9d3f2; border-color: #a0bfe4; } .at-snow .h2 { background: #dcebfb; border-color: #b9d3f2; } .at-snow .h3 { background: #f7fbff; border-color: #cfe0f4; }
+.village.at-sweets { background: #ffd9ec; } .at-sweets .h1 { background: #c5a5f5; border-color: #a583dc; } .at-sweets .h2 { background: #9be8d0; border-color: #74cdb2; } .at-sweets .h3 { background: #ff9ccb; border-color: #e67db0; }
+.village.at-space { background: #1d2654 radial-gradient(circle, #fff 0 1.5px, transparent 2.5px) 0 0 / 5.5rem 4.7rem; } .at-space .h1 { background: #5c4fa8; border-color: #4a3f8c; } .at-space .h2 { background: #7d6bcf; border-color: #6655b3; } .at-space .h3 { background: #b9b3dd; border-color: #9a93c4; } .at-space .heaven .c1, .at-space .heaven .c2 { display: none; }
+.late[class*="at-"]:not(.at-space) { background: #27326f; } .late[class*="at-"]:not(.at-space) .hill { filter: brightness(.62); }
+
+/* ================= Ai chơi đây ================= */
+.who { position: fixed; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: calc(4 * var(--vh)); padding: 1.5rem; background: #ffd533; }
+.who h1 { font-size: clamp(2rem, 8vmin, 4rem); font-weight: 900; line-height: 1; text-align: center; }
+.kids { display: flex; flex-wrap: wrap; justify-content: center; gap: min(5vw, 2.4rem); }
+.kid { --s: min(36vw, calc(30 * var(--vh)), 13rem); width: var(--s); }
+.kid span { display: block; width: var(--s); height: var(--s); padding: 14%; background: #fff; border-radius: var(--blob); box-shadow: 0 .5rem 0 #d9a51a; } .kid:nth-child(even) span { border-radius: 55% 45% 46% 54% / 47% 55% 45% 53%; }
+.kid:active span { transform: translateY(.3rem); box-shadow: 0 .2rem 0 #d9a51a; }
+.kid img { width: 100%; height: 100%; } .kid b { display: block; margin-top: .9rem; font-size: 1.7rem; line-height: 1.1; text-align: center; }
+.family { margin: .8rem 0; } .family li { padding: .5rem 0; }
+.kid-row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; } .kid-row > span { flex: 1 1 9rem; }
+.kid-row .danger { margin: 0; }
+.kid-pic { width: 3.6rem; height: 3.6rem; padding: .4rem; background: #e4f5ff; border-radius: 1rem; } .kid-pic img, .pic-row img { width: 100%; height: 100%; }
+.family input { width: 100%; max-width: 13rem; padding: .3rem .6rem; font: 700 1.1rem Andika, sans-serif; color: inherit; border: 2px solid var(--ink); border-radius: .6rem; }
+.pic-row { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .7rem; } .pic-row button { width: 3.2rem; height: 3.2rem; padding: .35rem; border-radius: .8rem; } .pic-row .on { background: #ffe169; }
+
+/* ================= Chợ ================= */
+.market { min-height: 100vh; background: #fff3d6; }
+.market > * { max-width: 68rem; margin-left: auto; margin-right: auto; }
+.market h1 { font-size: 2.6rem; font-weight: 900; line-height: 1; padding-top: .5rem; }
+.market .stall { max-width: none; height: 2.2rem; background: repeating-linear-gradient(90deg, #1f9d8b 0 3rem, #fff 3rem 6rem); border-radius: 0 0 1.2rem 1.2rem; }
+.goal-spot { display: flex; justify-content: center; } .goal-spot .goal { margin-top: .8rem; } .goal-spot .goal-way { width: min(48vw, 18rem); }
+.market-tabs { display: flex; justify-content: center; gap: min(2vw, 1rem); padding: .8rem .8rem 0; }
+.market-tab { flex: 1; max-width: 9rem; padding: .5rem .3rem .4rem; border-radius: 1.2rem 1.2rem 0 0; background: #f3dda6; text-align: center; } .market-tab.on { background: #fff; }
+.market-tab img { width: min(12vw, 3.4rem); margin: auto; } .market-tab small { display: block; margin-top: .2rem; font: 700 .85rem/1.3 Andika, sans-serif; }
+.goods { min-height: 60vh; padding: 1.2rem 1rem 3rem; background: #fff; border-radius: 1.6rem 1.6rem 0 0; }
+.goods p { padding: 2rem 1rem; text-align: center; }
+.goods .wares { grid-template-columns: repeat(auto-fill, minmax(min(20vw, 6.4rem), 1fr)); }
+.goods .ware { padding: .5rem; border-radius: 1.2rem; } .goods .ware.on { background: #ffe9a6; } .goods .ware.shake { animation: shake .4s; }
+.for-home .wares, .for-land .wares { grid-template-columns: repeat(auto-fill, minmax(min(28vw, 10rem), 1fr)); }
+.model { width: min(38vw, calc(26 * var(--vh)), 12rem); margin: 1.6rem auto 1rem; }
+
+/* ================= Nhà của Bô ================= */
+.house { position: fixed; inset: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; --wall: #ffdf9e; --floor: #c98d5a; --floor-d: #a96f42; background: var(--wall); transition: background .8s; }
+.house.bathroom { --wall: #aee8f0; --floor: #f3f7fb; --floor-d: #cfdbe8; } .house.bedroom { --wall: #d5c6ff; --floor: #9a7fd6; --floor-d: #7f65bd; }
+.house .home-btn { background: #fff; }
+.hearts { display: flex; gap: .15rem; padding: .35rem .6rem; background: #fff; border-radius: 1.6rem; } .hearts i { width: 1.7rem; height: 1.7rem; } .hearts i:not(.on) { filter: grayscale(1); opacity: .3; } .hearts img { width: 100%; } .hearts .beat { animation: nudge .5s infinite; }
+.mic.live { background: var(--red); animation: nudge .5s infinite; }
+.decor { position: absolute; inset: 0; pointer-events: none; }
+.floor { position: absolute; left: 0; right: 0; top: 54%; bottom: 0; background: var(--floor); border-top: .9rem solid var(--floor-d); }
+.decor img { position: absolute; } .decor .win { width: min(26vw, calc(20 * var(--vh))); left: 7%; top: 17%; } .decor .plant { width: min(20vw, calc(16 * var(--vh))); right: 6%; top: calc(54% - min(20vw, 16 * var(--vh)) * .8); }
+.decor .seat, .decor .tub, .decor .cot { opacity: 0; }
+.room-stage { position: relative; min-height: 0; touch-action: none; }
+.house .pet { --w: min(62vw, calc(42 * var(--vh))); position: absolute; z-index: 0; left: 50%; bottom: 3%; width: var(--w); margin-left: calc(var(--w) / -2); transition: transform .5s; }
+.pet .calf { position: relative; }
+.pet.giggle { animation: giggle .5s; } @keyframes giggle { 20%, 60% { transform: rotate(-5deg); } 40%, 80% { transform: rotate(5deg); } }
+.pet.no { animation: shake .4s; }
+.room-panel { position: relative; z-index: 3; min-height: calc(15 * var(--vh)); display: flex; align-items: center; justify-content: center; gap: 1.2rem; padding: .5rem .8rem; }
+.do-it { flex: none; width: min(24vw, calc(15 * var(--vh)), 8rem); aspect-ratio: 1; padding: .8rem; background: #fff; border-radius: var(--blob); box-shadow: 0 .4rem 0 rgba(27, 35, 71, .25); }
+.do-it:active { transform: translateY(.25rem); } .do-it > img { width: 100%; height: 100%; } .do-it.shake { animation: shake .4s; }
+.do-it span { position: relative; display: flex; justify-content: center; align-items: center; gap: .15rem; margin: -.9rem auto 0; width: max-content; padding: .1rem .5rem 0; background: #fff; border-radius: 1rem; font-size: 1.05rem; line-height: 1.3; } .do-it span img { width: 1.2rem; }
+.fridge { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; padding: .5rem; background: #fff; border-radius: 1.4rem; min-width: 0; } .fridge .ware { flex: none; width: min(18vw, calc(12 * var(--vh)), 6rem); } .fridge .ware.used { visibility: hidden; } .fridge .ware.shake { animation: shake .4s; }
+.room-tabs { position: relative; z-index: 3; display: flex; justify-content: center; gap: min(8vw, 3rem); padding: .5rem 1rem calc(.5rem + env(safe-area-inset-bottom)); background: #fff; border-radius: 1.6rem 1.6rem 0 0; }
+.room-tab { position: relative; width: min(16vw, calc(9 * var(--vh)), 4.6rem); padding: .4rem; border-radius: 1.2rem; } .room-tab img { width: 100%; aspect-ratio: 1; opacity: .65; } .room-tab.on { background: #ffe169; } .room-tab.on img { opacity: 1; }
+.room-tab i { position: absolute; right: 0; top: 0; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--red); animation: nudge 1s infinite; }
+.bo-gift { position: absolute; z-index: 9; inset: 0; display: flex; align-items: center; justify-content: center; gap: .6rem; font-size: 3.4rem; } .bo-gift > img { width: min(34vw, 10rem); animation: enter .5s; } .bo-gift b { padding: .5rem 1rem .2rem; background: #fff; border-radius: 1.5rem; line-height: 1; }
+/* làm bánh */
+.cooking .pet { transform: translate(-46%, 0) scale(.72); transform-origin: 50% 100%; }
+.bowl { position: absolute; z-index: 4; left: 50%; bottom: 0; width: min(44vw, calc(30 * var(--vh))); touch-action: none; } .bowl > img { width: 100%; transform: rotate(calc(sin(var(--turn, 0deg)) * 9deg)); }
+.falling { position: absolute; left: 30%; top: -10%; width: 40%; animation: into-bowl .6s ease-in forwards; } .falling img { width: 100%; } @keyframes into-bowl { from { transform: translateY(-160%) rotate(-30deg); } 80% { opacity: 1; } to { transform: translateY(50%) scale(.4); opacity: 0; } }
+.mix { width: min(70vw, 24rem); height: 1.6rem; padding: .3rem; background: #fff; border-radius: 1rem; } .mix-bar { --p: 0; display: block; height: 100%; width: calc(var(--p) * 100%); background: #ff9a5c; border-radius: 1rem; }
+.oven { position: absolute; z-index: 4; left: 50%; bottom: 0; width: min(46vw, calc(32 * var(--vh))); aspect-ratio: 1; padding: 22% 8% 8%; background: #e8353f; border-radius: 1.4rem; box-shadow: inset 0 -.8rem 0 var(--red-deep); animation: enter .4s; } .oven > i { position: absolute; left: 12%; right: 12%; top: 8%; height: 7%; border-radius: 1rem; background: #fff; }
+.oven .window { display: block; height: 100%; padding: 8%; background: #3a2a2a; border-radius: 1rem; animation: bake 1s infinite alternate; } .oven .window img { height: 100%; margin: auto; } .oven.ready .window { background: #ffd533; animation: none; } @keyframes bake { to { background: #b5532a; } }
+.cake-out { position: absolute; z-index: 4; left: 50%; bottom: 0; width: min(40vw, calc(28 * var(--vh))); animation: enter .5s cubic-bezier(.3, 1.5, .5, 1); } .cake-out img { width: 100%; animation: nudge 1.2s infinite; }
+/* vệ sinh, tắm, ngủ: Bô ngồi vào đồ thật */
+.on-toilet .decor .seat { opacity: 1; z-index: 1; width: min(76vw, calc(50 * var(--vh))); left: 50%; bottom: 24%; transform: translateX(-50%); }
+.on-toilet .pet { transform: translateY(-16%) scale(.72); }
+.flush { width: min(30vw, 8rem); aspect-ratio: 1; border-radius: 50%; background: #dfe6f2; border: .8rem solid #fff; box-shadow: 0 .4rem 0 rgba(27, 35, 71, .25); animation: nudge 1.2s infinite; } .flush::after { content: ""; display: block; width: 62%; height: 62%; margin: auto; border-radius: 50%; background: #2f6bff; }
+.in-bath .room-stage::after { content: ""; position: absolute; z-index: 1; left: 50%; bottom: 0; width: min(88vw, calc(56 * var(--vh))); height: 27%; transform: translateX(-50%); background: #fff; border-radius: 1rem 1rem 5rem 5rem; box-shadow: inset 0 -.9rem 0 #cfdbe8, inset 0 .7rem 0 #8fe0ff; pointer-events: none; }
+.in-bath .pet { bottom: 20%; cursor: none; }
+.mud { position: absolute; z-index: 2; width: 21%; aspect-ratio: 1.15; transform: translate(-50%, -50%); background: #8a5a33; border-radius: 47% 53% 60% 40% / 55% 42% 58% 45%; box-shadow: inset -.3rem -.4rem 0 #6f4524; } .mud.shake { animation: none; outline: .3rem solid #fff; }
+.sponge { position: absolute; z-index: 5; left: 80%; top: 20%; width: min(20vw, 6rem); transform: translate(-50%, -50%); pointer-events: none; } .sponge img { width: 100%; }
+.foam { position: absolute; z-index: 3; width: 15%; transform: translate(-50%, -50%); pointer-events: none; animation: foam 1.1s var(--d) both; } .foam img { width: 100%; } @keyframes foam { from { opacity: 0; scale: .2; } 30% { opacity: 1; } to { opacity: 0; translate: 0 -90%; } }
+.in-bed .room-stage::after { content: ""; position: absolute; z-index: 1; left: 50%; bottom: 0; width: min(92vw, calc(62 * var(--vh))); height: 34%; transform: translateX(-50%); background: #ff93bc radial-gradient(circle, #fff 0 .45rem, transparent .5rem) 0 0 / 3.4rem 3rem; border-top: 1.4rem solid #fff; border-radius: 1.8rem 1.8rem .6rem .6rem; pointer-events: none; }
+.in-bed .room-stage::before { content: ""; position: absolute; left: 50%; bottom: 0; width: min(96vw, calc(66 * var(--vh))); height: 82%; transform: translateX(-50%); background: #b67b48; border-radius: 3rem 3rem 0 0; box-shadow: inset 0 0 0 1rem #96602f; }
+.in-bed .pet { bottom: 16%; }
+.lights-off { --wall: #1d2654; --floor: #161c42; --floor-d: #10153a; } .lights-off .room-stage::after, .lights-off .room-stage::before, .lights-off .decor img { filter: brightness(.5); } .lights-off .pet { filter: brightness(.72); }
+.zzz { position: absolute; z-index: 4; left: 62%; top: 22%; width: min(14vw, 4.5rem); animation: zzz 3.3s var(--d) infinite both; } .zzz img { width: 100%; } @keyframes zzz { from { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } to { opacity: 0; transform: translate(70%, -170%) scale(1.2); } }
+
+/* ================= Hát cả bài ================= */
+.song-top { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem; padding: 0 .7rem; }
+.whole-btn { display: flex; align-items: center; gap: .4rem; padding: .35rem 1.1rem .35rem .6rem; background: #ffd533; border-radius: 2rem; font-size: clamp(1.2rem, 4.4vmin, 1.8rem); font-weight: 900; line-height: 1.1; animation: nudge 1.5s infinite; } .whole-btn img { width: 2.5rem; height: 2.5rem; }
+.bar-key { position: relative; overflow: hidden; }
+.whole .bar-key::before { content: ""; position: absolute; left: 50%; bottom: 1.3rem; width: min(74%, 4rem); aspect-ratio: 1; transform: translateX(-50%); border: .3rem solid rgba(255, 255, 255, .75); border-radius: 50%; }
+.whole .bar-key.lit { animation: none; filter: brightness(1.12); } .whole .bar-key.lit::before { background: rgba(255, 255, 255, .5); border-color: #fff; }
+.ball { --p: 0; --z: min(74%, 4rem); position: absolute; left: 50%; width: var(--z); aspect-ratio: 1; bottom: calc(1.3rem + (1 - var(--p)) * 100%); transform: translateX(-50%); background: #fff; border-radius: 50%; box-shadow: inset 0 -.4rem 0 rgba(27, 35, 71, .18); pointer-events: none; }
+.ball.late { opacity: .45; } .ball.caught { animation: caught-ball .35s forwards; background: #ffd533; } @keyframes caught-ball { to { transform: translateX(-50%) scale(1.9); opacity: 0; } }
+.songs .tile > b { font-size: 1.35rem; text-align: center; } .songs .tile { justify-content: space-between; } .songs .tile .badge { position: absolute; right: .6rem; top: .6rem; width: 2.4rem; }
+.tile:has(.song-ways):active { transform: none; box-shadow: 0 .5rem 0 var(--c-dark); }
+.song-ways { display: flex; gap: .6rem; margin-top: .8rem; } .way-btn { padding: .5rem .5rem .35rem; min-width: 4.4rem; background: #fff; border-radius: 1.2rem; } .way-btn img { width: 2.6rem; height: 2.6rem; margin: auto; } .way-btn small { display: block; font-weight: 700; font-size: .9rem; white-space: nowrap; } .way-btn:active { transform: scale(.94); }
+
+@media (max-width: 600px) {
+  .brand.me { font-size: 1.15rem; padding-right: .6rem; } .brand.me img { width: 2.2rem; height: 2.2rem; }
+  .market h1 { font-size: 2.1rem; } .hearts { padding: .3rem .4rem; gap: 0; } .hearts i { width: 1.35rem; height: 1.35rem; }
+  .goal-btn { left: .75rem; top: calc(4.9rem + env(safe-area-inset-top)); }
+}
+/* Điện thoại cầm ngang: nút chăm Bô sang bên phải, tủ lạnh vẫn ở dưới */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .room-panel { min-height: 4.6rem; padding: .2rem .8rem; } .do-it { width: 4.4rem; padding: .5rem; } .do-it span { margin-top: -.7rem; }
+  .room-tabs { padding: .2rem 1rem; } .room-tab { width: 2.9rem; padding: .25rem; } .fridge { padding: .2rem .4rem; } .fridge .ware { width: 3.6rem; padding: .1rem .3rem; } .fridge .ware span { min-height: 1rem; font-size: .9rem; } .fridge .ware span img { width: 1rem; }
+  .house .pet { --w: calc(50 * var(--vh)); } .flush { width: 4.4rem; border-width: .5rem; }
+  .goal-btn { top: 4.6rem; }
+}
+@media (max-aspect-ratio: 1/1) { .in-bed .pet { bottom: 25%; } .levelup { top: 38%; } .fridge { max-width: 17.5rem; } .fridge .ware { width: min(17vw, 5.2rem); } }
+@media (max-height: 480px) { .finish .goal { display: none; } .finish .prize { font-size: 2.6rem; } .finish .prize img { width: 3.6rem; } .tool.big { width: 5rem; height: 5rem; padding: .8rem; } }

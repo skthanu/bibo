@@ -19,7 +19,7 @@
   async function connect(idea) {
     const verifier = random(48), state = random(16);
     const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-    sessionStorage.setItem(STASH, JSON.stringify({ verifier, state, idea }));
+    sessionStorage.setItem(STASH, JSON.stringify({ verifier, state, idea, kid: root.Kids.now }));
     const q = new URLSearchParams({
       callback_url: location.origin + location.pathname, code_challenge: b64(new Uint8Array(hash)), code_challenge_method: "S256",
       state, limit: "1", expiration: "1-hour", key_label: "Bi Bo",
@@ -42,7 +42,7 @@
     const got = await res.json().catch(() => ({}));
     if (!res.ok || !got.key) throw new Error("OpenRouter chưa cấp quyền. Bấm kết nối lại nhé.");
     key = got.key;
-    return { idea: saved.idea };
+    return { idea: saved.idea, kid: saved.kid };
   }
 
   const str = { type: "string" };

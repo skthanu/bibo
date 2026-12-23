@@ -11,9 +11,12 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 SIZES = {"dt-doc": (390, 844), "dt-nho": (360, 640), "dt-ngang": (844, 390), "may-tinh-bang": (1180, 820)}
 SEED = """() => { const s = Progress.fresh(), d = Progress.dayOf(new Date());
  for (const t of BIBO_DATA.topics) { s.lessons[t.id + '-0'] = d - 1; t.lessons.flat().forEach(w => Progress.learn(s, w.id, d - 1)); }
- s.rice = 200; s.settings.limit = 0; s.levels = { shop: 5, night: 4, paint: 4, maze: 5, song: 2 }; s.won = ['treasure-castle', 'treasure-lion']; s.items = ['animals-cow', 'toys-ball', 'nature-tree'].map((w, i) => ({ w, x: 20 + i * 25, y: 70 })); localStorage.bibo = JSON.stringify(s); }"""
+ s.rice = 200; s.goal = 'shop-snow'; s.settings.limit = 0; s.levels = { shop: 5, night: 4, paint: 4, maze: 5, song: 2 }; s.won = ['treasure-castle', 'treasure-lion']; s.items = ['animals-cow', 'toys-ball', 'nature-tree'].map((w, i) => ({ w, x: 20 + i * 25, y: 70 })); localStorage.bibo = JSON.stringify(s);
+ localStorage['bibo-kids'] = JSON.stringify({ kids: ['animals-cat', 'treasure-lion', 'toys-robot', 'animals-dog'].map((pic, i) => ({ id: i + 1, name: 'Bé Bống ' + i, pic })), last: 1, fixed: 1 }); }"""
 SCREENS = {
-    "lang": "G.village()", "tui-do": "G.village(); [...document.querySelectorAll('.dock-btn')].pop().click()", "bac-thang": "G.map()", "so-sticker": "G.book()",
+    "lang": "G.village()", "cho-lang": "G.market()", "cho-mac": "G.market('wear')", "cho-nha": "G.market('home')", "cho-dat": "G.market('land')",
+    **{f"nha-{k}": f"G.state.need = '{k}'; G.state.wish = 'fruits-banana'; G.house()" for k in ("hungry", "potty", "dirty", "sleepy", "bake")}, "nha-tam": "G.state.need = 'dirty'; G.house(); document.querySelectorAll('.do-it')[1].click()", "nha-banh": "G.state.need = 'bake'; G.house(); document.querySelector('.do-it').click()",
+    "bai-hat": "G.songs()", "ca-bai": "void Games.song(G, BIBO_EXTRA.songs[1], true)", "ai-choi": "G.who()", "bac-thang": "G.map()", "so-sticker": "G.book()",
     "chay": "void G.play('run')", "ban-hang": "void G.play('shop')", "tim-dem": "void G.play('night')", "to-chu": "void G.play('trace')", "to-mau": "void G.play('paint')", "me-cung": "void G.play('maze')", "dan-hat": "void G.play('song')",
     "hanh-trinh": "G.trip()", "phong-choi": "G.arcade()", "bo-me": "G.parents()", "tu-sach": "G.stories()",
     "chuyen": "void Stories.play(G, BIBO_STORIES[3])", "nhan-lua": "G.win({ game: 'run', rice: 30, up: true, color: '#8FD14F', again() {} })", "bai-hoc": "G.map(); document.querySelector('.lesson').click()",
@@ -22,11 +25,12 @@ SCREENS = {
 MEASURE = """() => { const out = [];
  for (const b of document.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (!r.width || b.closest('[hidden]')) continue;
    const name = b.className + '/' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 20);
-   if (b.matches('.pot, .good, .stop, .go, .back-btn, .home-btn') && (r.width / r.height > 1.3 || r.height / r.width > 1.3)) out.push('méo: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+   if (b.matches('.pot, .good, .stop, .go, .do-it, .kid-pic, .back-btn, .home-btn') && (r.width / r.height > 1.3 || r.height / r.width > 1.3)) out.push('méo: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
    const i = b.querySelector('img'); if (i) { const q = i.getBoundingClientRect(); if (q.width < 14 || q.height < 14 || !i.naturalWidth) out.push('hình mất: ' + name + ' ' + Math.round(q.width) + 'x' + Math.round(q.height)); else if (q.width < Math.min(r.width, r.height) * .3 && !b.classList.contains('cover')) out.push('hình quá nhỏ: ' + name); }
    if (r.top < innerHeight && r.bottom > 0 && !b.matches('.prop, .hider, .bubble') && (r.left < -4 || r.right > innerWidth + 4)) out.push('tràn ngang: ' + name);
-   if (b.matches('.good, .go, .dock-btn, .dock-go, .home-btn, .back-btn, .choice, .pot, .bar-key') && r.bottom > innerHeight + 4) out.push('tràn dưới: ' + name);
+   if (b.matches('.good, .go, .dock-btn, .dock-go, .home-btn, .back-btn, .choice, .pot, .bar-key, .do-it, .room-tab, .fridge .ware, .tool') && r.bottom > innerHeight + 4) out.push('tràn dưới: ' + name);
    if ((r.width < 34 || r.height < 34) && !b.closest('.parents')) out.push('nút quá bé: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+ for (const b of document.querySelectorAll('.purse, .level, .hearts, .goal')) { const r = b.getBoundingClientRect(); if (r.width && (r.left < 0 || r.right > innerWidth)) out.push('tràn ngang: ' + b.className); }
  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('trang cuộn ngang'); return [...new Set(out)]; }"""
 
 

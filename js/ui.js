@@ -36,12 +36,27 @@
   }
 
   // Bô đang mặc gì (đổi trong làng, hiện ở mọi màn).
-  const look = { scarf: "#e8353f", hat: false, glasses: false };
+  const look = { scarf: "#e8353f", head: null, eyes: null };
+  // Chỗ đặt mũ, kính trên đầu Bô: x, y, cỡ.
+  const FIT = { "clothes-hat": [55, -48, 130], "clothes-glasses": [60, 28, 120], "shop-sunglasses": [58, 26, 124], "shop-crown": [70, -40, 100], "shop-tophat": [66, -62, 108], "shop-cap": [52, -34, 136], "shop-helmet": [56, -36, 128], "shop-ribbon": [132, -8, 74] };
+  const wear = id => id && FIT[id] ? `<image href="img/${id}.webp" x="${FIT[id][0]}" y="${FIT[id][1]}" width="${FIT[id][2]}" height="${FIT[id][2]}"/>` : "";
+  const line = (d, w = 5, c = "#7A3A3A") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const BROWS = line("M68 70q14-14 32-16M172 70q-14-14-32-16", 6, "#3C4768"), RED = '<g fill="#FF5E6C" opacity=".75"><ellipse cx="66" cy="114" rx="15" ry="10"/><ellipse cx="174" cy="114" rx="15" ry="10"/></g>';
+  const drop = (x, y, cls) => `<path class="${cls}" d="M${x} ${y}c9 13 11 21 0 23-11-2-9-10 0-23z" fill="#8FE0FF" stroke="#fff" stroke-width="2"/>`;
+  // Nét mặt khi Bô cần gì đó, vẽ chồng lên mặt thường.
+  const FACES = {
+    hungry: BROWS + '<g class="mouth-mood">' + line("M98 150q22 14 44 0") + '<path class="tongue" d="M108 157c0 24 26 24 26 0q-13 5-26 0z" fill="#FF7C88"/></g>' + drop(146, 154, "drool"),
+    sleepy: '<g class="lids"><path d="M72 99Q84 84 104 84V68H72zM168 99Q156 84 136 84V68h32z" fill="#7486B0"/>' + line("M72 98Q84 84 104 84M168 98Q156 84 136 84", 5, "#1B2347") + line("M70 66q14-9 28-9M170 66q-14-9-28-9", 5, "#3C4768") + '</g><g class="mouth-mood"><ellipse class="yawn" cx="120" cy="157" rx="15" ry="16" fill="#8E2F3C"/></g>',
+    potty: BROWS + RED + '<g class="mouth-mood">' + line("M95 158l8-8 9 8 8-8 8 8 9-8 8 8") + "</g>" + drop(196, 40, "sweat") + drop(44, 46, "sweat s2"),
+    push: RED + line("M75 76l24 12-24 12M165 76l-24 12 24 12", 7, "#1B2347") + '<g class="mouth-mood">' + line("M95 158l8-8 9 8 8-8 8 8 9-8 8 8") + "</g>" + drop(196, 40, "sweat"),
+    dirty: BROWS + '<g fill="#8A5A33"><path d="M70 40c12-10 30-2 26 10 10 6-2 18-12 12-12 6-26-10-14-22zM160 116c8-8 24-4 22 8 6 10-10 14-16 8-12 0-14-10-6-16zM16 74c8-6 20 0 16 8 2 8-14 8-18 2-4-2-4-8 2-10z"/><circle cx="104" cy="36" r="4"/><circle cx="150" cy="146" r="5"/><circle cx="92" cy="160" r="4"/></g><g class="mouth-mood">' + line("M102 162q18-15 36 0") + "</g>",
+  };
+  const MUD = '<g fill="#8A5A33"><path d="M84 198c12-8 26 0 22 10 8 8-6 16-14 10-14 4-20-12-8-20zM140 214c10-6 22 2 18 10 2 10-16 10-20 4-8-2-6-12 2-14z"/></g>';
   const dress = svg => svg.replace("#E8353F", UI.look.scarf).replace("#C4222F", shade(UI.look.scarf, -.18));
 
-  // Nghé Bô. mood: "" | "happy" | "sleep"
+  // Nghé Bô. mood: "" | "happy" | "sleep" | một trong FACES
   const calf = (mood = "") => h("div.calf" + (mood ? "." + mood : ""), {
-    "aria-hidden": "true", html: dress(BODY).replace("</g>\n</svg>", (UI.look.glasses ? '<image href="img/clothes-glasses.webp" x="60" y="28" width="120" height="120"/>' : "") + (UI.look.hat ? '<image href="img/clothes-hat.webp" x="55" y="-48" width="130" height="130"/>' : "") + "</g>\n</svg>") });
+    "aria-hidden": "true", html: dress(BODY).replace('<g class="calf-head">', (mood === "dirty" ? MUD : "") + '<g class="calf-head">').replace("</g>\n</svg>", (FACES[mood] || "") + wear(UI.look.eyes) + wear(UI.look.head) + "</g>\n</svg>") });
 
   // Bản ảnh của Bô để vẽ lên canvas.
   function calfImage() {
@@ -88,5 +103,5 @@
     h("button.back-btn", { "aria-label": "Quay lại", onclick: () => { root.Sound.fx("tap"); app.back(); } }, icon("back")),
     home && h("button.home-btn", { "aria-label": "Về làng", onclick: () => { root.Sound.fx("tap"); app.village(); } }, pic("ui-home"))];
 
-  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, icon, look };
+  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, icon, look, FIT };
 })(window);

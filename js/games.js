@@ -188,8 +188,7 @@
       g.rotate(clamp(lane - x, -1, 1) * .22 + (stun ? Math.sin(t * 30) * .1 : 0));
       const u = s / 240;
       if (hero.complete) g.drawImage(hero, -s / 2, -250 * u, s, 250 * u);
-      if (root.UI.look.hat) g.drawImage(load("clothes-hat"), -65 * u, -298 * u, 130 * u, 130 * u);
-      if (root.UI.look.glasses) g.drawImage(load("clothes-glasses"), -60 * u, -222 * u, 120 * u, 120 * u);
+      for (const id of [root.UI.look.eyes, root.UI.look.head]) if (root.UI.FIT[id]) { const [x, y, size] = root.UI.FIT[id]; g.drawImage(load(id), (x - 120) * u, (y - 250) * u, size * u, size * u); }
       g.restore();
     }
 

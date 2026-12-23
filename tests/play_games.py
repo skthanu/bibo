@@ -1,4 +1,4 @@
-"""Cho máy tự chơi ba trò (nhiều cấp), đọc hết các chuyện, xây làng và thử phần AI với máy chủ giả.
+"""Cho máy tự chơi ba trò (nhiều cấp), đọc hết các chuyện, đi chợ, chăm Bô, đổi hồ sơ bé và thử phần AI với máy chủ giả.
 Chạy:  python tests/play_games.py     (cần playwright và Google Chrome, như play_all.py)
 """
 import asyncio, functools, http.server, json, re, sys, threading
@@ -181,23 +181,27 @@ async def stories(browser, url):
 
 
 async def village(browser, url):
-    pg = await fresh(browser, url, {"items": [{"w": "toys-ball", "x": 20, "y": 78}]})
+    pg = await fresh(browser, url, {"items": [{"w": "toys-ball", "x": 20, "y": 78}], "needAt": 9e15})
     st = lambda: pg.evaluate("JSON.parse(localStorage.bibo)")
-    async def buy(word):
-        await pg.evaluate("document.querySelector('.drawer').hidden && [...document.querySelectorAll('.dock-btn')].pop().click()")
+    async def buy(tab, word):
+        await pg.evaluate("t => G.market(t)", tab)
         await pg.evaluate("w => document.querySelector(`.ware[aria-label='${w}']`).click()", word)
-        await pg.wait_for_timeout(120)
-    wish = (await st())["wish"]
-    foods = await pg.evaluate("G.knownWords().filter(w => Village.useOf(w.id, G.topicOf) === 'feed').map(w => [w.id, w.en])")
-    r0 = (await st())["rice"]
-    await buy(next(en for i, en in foods if i != wish))
-    check("làng: đưa sai món thì Bô không ăn, không mất lúa", (await st())["rice"] == r0 and (await st())["wish"] == wish)
-    await buy(next(en for i, en in foods if i == wish))
-    check("làng: đúng món Bô xin thì được thêm lúa, Bô xin món khác", (await st())["rice"] == r0 + 10 and (await st())["wish"] != wish)
-    await buy("blue"); await buy("hat"); await buy("cat")
+        await pg.wait_for_timeout(80)
+    await pg.evaluate("[...document.querySelectorAll('.dock-btn')].pop().click()")
+    a = await pg.locator(".market").count(); await pg.evaluate("G.village(); document.querySelector('.purse').click()")
+    check("chợ: vào được từ thanh dưới và từ ô đếm lúa", a == 1 and await pg.locator(".market").count() == 1)
+    await buy("wear", "blue"); await buy("wear", "hat"); await buy("decor", "cat")
     s = await st()
-    check("làng: mua khăn, mũ, con mèo", s["scarf"] == "blue" and s["worn"].get("hat") and [i["w"] for i in s["items"]] == ["toys-ball", "animals-cat"] and s["rice"] == r0 + 10 - 65, f"còn {s['rice']}")
-    # Mèo được đặt ngẫu nhiên và hay đi dạo, có lúc đứng đè lên quả bóng: cho đứng yên ở góc khác.
+    check("chợ: mua khăn, mũ, con mèo; mua đồ làng xong thì về làng", s["scarf"] == "blue" and s["worn"]["head"] == "clothes-hat" and [i["w"] for i in s["items"]] == ["toys-ball", "animals-cat"] and s["rice"] == 200 - 65 and await pg.locator(".village .prop").count() == 2, f"còn {s['rice']}")
+    await buy("wear", "hat"); s = await st()
+    check("chợ: đồ đã mua thì cởi ra, mặc lại không mất lúa", s["worn"]["head"] is None and s["rice"] == 135)
+    await buy("land", "beach"); s = await st()
+    check("chợ: chưa đủ lúa thì không trừ, thành món để dành", s["land"] is None and s["rice"] == 135 and s["goal"] == "shop-beach" and await pg.locator(".market .goal").count() == 1)
+    await pg.evaluate("G.win({ rice: 20, color: '#8FD14F', again() {} })")
+    ready = await pg.locator(".finish .goal.full").count() + await pg.locator(".finish .tool.beckon").count()
+    await buy("land", "beach"); s = await st()
+    check("chợ: để dành đủ thì được báo, mua được vùng đất mới", ready == 2 and s["land"] == "shop-beach" and s["rice"] == 5 and s["goal"] is None and await pg.locator(".village.at-beach").count() == 1, str(s["rice"]))
+    # Mèo được đặt ngẫu nhiên và hay đi dạo, có lúc nằm đè lên quả bóng: cho đứng yên ở góc khác.
     await pg.emulate_media(reduced_motion="reduce")
     await pg.evaluate("Object.assign(G.state.items[1], { x: 40, y: 56 }); G.save(); G.village()")
     await pg.wait_for_timeout(300)
@@ -210,9 +214,101 @@ async def village(browser, url):
     await drag(".prop[aria-label='ball']", 600, 800)
     s2 = await st()
     check("làng: kéo xuống thanh dưới để cất, trả lại lúa", [i["w"] for i in s2["items"]] == ["animals-cat"] and s2["rice"] == s["rice"] + 20)
-    await pg.evaluate("G.state.rice = 3; G.save()"); await buy("dog")
-    check("làng: không đủ lúa thì không mua được", len((await st())["items"]) == 1 and (await st())["rice"] == 3 and not pg.errs, str(pg.errs))
+    await pg.evaluate("G.state.rice = 3; G.save()"); await buy("decor", "dog")
+    check("chợ: không đủ lúa thì không mua được", len((await st())["items"]) == 1 and (await st())["rice"] == 3 and not pg.errs, str(pg.errs))
     await pg.context.close()
+
+
+# Bé chăm Bô: nhìn xem Bô bảo gì rồi làm đúng.
+CARE = """() => { window.T = setInterval(() => { const p = CTX.probe && CTX.probe(), $ = s => document.querySelector(s); if (!p) return;
+  const at = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y }));
+  if (p.want) { const b = $(`.fridge .ware[aria-label="${G.wordOf[p.want].en}"]`); if (b) b.click(); }
+  if (p.mix) at($('.bowl'), 'pointerdown', 0, 0);
+  if (p.eat) $('.cake-out').click();
+  if (p.flush) $('.flush').click();
+  if (p.soap || p.lamp) $('.room-panel .do-it').click();
+  if (p.part) { const m = $(`.mud[data-part=${p.part}]`); if (m) { const r = m.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; at($('.room-stage'), 'pointerdown', x, y); at($('.room-stage'), 'pointermove', x + 2, y); at($('.room-stage'), 'pointerup', x, y); } }
+}, 40); }"""
+
+
+async def house(browser, url, kind, size):
+    pg = await fresh(browser, url, {"need": kind, "wish": "fruits-banana" if kind == "hungry" else None, "love": 4}, size)
+    st = lambda: pg.evaluate("JSON.parse(localStorage.bibo)")
+    await pg.evaluate("G.village()")
+    face = await pg.evaluate("document.querySelector('.village .hero .calf').className")
+    await pg.evaluate("document.querySelector('.wish:not([hidden])').click()")
+    r0 = (await st())["rice"]
+    if kind == "hungry":
+        await pg.evaluate("[...document.querySelectorAll('.fridge .ware')].find(b => b.getAttribute('aria-label') !== 'banana').click()")
+        s = await st()
+        check("nhà: đưa sai món thì Bô không ăn, không mất lúa", s["rice"] == r0 and s["need"] == "hungry")
+        await pg.evaluate("document.querySelector(\".fridge .ware[aria-label='banana']\").click()")
+    else:
+        await pg.evaluate(CARE)
+        await pg.evaluate("k => { const b = [...document.querySelectorAll('.room-panel .do-it')]; b[k === 'dirty' ? 1 : 0].click(); }", kind)
+    try:
+        await pg.wait_for_function("JSON.parse(localStorage.bibo).need === null", timeout=25000)
+        await pg.wait_for_function("G.state.rice === %d" % (r0 + 25 - {"hungry": 5, "bake": 10}.get(kind, 0)), timeout=8000)
+    except Exception:
+        return check(f"nhà: {kind}", False, "kẹt " + await pg.evaluate("JSON.stringify(CTX.probe()) + document.querySelector('.room-panel').innerHTML.slice(0, 200)"))
+    s, cost = await st(), {"hungry": 5, "bake": 10}.get(kind, 0)
+    missing = [f for f in await pg.evaluate("[...PLAYED]") if f.endswith(".mp3") and not (ROOT / "audio" / f).exists()]
+    check(f"nhà: {kind}: mặt Bô đổi đúng, chăm xong thì đủ 5 tim, Bô tặng lúa", (kind in face or kind == "bake") and s["love"] == 5 and s["rice"] == r0 - cost + 25 and s["needAt"] > 0 and not missing and not pg.errs, f"{face} {s['rice'] - r0} {missing} {pg.errs}")
+    await pg.evaluate("clearInterval(window.T); G.village()")
+    check(f"nhà: {kind}: chăm xong Bô vui lại, chưa đòi gì ngay", await pg.evaluate("document.querySelector('.wish').hidden"))
+    await pg.context.close()
+
+
+async def kids(browser, url):
+    """Hai bé một máy: tiến độ không dính nhau, mở app thì hỏi ai chơi, gắn máy cho một bé."""
+    pg = await fresh(browser, url)
+    first = await pg.evaluate("localStorage.bibo")
+    where = lambda: pg.evaluate("document.querySelector('#app').firstElementChild.className.split(' ')[0]")
+    await pg.evaluate("G.parents()"); await pg.click("text=Thêm bé")
+    await pg.keyboard.type("Tôm"); await pg.keyboard.press("Tab")
+    await pg.click("text=Mở hồ sơ")
+    lead = await pg.inner_text(".lead")
+    await pg.evaluate("G.village(); G.state.rice = 777; G.state.settings.limit = 10; G.heard('x', true); Progress.learn(G.state, 'animals-cat', 1); G.save()")
+    two, one = await pg.evaluate("JSON.parse(localStorage['bibo-2'])"), await pg.evaluate("JSON.parse(localStorage.bibo)")
+    f = json.loads(first)
+    check("hồ sơ: bé thứ hai bắt đầu từ đầu, bé thứ nhất không đổi gì", "Tôm chưa học" in lead and two["rice"] == 777 and list(two["words"]) == ["animals-cat"] and all(one[k] == f[k] for k in ("rice", "words", "lessons", "settings", "items", "levels")), lead)
+    await pg.reload()
+    a = await where(); names = await pg.locator(".kid").all_inner_texts()
+    await pg.click(".kid >> nth=1"); r2 = await pg.evaluate("document.querySelector('.purse b').textContent")
+    await pg.click(".brand.me"); b = await where()
+    await pg.click(".kid >> nth=0"); r1 = await pg.evaluate("document.querySelector('.purse b').textContent")
+    check("hồ sơ: mở app thì hỏi ai chơi, đổi bé ngay trong làng", a == b == "who" and names[1].strip() == "Tôm" and [r2, r1] == ["777", str(f["rice"])], f"{a} {b} {names} {r1} {r2}")
+    await pg.evaluate("G.parents()"); await pg.select_option(".family ~ .setting select", label="Tôm"); await pg.reload()
+    c = await where(); await pg.click(".welcome", force=True)
+    check("hồ sơ: gắn máy cho một bé thì vào thẳng bé đó", c == "welcome" and await pg.evaluate("document.querySelector('.purse b').textContent") == "777")
+    await pg.evaluate("G.parents()"); d = pg.locator(".family li >> nth=1 >> .danger")
+    await d.click(); still = await pg.evaluate("'bibo-2' in localStorage"); await d.click()
+    check("hồ sơ: xóa phải bấm hai lần, chỉ mất bé đó", still and not await pg.evaluate("'bibo-2' in localStorage") and await pg.evaluate("JSON.parse(localStorage.bibo).rice") == f["rice"] and await pg.locator(".family li").count() == 1 and not pg.errs, str(pg.errs))
+    await pg.reload(); check("hồ sơ: còn một bé thì không hỏi nữa", await where() == "welcome")
+    await pg.context.close()
+
+
+async def whole_song(browser, url):
+    """Tiếng thật: xong một câu thì có nút hát cả bài; phím sáng phải khớp với giọng hát; bấm theo được lúa."""
+    ctx = await browser.new_context()
+    pg = await ctx.new_page(); pg.errs = []
+    pg.on("pageerror", lambda e: pg.errs.append(str(e)))
+    await pg.add_init_script("window.AUDIOS = []; const A = Audio; window.Audio = function (...a) { const x = new A(...a); AUDIOS.push(x); return x; }; document.addEventListener('DOMContentLoaded', () => { const v = Village.open; Village.open = g => { window.G = g; const show = g.show; g.show = (...a) => (window.CTX = show(...a)); Village.open = v; return v(g); }; }, true)")
+    await pg.goto(url); await pg.click(".welcome", force=True)
+    await pg.evaluate("""() => { const S = BIBO_EXTRA.songs.find(s => s.id === 'row'); window.LOG = []; window.SCORE = []; let t = 4 * S.beat;
+        for (const l of S.lines) { l.notes.forEach((k, i) => { SCORE.push([t, k]); t += l.beats[i] * S.beat; }); t += (l.rest || 0) * S.beat; }
+        void Games.song(G, S); let was = null;
+        setInterval(() => { const n = CTX.probe && CTX.probe().next; if (n == null) { was = null; return; } const a = AUDIOS[0], sung = document.querySelector('.song.whole');
+          if (!sung) { document.querySelectorAll('.bar-key')[n].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); const w = document.querySelector('.whole-btn:not([hidden])'); if (w) w.click(); return; }
+          if (n !== was) { was = n; if (!a.paused) LOG.push([a.currentTime, n]); } const e = SCORE.find(x => x[1] === n && Math.abs(x[0] - a.currentTime) < .06); if (e) document.querySelectorAll('.bar-key')[n].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }, 20); }""")
+    try:
+        await pg.wait_for_selector(".finish", timeout=50000)
+    except Exception:
+        return check("hát cả bài: tiếng thật", False, "không xong " + str(pg.errs))
+    r = await pg.evaluate("LOG.map(([t, n]) => { const e = SCORE.filter(x => x[1] === n).map(x => x[0] - t).sort((a, b) => Math.abs(a - .35) - Math.abs(b - .35))[0]; return e; })")
+    rice = int((await pg.inner_text(".prize b")).strip("+"))
+    check("hát cả bài: phím sáng trước tiếng hát khoảng 1/3 giây, khớp suốt bài, có lúa", len(r) >= 15 and min(r) > .1 and max(r) < .55 and rice >= 5 + 3 + 4 and not pg.errs, f"{len(r)} phím, lệch {min(r, default=0):.2f} tới {max(r, default=0):.2f} giây, +{rice} lúa {pg.errs}")
+    await ctx.close()
 
 
 async def ai(browser, base):
@@ -279,7 +375,9 @@ async def main():
                 **{f"trace{l}": games(b, file, "trace", l, s) for l, s in ((1, (390, 844)), (2, (1180, 820)), (3, (844, 390)), (4, (390, 844)), (5, (390, 844)), (6, (1180, 820)), (7, (390, 844)), (8, (390, 844)), (9, (390, 844)), (10, (390, 844)))},
                 **{f"paint{l}": games(b, file, "paint", l, (390, 844)) for l in range(1, 7)},
                 "maze1": games(b, file, "maze", 1, (390, 844)), "maze9": games(b, file, "maze", 9, (1180, 820)),
-                **{f"song{l}": games(b, file, "song", l, (390, 844)) for l in range(1, 6)},
+                **{f"song{l}": games(b, file, "song", l, (390, 844)) for l in range(1, 7)},
+                **{f"house-{k}": house(b, file, k, s) for k, s in (("hungry", (390, 844)), ("potty", (1180, 820)), ("dirty", (390, 844)), ("sleepy", (844, 390)), ("bake", (390, 844)))},
+                "kids": kids(b, file), "whole": whole_song(b, file),
                 "back": back(b, file), "two": two_orders(b, file), "sound": real_sound(b, file), "journey": journey(b, file),
                 "stories": stories(b, file), "village": village(b, file), "ai": ai(b, base)}
         gate = asyncio.Semaphore(8)  # mở quá nhiều tab cùng lúc thì trình duyệt chậm, kết quả sai

@@ -1,4 +1,4 @@
-// Chữ cái, kho báu, tranh tô màu và bài hát (bài hát dân gian, đã hết bản quyền). Dấu · ngắt âm tiết, mỗi âm tiết một nốt.
+// Chữ cái, kho báu, tranh tô màu và bài hát (bài hát dân gian, đã hết bản quyền). Dấu · ngắt âm tiết, mỗi âm tiết một nốt; beat là số giây một phách khi hát chậm.
 // Phần dưới phải giữ đúng dạng JSON vì công cụ tạo tiếng đọc thẳng file này.
 window.BIBO_EXTRA = {
 "lines": {
@@ -11,7 +11,32 @@ window.BIBO_EXTRA = {
  "sing": "Now, sing with me!",
  "treasure": "Wow! A treasure for our village!",
  "tomorrow": "All done! See you tomorrow!",
- "arcade": "Let's play a game!"
+ "arcade": "Let's play a game!",
+ "whole": "Now the whole song! Tap with me!",
+ "whoplays": "Who is playing?",
+ "market": "Welcome to the market!",
+ "save": "Let's save more rice for it!",
+ "house": "This is my house!",
+ "sleepynow": "I'm sleepy. I want to go to bed.",
+ "lamp": "Turn off the light, please.",
+ "goodnight": "Good night!",
+ "morning": "Good morning! I feel great!",
+ "potty": "Uh oh! I need the toilet!",
+ "flush": "All done! Press the button to flush!",
+ "washhands": "Now, wash your hands!",
+ "clean": "All clean! Thank you!",
+ "dirty": "I'm so dirty! I need a bath!",
+ "washear": "Wash my ears!",
+ "washnose": "Wash my nose!",
+ "washhand": "Wash my hand!",
+ "washfoot": "Wash my foot!",
+ "bake": "Let's bake a cake!",
+ "mix": "Mix, mix, mix!",
+ "oven": "Now it goes in the oven!",
+ "cakeready": "The cake is ready!",
+ "tickle": "Hee hee! That tickles!",
+ "love": "I love you!",
+ "talktome": "Talk to me!"
 },
 "letters": [
  {"ch": "A", "pic": "fruits-apple", "en": "apple", "text": "A is for apple!", "say": "Eigh is for apple!"},
@@ -59,11 +84,29 @@ window.BIBO_EXTRA = {
  {"id": "treasure-octopus", "en": "octopus", "vi": "bạch tuộc", "say": "Wow! An octopus!", "walk": 1}
 ],
 "paint": ["animals-fish", "food-cake", "food-candy", "vehicles-car", "vehicles-bus", "vehicles-truck", "vehicles-boat", "vehicles-plane", "clothes-hat", "clothes-shirt", "clothes-dress", "clothes-shoe", "clothes-socks", "clothes-pants", "clothes-bag", "nature-sun", "nature-star", "nature-cloud", "nature-flower", "nature-tree", "nature-leaf", "toys-ball", "toys-kite", "toys-book", "toys-balloon", "toys-drum"],
+"market": [
+ {"id": "shop-crown", "kind": "head", "en": "crown", "vi": "vương miện", "price": 80, "say": "A crown!"},
+ {"id": "shop-tophat", "kind": "head", "en": "top hat", "vi": "mũ ảo thuật", "price": 60, "say": "A top hat!"},
+ {"id": "shop-cap", "kind": "head", "en": "cap", "vi": "mũ lưỡi trai", "price": 40, "say": "A cap!"},
+ {"id": "shop-helmet", "kind": "head", "en": "helmet", "vi": "mũ bảo hộ", "price": 50, "say": "A helmet!"},
+ {"id": "shop-ribbon", "kind": "head", "en": "bow", "vi": "cái nơ", "price": 40, "say": "A pretty bow!"},
+ {"id": "shop-sunglasses", "kind": "eyes", "en": "sunglasses", "vi": "kính râm", "price": 60, "say": "Sunglasses! So cool!"},
+ {"id": "shop-hut", "kind": "home", "en": "hut", "vi": "nhà tranh", "price": 60, "say": "A little hut!"},
+ {"id": "shop-garden", "kind": "home", "en": "garden house", "vi": "nhà có vườn", "price": 120, "say": "A house with a garden!"},
+ {"id": "shop-circus", "kind": "home", "en": "circus tent", "vi": "rạp xiếc", "price": 200, "say": "A circus tent!"},
+ {"id": "shop-palace", "kind": "home", "en": "palace", "vi": "cung điện", "price": 350, "say": "Wow! A palace!"},
+ {"id": "shop-beach", "kind": "land", "en": "beach", "vi": "bãi biển", "price": 150, "say": "Let's go to the beach!"},
+ {"id": "shop-snow", "kind": "land", "en": "snow land", "vi": "xứ tuyết", "price": 200, "say": "Snow! It's so cold!"},
+ {"id": "shop-sweets", "kind": "land", "en": "candy land", "vi": "xứ kẹo", "price": 250, "say": "Candy land! Yummy!"},
+ {"id": "shop-space", "kind": "land", "en": "space", "vi": "vũ trụ", "price": 400, "say": "Wow! We are in space!"}
+],
+"bake": ["food-milk", "food-egg", "fruits-banana", "fruits-strawberry", "fruits-apple", "fruits-mango", "food-candy", "fruits-orange"],
 "songs": [
- {"id": "twinkle", "title": "Twinkle, Twinkle, Little Star", "cast": ["nature-star", "nature-moon", "nature-cloud"], "lines": [{"text": "Twin·kle, twin·kle, lit·tle star,", "notes": [0, 0, 4, 4, 5, 5, 4], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "How I won·der what you are.", "notes": [3, 3, 2, 2, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Up a·bove the world so high,", "notes": [4, 4, 3, 3, 2, 2, 1], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Like a dia·mond in the sky.", "notes": [4, 4, 3, 3, 2, 2, 1], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Twin·kle, twin·kle, lit·tle star,", "notes": [0, 0, 4, 4, 5, 5, 4], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "How I won·der what you are.", "notes": [3, 3, 2, 2, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 2]}]},
- {"id": "row", "title": "Row, Row, Row Your Boat", "cast": ["animals-duck", "vehicles-boat", "animals-fish"], "lines": [{"text": "Row, row, row your boat,", "notes": [0, 0, 0, 1, 2], "beats": [1, 1, 0.67, 0.33, 1]}, {"text": "Gent·ly down the stream.", "notes": [2, 1, 2, 3, 4], "beats": [0.67, 0.33, 0.67, 0.33, 2]}, {"text": "Mer·ri·ly, mer·ri·ly, mer·ri·ly, mer·ri·ly,", "notes": [7, 7, 7, 4, 4, 4, 2, 2, 2, 0, 0, 0], "beats": [0.34, 0.33, 0.33, 0.34, 0.33, 0.33, 0.34, 0.33, 0.33, 0.34, 0.33, 0.33]}, {"text": "Life is but a dream.", "notes": [4, 3, 2, 1, 0], "beats": [0.67, 0.33, 0.67, 0.33, 2]}]},
- {"id": "farm", "title": "Old MacDonald", "cast": ["family-grandpa", "animals-cow", "animals-chicken"], "lines": [{"text": "Old Mac·Don·ald had a farm,", "notes": [3, 3, 3, 0, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "E-I-E-I-O!", "notes": [5, 5, 4, 4, 3], "beats": [1, 1, 1, 1, 2], "say": "E, I, E, I, O!"}, {"text": "And on his farm he had a cow,", "notes": [0, 3, 3, 3, 0, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 1, 2]}, {"text": "E-I-E-I-O!", "notes": [5, 5, 4, 4, 3], "beats": [1, 1, 1, 1, 2], "say": "E, I, E, I, O!"}]},
- {"id": "mary", "title": "Mary Had a Little Lamb", "cast": ["family-sister", "song-lamb", "nature-flower"], "lines": [{"text": "Ma·ry had a lit·tle lamb,", "notes": [2, 1, 0, 1, 2, 2, 2], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Lit·tle lamb, lit·tle lamb,", "notes": [1, 1, 1, 2, 4, 4], "beats": [1, 1, 2, 1, 1, 2]}, {"text": "Ma·ry had a lit·tle lamb,", "notes": [2, 1, 0, 1, 2, 2, 2], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Its fleece was white as snow.", "notes": [2, 1, 1, 2, 1, 0], "beats": [1, 1, 1, 1, 1, 2]}]},
- {"id": "bridge", "title": "London Bridge", "cast": ["vehicles-car", "vehicles-bus", "vehicles-boat"], "lines": [{"text": "Lon·don Bridge is fall·ing down,", "notes": [4, 5, 4, 3, 2, 3, 4], "beats": [1.5, 0.5, 1, 1, 1, 1, 2]}, {"text": "Fall·ing down, fall·ing down,", "notes": [1, 2, 3, 2, 3, 4], "beats": [1, 1, 2, 1, 1, 2]}, {"text": "Lon·don Bridge is fall·ing down,", "notes": [4, 5, 4, 3, 2, 3, 4], "beats": [1.5, 0.5, 1, 1, 1, 1, 2]}, {"text": "My fair la·dy.", "notes": [1, 4, 2, 0], "beats": [2, 2, 1, 2]}]}
+ {"id": "twinkle", "title": "Twinkle, Twinkle, Little Star", "cast": ["nature-star", "nature-moon", "nature-cloud"], "lines": [{"text": "Twin·kle, twin·kle, lit·tle star,", "notes": [0, 0, 4, 4, 5, 5, 4], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "How I won·der what you are.", "notes": [3, 3, 2, 2, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Up a·bove the world so high,", "notes": [4, 4, 3, 3, 2, 2, 1], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Like a dia·mond in the sky.", "notes": [4, 4, 3, 3, 2, 2, 1], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Twin·kle, twin·kle, lit·tle star,", "notes": [0, 0, 4, 4, 5, 5, 4], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "How I won·der what you are.", "notes": [3, 3, 2, 2, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 2]}], "beat": 0.78},
+ {"id": "abc", "title": "The ABC Song", "cast": ["fruits-apple", "toys-ball", "animals-cat"], "beat": 0.8, "lines": [{"text": "A-B-C-D-E-F-G,", "notes": [0, 0, 4, 4, 5, 5, 4], "beats": [1, 1, 1, 1, 1, 1, 2], "say": "A, B, C, D, E, F, G,"}, {"text": "H-I-J-K-L-M-N-O-P,", "notes": [3, 3, 2, 2, 1, 1, 1, 1, 0], "beats": [1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5, 2], "say": "H, I, J, K, L, M, N, O, P,"}, {"text": "Q-R-S, T-U-V,", "notes": [4, 4, 3, 2, 2, 1], "beats": [1, 1, 2, 1, 1, 2], "say": "Q, R, S, T, U, V,"}, {"text": "W, X, Y and Z.", "notes": [4, 3, 2, 2, 1], "beats": [2, 2, 1, 1, 2]}, {"text": "Now I know my A-B-Cs.", "notes": [0, 0, 4, 4, 5, 5, 4], "beats": [1, 1, 1, 1, 1, 1, 2], "say": "Now I know my A, B, Cs."}, {"text": "Next time won't you sing with me?", "notes": [3, 3, 2, 2, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 2]}]},
+ {"id": "row", "title": "Row, Row, Row Your Boat", "cast": ["animals-duck", "vehicles-boat", "animals-fish"], "lines": [{"text": "Row, row, row your boat,", "notes": [0, 0, 0, 1, 2], "beats": [1, 1, 0.67, 0.33, 1]}, {"text": "Gent·ly down the stream.", "notes": [2, 1, 2, 3, 4], "beats": [0.67, 0.33, 0.67, 0.33, 2]}, {"text": "Mer·ri·ly, mer·ri·ly, mer·ri·ly, mer·ri·ly,", "notes": [7, 7, 7, 4, 4, 4, 2, 2, 2, 0, 0, 0], "beats": [0.34, 0.33, 0.33, 0.34, 0.33, 0.33, 0.34, 0.33, 0.33, 0.34, 0.33, 0.33]}, {"text": "Life is but a dream.", "notes": [4, 3, 2, 1, 0], "beats": [0.67, 0.33, 0.67, 0.33, 2]}], "beat": 1.15},
+ {"id": "farm", "title": "Old MacDonald", "cast": ["family-grandpa", "animals-cow", "animals-chicken"], "lines": [{"text": "Old Mac·Don·ald had a farm,", "notes": [3, 3, 3, 0, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "E-I-E-I-O!", "notes": [5, 5, 4, 4, 3], "beats": [1, 1, 1, 1, 2], "say": "E, I, E, I, O!", "rest": 2}, {"text": "And on his farm he had a cow,", "notes": [0, 3, 3, 3, 0, 1, 1, 0], "beats": [1, 1, 1, 1, 1, 1, 1, 2]}, {"text": "E-I-E-I-O!", "notes": [5, 5, 4, 4, 3], "beats": [1, 1, 1, 1, 2], "say": "E, I, E, I, O!", "rest": 2}], "beat": 0.75},
+ {"id": "mary", "title": "Mary Had a Little Lamb", "cast": ["family-sister", "song-lamb", "nature-flower"], "lines": [{"text": "Ma·ry had a lit·tle lamb,", "notes": [2, 1, 0, 1, 2, 2, 2], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Lit·tle lamb, lit·tle lamb,", "notes": [1, 1, 1, 2, 4, 4], "beats": [1, 1, 2, 1, 1, 2]}, {"text": "Ma·ry had a lit·tle lamb,", "notes": [2, 1, 0, 1, 2, 2, 2], "beats": [1, 1, 1, 1, 1, 1, 2]}, {"text": "Its fleece was white as snow.", "notes": [2, 1, 1, 2, 1, 0], "beats": [1, 1, 1, 1, 1, 2], "rest": 1}], "beat": 0.75},
+ {"id": "bridge", "title": "London Bridge", "cast": ["vehicles-car", "vehicles-bus", "vehicles-boat"], "lines": [{"text": "Lon·don Bridge is fall·ing down,", "notes": [4, 5, 4, 3, 2, 3, 4], "beats": [1.5, 0.5, 1, 1, 1, 1, 2]}, {"text": "Fall·ing down, fall·ing down,", "notes": [1, 2, 3, 2, 3, 4], "beats": [1, 1, 2, 1, 1, 2]}, {"text": "Lon·don Bridge is fall·ing down,", "notes": [4, 5, 4, 3, 2, 3, 4], "beats": [1.5, 0.5, 1, 1, 1, 1, 2]}, {"text": "My fair la·dy.", "notes": [1, 4, 2, 0], "beats": [2, 2, 1, 2], "rest": 1}], "beat": 0.75}
 ]
 };

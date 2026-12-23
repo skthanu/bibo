@@ -32,6 +32,7 @@ test("Hết giờ chơi, cho thêm 10 phút, qua ngày thì tính lại", () => 
   s.settings.limit = 0; eq(P.isTired(s, 9), false);
 });
 test("Dữ liệu lưu bị hỏng hoặc trống thì bắt đầu mới", () => { for (const x of [null, "", "{", "5", '{"v":9}']) eq(P.restore(x), P.fresh()); });
+test("Mũ, kính của bản cũ vẫn còn", () => { const s = P.fresh(); s.worn = { hat: true, glasses: false }; eq(P.restore(JSON.stringify(s)).worn, { head: "clothes-hat", eyes: null }); });
 test("Lưu rồi mở lại còn nguyên", () => { const s = P.fresh(); P.learn(s, "a", 3); s.settings.vi = false; eq(P.restore(JSON.stringify(s)), s); });
 test("Ngày đổi lúc nửa đêm theo giờ máy", () => { eq(P.dayOf(new Date(2026, 11, 24, 0, 1)) - P.dayOf(new Date(2026, 11, 23, 23, 59)), 1); });
 test("Kho từ: mã không trùng, đủ trường", () => {

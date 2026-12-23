@@ -92,7 +92,7 @@
 
   function arcade(app) {
     app.show(h("div.arcade", {}, h("header.head", {}, nav(app, false), h("h1", { lang: "en" }, "Games"), h("span.gap"), h("span.purse", {}, pic("ui-rice"), h("b", {}, app.state.rice))),
-      h("div.tiles", {}, GAMES.map(g => h("button.tile", { style: tint(g.color), "aria-label": g.vi, onclick: () => { fx("tap"); app.play(g.id); } },
+      h("div.tiles", {}, GAMES.map(g => h("button.tile", { style: tint(g.color), "aria-label": g.vi, onclick: () => { fx("tap"); g.id === "song" ? app.songs() : app.play(g.id); } },
         pic(g.pic), h("b", { lang: "en" }, g.en), h("small", {}, g.vi), h("span.level", { "aria-label": `Cấp ${app.level(g.id)}` }, pic("ui-flag"), h("b", {}, app.level(g.id))))))),
     { play: true, place: { id: "arcade", open: () => arcade(app) } });
     talk("line-arcade");

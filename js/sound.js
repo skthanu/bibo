@@ -6,7 +6,7 @@
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
-  function playUrl(url, speed) {
+  function playUrl(url, speed, longest = 9000) {
     return new Promise(done => {
       let guard, over = false;
       const end = () => {
@@ -23,7 +23,7 @@
       voice.onended = voice.onerror = end;
       voice.src = url;
       voice.playbackRate = speed;
-      guard = setTimeout(end, 9000);
+      guard = setTimeout(end, longest);
       hush(true);
       voice.play().catch(end);
     });
@@ -74,6 +74,28 @@
     return true;
   }
 
+  // Hát trọn một bài. ready: đã bắt đầu có tiếng; time(): đang hát tới giây thứ mấy, null nếu không có tiếng.
+  function sing(id, seconds) {
+    stop();
+    const mine = turn, started = new Promise(r => voice.addEventListener("playing", r, { once: true }));
+    const over = playUrl(`audio/sing-${id}.mp3`, 1, (seconds + 12) * 1000);
+    return { ready: Promise.race([started, over, wait(7900)]), time: () => mine === turn && !voice.paused && !voice.ended && voice.currentTime > 0 ? voice.currentTime : null };
+  }
+
+  // Phát lại giọng bé với giọng cao, nhanh như thú bông.
+  async function squeak(url) {
+    stop();
+    try {
+      const buf = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+      const s = ctx.createBufferSource(), g = ctx.createGain();
+      s.buffer = buf; s.playbackRate.value = 1.5; g.gain.value = 1.5;
+      s.connect(g).connect(ctx.destination);
+      hush(true);
+      await new Promise(done => { release = () => { release = null; s.onended = null; try { s.stop(); } catch (e) { /* đã xong */ } done(); }; s.onended = release; s.start(); });
+      hush(false);
+    } catch (e) { hush(false); await talk(url); }
+  }
+
   function tone(freq, at, len, type = "sine", vol = .16, to) {
     const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
     o.type = type;
@@ -93,8 +115,22 @@
     wrong: () => tone(260, 0, .22, "sine", .12, 190),
     pop: () => tone(320, 0, .11, "sine", .22, 1150),
     flip: () => tone(520, 0, .07, "triangle", .1, 760),
+    tick: () => tone(900, 0, .05, "square", .05),
+    ding: () => { tone(1568, 0, .7, "sine", .2); tone(3136, 0, .4, "sine", .06); },
+    plop: () => { tone(700, 0, .1, "sine", .25, 180); tone(240, .12, .16, "sine", .2, 420); },
+    flush: () => hiss(1.5),
     star: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .11, .4, "triangle", .15)),
   };
+
+  // Tiếng nước xả: tiếng xì, trầm dần.
+  function hiss(len) {
+    const n = Math.floor(ctx.sampleRate * len), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
+    s.buffer = buf; f.type = "lowpass"; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(260, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.22, t + .15); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    s.connect(f).connect(g).connect(ctx.destination); s.start(t);
+  }
 
   function fx(name) {
     if (!ctx) return;
@@ -161,5 +197,5 @@
 
   const canRecord = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && root.MediaRecorder);
 
-  root.Sound = { talk, stop, fx, unlock, record, canRecord, wait, englishVoice, music, note, setMusic: on => { allowed = on; }, setSlow: on => { rate = on ? .8 : 1; } };
+  root.Sound = { talk, stop, sing, squeak, fx, unlock, record, canRecord, wait, englishVoice, music, note, setMusic: on => { allowed = on; }, setSlow: on => { rate = on ? .8 : 1; } };
 })(window);
