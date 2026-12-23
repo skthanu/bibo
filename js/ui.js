@@ -78,9 +78,15 @@
   const ICON = {
     speaker: '<path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     next: '<path d="M8 4l9 8-9 8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>',
+    back: '<path d="M16 4L7 12l9 8" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>',
     close: '<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
   };
   const icon = name => h("span.icon", { "aria-hidden": "true", html: `<svg viewBox="0 0 24 24">${ICON[name]}</svg>` });
 
-  const UI = root.UI = { h, pic, shade, tint, shuffle, calf, calfImage, icon, look };
+  // Góc trên trái: quay lại chỗ vừa rồi, và về thẳng làng (ẩn nếu hai nút dẫn tới cùng một chỗ).
+  const nav = (app, home = app.away()) => [
+    h("button.back-btn", { "aria-label": "Quay lại", onclick: () => { root.Sound.fx("tap"); app.back(); } }, icon("back")),
+    home && h("button.home-btn", { "aria-label": "Về làng", onclick: () => { root.Sound.fx("tap"); app.village(); } }, pic("ui-home"))];
+
+  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, icon, look };
 })(window);

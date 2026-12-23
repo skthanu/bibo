@@ -93,6 +93,15 @@ def main():
             if act:
                 jobs.append((name + "-act", act["text"], .88))
                 jobs += [(f"{name}-r{k}", o["reply"], .9) for k, o in enumerate(act.get("options", []))]
+    more = load("extra-data.js")
+    jobs += [(f"line-{k}", v, 1.0) for k, v in more["lines"].items()]
+    jobs += [("letter-" + x["ch"].lower(), x.get("say", x["text"]), .85) for x in more["letters"]]
+    names = {w["id"]: w["en"] for t in data["topics"] for lesson in t["lessons"] for w in lesson}
+    jobs += [("paint-" + i, f"Color the {names[i]}.", .92) for i in more["paint"]]
+    for x in more["treasures"]:
+        jobs += [(x["id"], x["en"].capitalize() + ".", .82), (x["id"] + "-say", x["say"], .92)]
+    for s in more["songs"]:
+        jobs += [(f"song-{s['id']}-{i}", x.get("say", x["text"].replace("·", "")), .85) for i, x in enumerate(s["lines"])]
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 6  # để chạy được vài nhóm từ cùng lúc
     tts = Kokoro.from_session(ort.InferenceSession(str(model / "kokoro-v1.0.onnx"), opts, providers=["CPUExecutionProvider"]),

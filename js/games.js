@@ -1,6 +1,6 @@
 // Ba trò chơi có cấp độ. Trò nào cũng phải nghe hiểu mới thắng được, chơi càng giỏi càng khó hơn.
 (function (root) {
-  const { h, pic, shuffle, calf, icon, tint, shade } = root.UI;
+  const { h, pic, shuffle, icon, nav } = root.UI;
   const { talk, fx, wait } = root.Sound;
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -12,7 +12,7 @@
   function head(app, level) {
     const dots = h("div.gate-dots"), rice = h("b", {}, "0");
     const bar = h("header.head.game-head", {},
-      h("button.home-btn", { "aria-label": "Về làng", onclick: () => { fx("tap"); app.village(); } }, pic("ui-home")),
+      nav(app),
       h("span.level", { "aria-label": `Cấp ${level}` }, pic("ui-flag"), h("b", {}, level)), dots,
       h("span.purse", {}, pic("ui-rice"), rice));
     let sum = 0;
@@ -44,7 +44,7 @@
     const pool = app.pool(4).slice(0, 14), line = questions(app, pool, GATES);
     const top = head(app, level), canvas = h("canvas.track-view", { "aria-label": "Đường chạy: chạm bên trái, giữa hoặc phải để nghé đổi làn" });
     const word = h("button.call", { onclick: () => call() }, h("span.icon-box", {}, icon("speaker")), h("span", { lang: "en" }, ""));
-    const ctx = app.show(h("div.game.run", { style: { background: theme.sky } }, canvas, top.bar, word), { play: true });
+    const ctx = app.show(h("div.game.run", { style: { background: theme.sky } }, canvas, top.bar, word), { play: true, tune: "play" });
     const g = canvas.getContext("2d");
     const img = {};
     const load = id => img[id] || (img[id] = Object.assign(new Image(), { src: `img/${id}.webp` }));
@@ -214,7 +214,7 @@
     const most = level >= 5 ? 3 : level >= 2 ? 2 : 1; // cấp cao: khách gọi nhiều món, bé phải nhớ
     const top = head(app, level), seat = h("div.seat"), counter = h("div.counter"), shelf = h("div.shelf");
     const repeat = h("button.call", { "aria-label": "Nghe lại", onclick: () => ask && ask() }, h("span.icon-box", {}, icon("speaker")));
-    const ctx = app.show(h("div.game.shop", {}, top.bar, h("div.awning", { "aria-hidden": "true" }), h("div.hall", {}, seat, repeat), counter, shelf), { play: true });
+    const ctx = app.show(h("div.game.shop", {}, top.bar, h("div.awning", { "aria-hidden": "true" }), h("div.hall", {}, seat, repeat), counter, shelf), { play: true, tune: "play" });
     let ask = null, onPick = null, perfect = 0;
     const buttons = shuffle(goods).map(w => { const b = h("button.good", { "aria-label": w.en, onclick: () => onPick && onPick(w, b) }, pic(w.id)); b.word = w; return b; });
     shelf.append(...buttons);
@@ -277,7 +277,7 @@
     const hidden = questions(app, pool, Math.min(pool.length, 7 + level, 12)).filter((w, i, a) => a.indexOf(w) === i);
     const top = head(app, level), field = h("div.dark-field"), dark = h("div.dark", { "aria-hidden": "true" });
     const caption = h("button.call", { onclick: () => ask && ask() }, h("span.icon-box", {}, icon("speaker")), h("span", { lang: "en" }, ""));
-    const ctx = app.show(h("div.game.night-game", {}, field, dark, top.bar, caption), { play: true });
+    const ctx = app.show(h("div.game.night-game", {}, field, dark, top.bar, caption), { play: true, tune: "village" });
     const el = ctx.root, reach = clamp(30 - level * 1.6, 16, 30); // bán kính đèn, % cạnh ngắn
     let ask = null, onTap = null, lx = innerWidth / 2, ly = innerHeight / 2;
     el.style.setProperty("--r", reach + "vmin");
@@ -335,5 +335,5 @@
     if (ctx.alive) app.win({ game: "night", rice: top.total(), up: clean >= 5, again: () => night(app), color: "#7DBBFF" });
   }
 
-  root.Games = { run, shop, night };
+  root.Games = { run, shop, night, tools: { head, questions, praise, rehit } };
 })(window);

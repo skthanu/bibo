@@ -16,6 +16,8 @@
     return "place";
   }
 
+  const isTreasure = id => id.startsWith("treasure-");
+
   function lookOf(state) {
     return { scarf: SCARF[state.scarf] || SCARF.red, hat: !!state.worn.hat, glasses: !!state.worn.glasses };
   }
@@ -31,10 +33,10 @@
     const dockBtn = (id, label, go, extra) => h("button.dock-btn", { onclick: () => { fx("tap"); go(); } }, h("span", {}, pic(id), extra), h("small", {}, label));
     const learn = dockBtn("ui-learn", "Học", () => app.map(), due > 0 && h("b", {}, due));
     const bagBtn = dockBtn("clothes-bag", "Túi đồ", () => drawer.hidden ? openBag() : closeBag());
-    const dock = h("nav.dock", { "aria-label": "Chơi gì" }, learn,
-      dockBtn("vehicles-bike", "Chạy", () => app.play("run")), dockBtn("ui-shop", "Bán hàng", () => app.play("shop")),
-      dockBtn("ui-torch", "Tìm đêm", () => app.play("night")), dockBtn("ui-story", "Chuyện", () => app.stories()), bagBtn);
-    if (!known.length) learn.classList.add("beckon");
+    // Nút lớn ở giữa: bé chỉ cần bấm nút này, app tự dẫn qua các chặng của ngày.
+    const trip = root.Journey.plan(s, app.today()), goBtn = h("button.dock-go" + (trip.done < trip.stops.length ? ".beckon" : ""), { "aria-label": "Hành trình hôm nay", onclick: () => { fx("tap"); app.trip(); } },
+      h("span.dock-ball", {}, icon("next")), h("span.dock-pips", { "aria-hidden": "true" }, trip.stops.map((_, i) => h("i" + (i < trip.done ? ".on" : "")))));
+    const dock = h("nav.dock", { "aria-label": "Chơi gì" }, learn, dockBtn("ui-games", "Trò chơi", () => app.arcade()), goBtn, dockBtn("ui-story", "Chuyện", () => app.stories()), bagBtn);
     const drawer = h("div.drawer", { hidden: true });
     const ctx = app.show(h("div.village." + time, {},
       h("div.heaven", { "aria-hidden": "true" }, pic(time === "late" ? "nature-moon" : "nature-sun", ".orb"), pic("nature-cloud", ".c1"), pic("nature-cloud", ".c2")),
@@ -42,7 +44,7 @@
       h("header.bar", {}, h("span.brand", {}, "Bi Bô"), h("span.purse", { "aria-label": "Số lúa" }, pic("ui-rice"), purse),
         h("button.tool", { onclick: () => { fx("tap"); app.book(); }, "aria-label": "Sổ sticker" }, pic("ui-book")),
         h("button.adult", { onclick: () => root.Parents.gate(() => app.parents()) }, "Bố mẹ")),
-      drawer, dock), { play: true });
+      drawer, dock), { play: true, place: { id: "village", open: () => app.village() } });
 
     /* ----- đồ vật trong làng ----- */
     const put = (el, it) => {
@@ -71,7 +73,7 @@
         if (!from) return;
         from = null; el.classList.remove("held"); dock.classList.remove("take");
         if (moved && e.clientY > dock.getBoundingClientRect().top) { // thả vào túi: cất đi, trả lại lúa
-          s.items.splice(s.items.indexOf(it), 1); views.delete(it); el.remove(); pay(-PRICE.place); fx("pop");
+          s.items.splice(s.items.indexOf(it), 1); views.delete(it); el.remove(); pay(isTreasure(it.w) ? 0 : -PRICE.place); fx("pop"); // kho báu thì nằm trong túi, lấy ra lại được
         } else if (moved) { it.y = Math.min(it.y, 82); put(el, it); }
         if (moved) app.save();
       };
@@ -90,7 +92,7 @@
     const stroll = setInterval(() => {
       if (!ctx.alive) return clearInterval(stroll);
       if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const can = [...views].filter(([it, el]) => el.isConnected && WALKERS.includes(app.topicOf[it.w].id) && !el.classList.contains("held"));
+      const can = [...views].filter(([it, el]) => el.isConnected && (WALKERS.includes(app.topicOf[it.w].id) || app.wordOf[it.w].walk) && !el.classList.contains("held"));
       if (!can.length) return;
       const [it, el] = can[Math.floor(Math.random() * can.length)], nx = Math.max(6, Math.min(94, it.x + (Math.random() - .5) * 30));
       el.style.setProperty("--flip", nx > it.x ? -1 : 1);
@@ -113,7 +115,7 @@
 
     function use(w, b) {
       const kind = useOf(w.id, app.topicOf), owned = (kind === "wear" && s.own[w.id]) || (kind === "scarf" && s.own[w.id]);
-      const price = owned ? 0 : PRICE[kind];
+      const price = owned || isTreasure(w.id) ? 0 : PRICE[kind];
       if (s.rice < price) { fx("wrong"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake"); talk("line-norice"); return; }
       if (kind === "place" && s.items.length >= 40) { fx("wrong"); return; }
       if (kind === "feed") {
@@ -146,10 +148,10 @@
     }
 
     function openBag() {
-      const list = known.filter(w => useOf(w.id, app.topicOf));
+      const list = [...s.won.filter(id => !s.items.some(it => it.w === id)).map(id => app.wordOf[id]), ...known.filter(w => useOf(w.id, app.topicOf))];
       drawer.replaceChildren(list.length
         ? h("div.wares", {}, list.map(w => {
-          const kind = useOf(w.id, app.topicOf), free = s.own[w.id];
+          const kind = useOf(w.id, app.topicOf), free = s.own[w.id] || isTreasure(w.id);
           const b = h("button.ware" + (s.rice < PRICE[kind] && !free ? ".poor" : ""), { "aria-label": w.en, onclick: () => use(w, b) }, pic(w.id), h("span", {}, free ? "" : [pic("ui-rice"), PRICE[kind]]));
           return b;
         }))

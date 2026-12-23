@@ -11,13 +11,14 @@ Khi đó có thể "Thêm vào màn hình chính" và chơi được cả lúc m
 ## Trong app có gì
 
 - **Làng của Bô** (màn hình chính): bé dùng lúa kiếm được để đặt con vật, cây, xe vào làng, thay khăn, đội mũ và cho Bô ăn. Mỗi món đồ là một từ bé đã học. Bô xin ăn bằng tiếng Anh, bé phải nghe rồi đưa đúng món.
+- **Nút đỏ ở giữa** (hành trình hôm nay): dẫn bé đi 5 chặng: bài học, một trò chơi, một trò làm bằng tay, một chuyện, rồi mở rương kho báu. Mỗi ngày một hành trình mới, mỗi rương một kho báu chưa có (15 món, xem ở đầu sổ sticker).
 - **Học**: gặp từ, nghe rồi tìm, trò nhỏ, nói theo, mở quà.
-- **Chạy**: nghé chạy ba làn, nghe từ và lao vào đúng hình.
-- **Bán hàng**: khách gọi món bằng tiếng Anh, cấp cao gọi 2–3 món một lúc.
-- **Tìm đêm**: rọi đèn pin tìm đồ trong bóng tối.
+- **Trò chơi** (bảy trò, đều có cấp độ): Nghé chạy, Mê cung, Bán hàng, Tìm đêm, Tô màu, Tô chữ (A–Z rồi a–z), Đàn hát (5 bài dân gian).
 - **Chuyện**: 6 chuyện tương tác có sẵn, thêm chuyện do AI soạn.
 
-Ba trò chơi có cấp độ, càng giỏi càng khó, và cũng hỏi lại những từ tới hạn ôn (sau 1, 2, 4, 8, 16, 30 ngày).
+Nút **Quay lại** (mũi tên đỏ) có ở mọi màn. Trong bài học và trong chuyện, nó lùi một bước; ở chỗ khác, nó về màn trước. Nút Back của điện thoại làm y như vậy.
+
+Các trò nghe hiểu cũng hỏi lại những từ tới hạn ôn (sau 1, 2, 4, 8, 16, 30 ngày). Nhạc nền tắt được trong góc bố mẹ.
 
 ## Nhờ AI soạn chuyện
 
@@ -32,9 +33,12 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 | Chỗ | Để làm gì |
 |---|---|
 | `js/data.js`, `js/story-data.js` | Từ vựng và chuyện có sẵn |
+| `js/extra-data.js` | Chữ cái, kho báu, bài hát, tên đồ để tô màu |
+| `js/shapes.js` | Nét chữ và tranh tô màu |
 | `js/progress.js` | Lịch ôn, giới hạn giờ chơi, dữ liệu được lưu |
 | `js/play.js` | Các hoạt động trong bài học |
-| `js/village.js`, `js/games.js`, `js/stories.js` | Làng, ba trò chơi, đọc chuyện |
+| `js/village.js`, `js/journey.js` | Làng, hành trình hôm nay, phòng trò chơi |
+| `js/games.js`, `js/hands.js`, `js/stories.js` | Chạy, bán hàng, tìm đêm; tô chữ, tô màu, mê cung, đàn hát; đọc chuyện |
 | `js/ai.js` | Kết nối OpenRouter, lọc câu trả lời |
 | `js/app.js`, `js/parents.js` | Nối các màn hình, góc bố mẹ |
 | `js/ui.js`, `js/sound.js` | Nghé Bô, biểu tượng, tiếng |
@@ -45,7 +49,7 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 1. Từ mới: thêm dòng vào `js/data.js`, tên hình vào `tools/pictures.json`, chạy `python tools/get_pictures.py`. Chuyện mới: thêm vào `js/story-data.js`.
 2. Tạo tiếng: `python tools/make_audio.py <thư mục giọng đọc>` (cách tải giọng ghi ở đầu file).
 3. Tăng số `CACHE` trong `sw.js` và số `?v=` trong `index.html`.
-4. Kiểm thử: `python tests/play_all.py` và `python tests/play_games.py`.
+4. Kiểm thử: `python tests/play_all.py`, `python tests/play_games.py` và `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy).
 5. Đẩy lên GitHub, trang tự cập nhật sau khoảng một phút.
 
 ## Nguồn

@@ -1,18 +1,18 @@
 // Lưu toàn bộ ứng dụng vào máy để bé chơi được khi mất mạng.
 // Mỗi lần đổi hình, tiếng hoặc từ vựng: tăng số ở CACHE để máy của bé tải bản mới.
 self.window = self;
-importScripts("js/data.js");
+importScripts("js/data.js", "js/extra-data.js");
 
-const CACHE = "bibo-3";
-const D = self.BIBO_DATA;
+const CACHE = "bibo-4";
+const D = self.BIBO_DATA, X = self.BIBO_EXTRA;
 const words = D.topics.flatMap(t => t.lessons.flat());
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
-  ...["data", "story-data", "progress", "sound", "ui", "play", "village", "games", "stories", "ai", "parents", "app"].map(f => `js/${f}.js`),
+  ...["data", "extra-data", "story-data", "shapes", "progress", "sound", "ui", "play", "village", "games", "hands", "stories", "journey", "ai", "parents", "app"].map(f => `js/${f}.js`),
   ...["grandstander", "andika", "andika-bold"].map(f => `fonts/${f}.woff2`),
-  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay"].map(f => `img/ui-${f}.webp`),
+  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay", "games", "pencil", "paint", "maze", "song"].map(f => `img/ui-${f}.webp`),
   "img/icon-192.png",
-  ...words.map(w => `img/${w.id}.webp`),
+  ...new Set([...words, ...X.treasures].map(w => w.id).concat(X.letters.map(l => l.pic), X.songs.flatMap(s => s.cast)).map(id => `img/${id}.webp`)),
 ];
 
 // Tiếng được tải gộp trong audio/pack.json (base64) rồi bung ra từng file. Không tải lẻ từng mp3,

@@ -1,15 +1,15 @@
 // Đọc chuyện tương tác: bé nghe, chạm, chọn hướng đi, làm theo động tác.
 (function (root) {
-  const { h, pic, shuffle, calf, icon } = root.UI;
-  const { talk, fx, wait } = root.Sound;
+  const { h, pic, calf, icon, nav } = root.UI;
+  const { talk, fx, wait, stop } = root.Sound;
 
   function shelf(app) {
     const all = [...app.state.aiStories.slice().reverse(), ...root.BIBO_STORIES];
     app.show(h("div.library", {},
-      h("header.head", {}, h("button.home-btn", { "aria-label": "Về làng", onclick: () => { fx("tap"); app.village(); } }, pic("ui-home")), h("h1", { lang: "en" }, "Stories")),
+      h("header.head", {}, nav(app, false), h("h1", { lang: "en" }, "Stories")),
       h("div.covers", {}, all.map(s => h("button.cover." + s.bg, { "aria-label": s.vi, onclick: () => { fx("tap"); play(app, s); } },
         h("span.cover-art", {}, s.scenes[0].cast.slice(0, 2).map(id => pic(id))), app.state.read[s.id] && pic("ui-star", ".badge"),
-        h("b", { lang: "en" }, s.title), h("small", {}, s.vi))))), { play: true });
+        h("b", { lang: "en" }, s.title), h("small", {}, s.vi))))), { play: true, place: { id: "shelf", open: () => shelf(app) } });
     talk("line-storytime");
   }
 
@@ -18,16 +18,33 @@
     const n = story.scenes.length, scene = h("div.scene"), text = h("p.tale", { lang: "en" }), gist = h("p.gist"), task = h("div.task");
     const dots = h("div.gate-dots"), next = h("button.go", { "aria-label": "Tiếp", hidden: true }, icon("next"));
     let again = null;
-    const leave = () => preview ? preview() : shelf(app);
     const ctx = app.show(h("div.story." + story.bg, {},
       h("div.hill.h2"), h("div.hill.h3"),
-      h("header.head.game-head", {}, h("button.home-btn", { "aria-label": "Thoát chuyện", onclick: () => { fx("tap"); leave(); } }, pic("ui-home")), dots),
+      h("header.head.game-head", {}, nav(app, !preview), dots),
       scene, h("div.page-box", {}, h("button.narrator", { "aria-label": "Nghe lại", onclick: () => again && again() }, calf(), h("span.say", {}, icon("speaker"))), h("div.words", {}, text, gist, task), next)), { play: !preview });
     // Chuyện có sẵn dùng tiếng thu trước; chuyện AI soạn dùng giọng của máy.
     const voice = (i, part, words) => story.ai ? { say: words } : `story-${story.id}-${i}${part}`;
     const tap = el => new Promise(r => el.addEventListener("click", r, { once: true }));
 
-    for (let i = 0; i < n; i++) {
+    let i = 0, turnBack = null;
+    ctx.back = () => { if (i === 0 || !turnBack) return false; turnBack("back"); return true; };
+    while (i < n) {
+      const live = { on: true };
+      const how = await Promise.race([page(i, live), new Promise(r => { turnBack = r; })]);
+      turnBack = null; live.on = false;
+      if (!ctx.alive) return;
+      stop();
+      if (how === "back") i--; else i++;
+    }
+
+    if (preview) return preview();
+    const first = app.state.read[story.id] !== app.today();
+    app.state.read[story.id] = app.today();
+    app.win({ rice: first ? 12 : 4, again: () => play(app, story), color: "#FFD533" });
+
+    // Một trang chuyện. Khi bé lật ngược về trang trước, live.on tắt và trang này dừng hẳn.
+    async function page(i, live) {
+      const here = () => ctx.alive && live.on;
       const s = story.scenes[i], a = s.act;
       dots.replaceChildren(...story.scenes.map((_, k) => h("i" + (k < i ? ".on" : ""))));
       text.textContent = s.text;
@@ -39,7 +56,7 @@
       for (const b of cast) b.addEventListener("click", () => { if (mode !== "listen") return; b.classList.remove("bounce"); void b.offsetWidth; b.classList.add("bounce"); fx("tap"); if (app.wordOf[b.word]) talk(b.word); });
       again = () => talk(voice(i, "", s.text));
       await talk(300, voice(i, "", s.text), 250);
-      if (!ctx.alive) return;
+      if (!here()) return;
       if (a) {
         mode = a.type;
         const ask = () => talk(voice(i, "-act", a.text));
@@ -59,7 +76,7 @@
         } else if (a.type === "choose") {
           ask();
           const k = await new Promise(done => scene.replaceChildren(...a.options.map((o, k) => h("button.actor.choice", { "aria-label": app.wordOf[o.word].en, onclick: () => done(k) }, pic(o.word)))));
-          if (!ctx.alive) return;
+          if (!here()) return;
           const o = a.options[k];
           fx("star");
           scene.replaceChildren(...cast.slice(0, 1), h("span.actor.bounce", {}, pic(o.word)));
@@ -68,24 +85,20 @@
           await talk(200, voice(i, "-r" + k, o.reply));
         } else {
           await ask();
-          if (!ctx.alive) return;
+          if (!here()) return;
           cast.forEach(b => b.classList.add("party")); // cả nhóm cùng nhún nhảy với bé
           await wait(2600);
-          if (!ctx.alive) return;
+          if (!here()) return;
           cast.forEach(b => b.classList.remove("party"));
           await ask();
         }
-        if (!ctx.alive) return;
+        if (!here()) return;
       }
       next.hidden = false;
       await tap(next);
-      if (!ctx.alive) return;
+      if (!here()) return;
       fx("tap");
     }
-    if (preview) return preview();
-    const first = app.state.read[story.id] !== app.today();
-    app.state.read[story.id] = app.today();
-    app.win({ rice: first ? 12 : 4, again: () => play(app, story), color: "#FFD533" });
   }
 
   root.Stories = { shelf, play };

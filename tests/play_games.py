@@ -54,6 +54,12 @@ async def games(browser, url, name, levels, size):
         if (name === 'shop' && p.need.length) { const b = [...document.querySelectorAll('.good')].find(b => b.word.en === p.need[0]); if (b) b.click(); }
         if (name === 'night' && p.want) { const b = [...document.querySelectorAll('.hider')].find(b => b.word.en === p.want), r = b.getBoundingClientRect();
           const o = { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }; b.dispatchEvent(new PointerEvent('pointerdown', o)); b.dispatchEvent(new PointerEvent('pointerup', o)); }
+        const at = (el, type, x, y) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y }));
+        if (name === 'trace' && p.path) { const s = p.path.ownerSVGElement, m = s.getScreenCTM(), to = l => { const q = p.path.getPointAtLength(l); return [q.x * m.a + m.e, q.y * m.d + m.f]; };
+          at(s, 'pointerdown', ...to(0)); for (let l = 0; l <= p.len + 6; l += 6) at(s, 'pointermove', ...to(Math.min(l, p.len))); at(s, 'pointerup', 0, 0); }
+        if (name === 'paint') { const go = document.querySelector('.game-go'); if (!go) return; if (p.free) go.click(); else if (p.want) { document.querySelector(`.pot[aria-label=${p.want.color}]`).click(); document.querySelector(`.thing[data-id=${p.want.id}] .f`).dispatchEvent(new MouseEvent('click', { bubbles: true })); } }
+        if (name === 'maze' && p.step != null) CTX.go(p.step);
+        if (name === 'song' && p.next != null) at(document.querySelectorAll('.bar-key')[p.next], 'pointerdown', 0, 0);
       }, 60) }""", name)
     try:
         await pg.wait_for_selector(".finish", timeout=50000)
@@ -62,6 +68,61 @@ async def games(browser, url, name, levels, size):
         return
     s = await pg.evaluate("JSON.parse(localStorage.bibo)")
     check(f"{name} cấp {levels}: thắng, có lúa, lên cấp", s["rice"] > before and s["levels"][name] == levels + 1 and not pg.errs, f"+{s['rice'] - before} lúa {pg.errs}")
+    await pg.context.close()
+
+
+async def back(browser, url):
+    """Nút quay lại trong app và nút Back của máy."""
+    pg = await fresh(browser, url, size=(390, 844))
+    where = lambda: pg.evaluate("document.querySelector('#app').firstElementChild.className.split(' ').slice(0, 2).join(' ')")
+    async def tap():
+        await pg.evaluate("document.querySelector('.back-btn').click()"); await pg.wait_for_timeout(60)
+    got = []
+    await pg.evaluate("G.arcade()"); await pg.evaluate("void G.play('maze')")
+    await tap(); got.append(await where()); await tap(); got.append(await where())
+    check("quay lại: trò chơi về phòng trò chơi, rồi về làng", got == ["arcade", "village dusk"] or (got[0] == "arcade" and got[1].startswith("village")), str(got))
+    await pg.evaluate("G.trip()"); await pg.evaluate("document.querySelector('.stop.now').click()")
+    await pg.wait_for_selector(".play .go:not([hidden])"); w1 = await pg.inner_text(".word"); await pg.click(".play .go")
+    await pg.wait_for_function("w => document.querySelector('.word') && document.querySelector('.word').textContent !== w", arg=w1); await tap()
+    await pg.wait_for_timeout(100); again = await pg.inner_text(".word"); await tap()
+    check("quay lại: lùi một bước trong bài, ở bước đầu thì về hành trình", again == w1 and (await where()).startswith("trip"), f"{w1} {again} {await where()}")
+    await pg.evaluate("void Stories.play((G.stories(), G), BIBO_STORIES[1])")
+    await pg.wait_for_selector(".page-box .go:not([hidden])"); t1 = await pg.inner_text(".tale"); await pg.click(".page-box .go")
+    await pg.wait_for_function("t => document.querySelector('.tale').textContent !== t", arg=t1); await tap(); await pg.wait_for_timeout(100)
+    t2 = await pg.inner_text(".tale"); await pg.wait_for_selector(".page-box .go:not([hidden])"); await pg.click(".page-box .go"); await pg.wait_for_timeout(100); t3 = await pg.inner_text(".tale")
+    check("quay lại: lật về trang chuyện trước rồi đọc tiếp được", t2 == t1 and t3 != t1)
+    await tap(); await tap(); a = await where()
+    await pg.evaluate("G.village()"); await pg.evaluate("document.querySelector('.dock-btn').click()"); await pg.evaluate("document.querySelector('.lesson').click()")
+    seen = []
+    for _ in range(2):
+        await pg.go_back(); await pg.wait_for_timeout(80); seen.append(await where())
+    check("nút Back của máy: bài học về bậc thang, rồi về làng, không thoát app", a == "library" and seen[0] == "home" and seen[1].startswith("village") and not pg.errs, f"{a} {seen} {pg.errs}")
+    await pg.context.close()
+
+
+async def journey(browser, url):
+    pg = await fresh(browser, url)
+    st = lambda: pg.evaluate("JSON.parse(localStorage.bibo)")
+    await pg.evaluate("G.trip()"); await pg.evaluate("document.querySelector('.stop.later').click()")
+    check("hành trình: chưa tới lượt thì chưa vào được", await pg.locator(".trip").count() == 1)
+    for k in range(4):
+        await pg.evaluate("k => { document.querySelectorAll('.stop')[k].click(); G.win({ rice: 1, color: '#8FD14F', again() {} }); document.querySelector('.finish .go').click(); }", k)
+        if (await st())["trip"]["done"] != k + 1 or await pg.locator(".trip").count() != 1:
+            return check("hành trình: xong chặng thì đi tiếp", False, f"chặng {k}")
+    await pg.evaluate("document.querySelector('.stop.chest').click(); const g = document.querySelector('.gift'); g.click(); g.click();")
+    half = await st()
+    await pg.evaluate("document.querySelector('.gift').click()")
+    s = await st()
+    check("hành trình: mở rương mới được kho báu, đặt vào làng", half["trip"]["done"] == 4 and not half["won"] and s["trip"]["done"] == 5 and len(s["won"]) == 1 and s["items"][-1]["w"] == s["won"][0])
+    await pg.click(".finish .go:not([hidden])")
+    await pg.wait_for_selector(".village .prop")
+    await pg.evaluate("G.trip()"); await pg.evaluate("document.querySelector('.stop.chest').click()")
+    check("hành trình: không mở rương hai lần một ngày", len((await st())["won"]) == 1 and await pg.locator(".trip").count() == 1)
+    await pg.evaluate("const t = G.today; G.today = () => t() + 1; G.trip()")
+    check("hành trình: hôm sau có hành trình mới", (await st())["trip"]["done"] == 0 and not pg.errs, str(pg.errs))
+    await pg.evaluate("G.state.items.length = 0; G.save(); G.village(); [...document.querySelectorAll('.dock-btn')].pop().click(); document.querySelector('.ware').click()")
+    s2 = await st()
+    check("làng: kho báu đã cất lấy ra lại không mất lúa", [i["w"] for i in s2["items"]] == s["won"] and s2["rice"] == s["rice"] and not pg.errs, str(pg.errs))
     await pg.context.close()
 
 
@@ -183,8 +244,18 @@ async def main():
         jobs = {"run1": games(b, file, "run", 1, (1180, 820)), "run4": games(b, file, "run", 4, (390, 844)), "lose": lose(b, file),
                 "shop1": games(b, file, "shop", 1, (390, 844)), "shop6": games(b, file, "shop", 6, (1180, 820)),
                 "night1": games(b, file, "night", 1, (390, 844)), "night7": games(b, file, "night", 7, (844, 390)),
+                **{f"trace{l}": games(b, file, "trace", l, s) for l, s in ((1, (390, 844)), (2, (1180, 820)), (3, (844, 390)), (4, (390, 844)), (5, (390, 844)), (6, (1180, 820)), (7, (390, 844)), (8, (390, 844)), (9, (390, 844)), (10, (390, 844)))},
+                **{f"paint{l}": games(b, file, "paint", l, (390, 844)) for l in range(1, 7)},
+                "maze1": games(b, file, "maze", 1, (390, 844)), "maze9": games(b, file, "maze", 9, (1180, 820)),
+                **{f"song{l}": games(b, file, "song", l, (390, 844)) for l in range(1, 6)},
+                "back": back(b, file), "journey": journey(b, file),
                 "stories": stories(b, file), "village": village(b, file), "ai": ai(b, base)}
-        for name, r in zip(jobs, await asyncio.gather(*jobs.values(), return_exceptions=True)):
+        gate = asyncio.Semaphore(8)  # mở quá nhiều tab cùng lúc thì trình duyệt chậm, kết quả sai
+
+        async def one(job):
+            async with gate:
+                return await job
+        for name, r in zip(jobs, await asyncio.gather(*map(one, jobs.values()), return_exceptions=True)):
             if isinstance(r, Exception):
                 check(name, False, str(r)[:300])
         await b.close()

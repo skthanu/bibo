@@ -25,7 +25,7 @@
   }
 
   function page({ state, data, today, topicOf, wordOf, back, changed, reset, game, idea }) {
-    const P = root.Progress, all = Object.keys(wordOf), known = all.filter(id => id in state.words);
+    const P = root.Progress, all = data.topics.flatMap(t => t.lessons.flat()).map(w => w.id), known = all.filter(id => id in state.words);
     const minutes = Math.round((state.days[today] || 0) / 60);
     const week = Array.from({ length: 7 }, (_, i) => Math.round((state.days[today - 6 + i] || 0) / 60));
     const sum = week.reduce((x, y) => x + y, 0);
@@ -69,7 +69,7 @@
     }, "Xóa tiến độ, học lại từ đầu");
 
     return h("div.parents", {},
-      h("header", {}, h("button.plain", { onclick: back }, "Về làng của bé"), h("h1", {}, "Góc bố mẹ")),
+      h("header", {}, h("button.plain", { onclick: back }, "Quay lại làng của bé"), h("h1", {}, "Góc bố mẹ")),
       h("p.lead", {}, known.length
         ? `Bé đã gặp ${known.length} trên ${all.length} từ. Hôm nay chơi ${minutes} phút, 7 ngày qua ${sum} phút.`
         : `Bé chưa học bài nào. Mỗi bài có 4–5 từ và dài vài phút, bắt đầu ở bậc thang dưới cùng.`),
@@ -95,11 +95,13 @@
         toggle("record", "Thu giọng bé rồi phát lại", "Bé nghe lại chính giọng mình ở phần nói theo. Giọng thu không được lưu hay gửi đi đâu.",
           !root.Sound.canRecord() && "Trình duyệt này không thu được giọng. Bé vẫn nói theo bình thường."),
         toggle("vi", "Hiện nghĩa tiếng Việt", "Chữ nhỏ dưới từ mới, để người lớn đi cùng bé."),
+        toggle("music", "Nhạc nền", "Nhạc nhẹ ở làng và trong trò chơi, tự nhỏ lại khi có tiếng đọc."),
         toggle("slow", "Đọc chậm hơn", "Dành cho bé mới làm quen."),
         wipe),
 
       h("section", {}, h("h2", {}, "Bé học thế nào"),
         h("p", {}, "Mỗi từ mới được hỏi lại ngay trong bài, rồi sau 1, 2, 4, 8, 16 và 30 ngày. Khi có từ tới hạn, chiếc giỏ hiện ở góc trên ruộng bậc thang. Bé chọn sai thì được nghe tên hình vừa chọn và thử lại, không bị trừ điểm."),
+        h("p", {}, "Nút đỏ ở giữa màn hình làng dẫn bé đi hết hành trình của ngày: một bài học, một trò chơi, một trò làm bằng tay, một chuyện rồi mở kho báu. Đi hết khoảng 15 phút, mai có hành trình mới."),
         h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được dùng để xây làng, mỗi món đồ là một từ bé đã học. Lúa không mua được bằng tiền thật."),
         h("p", {}, "Mỗi ngày một bài mới rồi chơi tùy thích trong giờ cho phép là đủ. Tiến độ chỉ lưu trên máy này, trong trình duyệt này.")));
   }

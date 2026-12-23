@@ -11,10 +11,11 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else None
 SIZES = {"dt-doc": (390, 844), "dt-nho": (360, 640), "dt-ngang": (844, 390), "may-tinh-bang": (1180, 820)}
 SEED = """() => { const s = Progress.fresh(), d = Progress.dayOf(new Date());
  for (const t of BIBO_DATA.topics) { s.lessons[t.id + '-0'] = d - 1; t.lessons.flat().forEach(w => Progress.learn(s, w.id, d - 1)); }
- s.rice = 200; s.settings.limit = 0; s.levels = { shop: 5, night: 4 }; s.items = ['animals-cow', 'toys-ball', 'nature-tree'].map((w, i) => ({ w, x: 20 + i * 25, y: 70 })); localStorage.bibo = JSON.stringify(s); }"""
+ s.rice = 200; s.settings.limit = 0; s.levels = { shop: 5, night: 4, paint: 4, maze: 5, song: 2 }; s.won = ['treasure-castle', 'treasure-lion']; s.items = ['animals-cow', 'toys-ball', 'nature-tree'].map((w, i) => ({ w, x: 20 + i * 25, y: 70 })); localStorage.bibo = JSON.stringify(s); }"""
 SCREENS = {
     "lang": "G.village()", "tui-do": "G.village(); [...document.querySelectorAll('.dock-btn')].pop().click()", "bac-thang": "G.map()", "so-sticker": "G.book()",
-    "chay": "void G.play('run')", "ban-hang": "void G.play('shop')", "tim-dem": "void G.play('night')", "tu-sach": "G.stories()",
+    "chay": "void G.play('run')", "ban-hang": "void G.play('shop')", "tim-dem": "void G.play('night')", "to-chu": "void G.play('trace')", "to-mau": "void G.play('paint')", "me-cung": "void G.play('maze')", "dan-hat": "void G.play('song')",
+    "hanh-trinh": "G.trip()", "phong-choi": "G.arcade()", "bo-me": "G.parents()", "tu-sach": "G.stories()",
     "chuyen": "void Stories.play(G, BIBO_STORIES[3])", "nhan-lua": "G.win({ game: 'run', rice: 30, up: true, color: '#8FD14F', again() {} })", "bai-hoc": "G.map(); document.querySelector('.lesson').click()",
 }
 # Chỉ xét phần tử đang ở trong tầm nhìn; đồ vật bay, chạy hoặc cố ý giấu thì bỏ qua.
@@ -23,8 +24,8 @@ MEASURE = """() => { const out = [];
    const name = b.className + '/' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 20);
    const i = b.querySelector('img'); if (i) { const q = i.getBoundingClientRect(); if (q.width < 14 || q.height < 14 || !i.naturalWidth) out.push('hình mất: ' + name + ' ' + Math.round(q.width) + 'x' + Math.round(q.height)); else if (q.width < Math.min(r.width, r.height) * .3 && !b.classList.contains('cover')) out.push('hình quá nhỏ: ' + name); }
    if (r.top < innerHeight && r.bottom > 0 && !b.matches('.prop, .hider, .bubble') && (r.left < -4 || r.right > innerWidth + 4)) out.push('tràn ngang: ' + name);
-   if (b.matches('.good, .go, .dock-btn, .home-btn, .choice, .back') && r.bottom > innerHeight + 4) out.push('tràn dưới: ' + name);
-   if (r.width < 34 || r.height < 34) out.push('nút quá bé: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+   if (b.matches('.good, .go, .dock-btn, .dock-go, .home-btn, .back-btn, .choice, .pot, .bar-key') && r.bottom > innerHeight + 4) out.push('tràn dưới: ' + name);
+   if ((r.width < 34 || r.height < 34) && !b.closest('.parents')) out.push('nút quá bé: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('trang cuộn ngang'); return [...new Set(out)]; }"""
 
 
@@ -45,7 +46,10 @@ async def main():
             await pg.evaluate("document.querySelector('.welcome').click()")
             for name, js in SCREENS.items():
                 await pg.evaluate(js)
-                await pg.wait_for_timeout(1900 if name in ("ban-hang", "chay") else 900)
+                await pg.wait_for_timeout(2600 if name in ("ban-hang", "chay", "to-chu", "to-mau", "me-cung", "dan-hat") else 900)
+                if name in ("to-chu", "to-mau", "me-cung"):  # chờ Bô nói xong câu mở đầu
+                    await pg.wait_for_selector(".game .call:not([hidden])", timeout=8000)
+                    await pg.wait_for_timeout(300)
                 found = await pg.evaluate(MEASURE) + errs
                 errs.clear()
                 if OUT:

@@ -2,6 +2,7 @@
 (function (root) {
   const voice = new Audio(); // dùng lại một loa duy nhất, iPhone/iPad mới cho tự phát tiếng tiếp theo
   let turn = 0, release = null, ctx = null, rate = 1;
+  const hush = on => { document.body.classList.toggle("talking", on); duck(on); };
 
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -11,7 +12,7 @@
       const end = () => {
         clearTimeout(guard);
         voice.onended = voice.onerror = null;
-        document.body.classList.remove("talking");
+        hush(false);
         release = null;
         done();
       };
@@ -20,7 +21,7 @@
       voice.src = url;
       voice.playbackRate = speed;
       guard = setTimeout(end, 9000);
-      document.body.classList.add("talking");
+      hush(true);
       voice.play().catch(end);
     });
   }
@@ -37,13 +38,13 @@
     return new Promise(done => {
       if (!root.speechSynthesis) return wait(1200 + text.length * 45).then(done);
       const u = new SpeechSynthesisUtterance(text), v = englishVoice();
-      const end = () => { clearTimeout(guard); u.onend = u.onerror = null; document.body.classList.remove("talking"); release = null; done(); };
+      const end = () => { clearTimeout(guard); u.onend = u.onerror = null; hush(false); release = null; done(); };
       const guard = setTimeout(end, 3000 + text.length * 130);
       release = end;
       u.lang = "en-US"; if (v) u.voice = v;
       u.rate = rate * .85; u.pitch = 1.1;
       u.onend = u.onerror = end;
-      document.body.classList.add("talking");
+      hush(true);
       speechSynthesis.speak(u);
     });
   }
@@ -97,6 +98,41 @@
     FX[name]();
   }
 
+  /* ----- Nhạc nền: tự soạn, tạo bằng Web Audio. Nhỏ lại mỗi khi có tiếng đọc. ----- */
+  const hz = midi => 440 * 2 ** ((midi - 69) / 12);
+  // Mỗi số là một móc đơn (nốt MIDI, 0 là nghỉ); hợp âm đổi mỗi 8 móc.
+  const C = [48, 55, 64], Am = [45, 52, 60], F = [41, 53, 57], G = [43, 50, 59];
+  const TUNES = {
+    village: { bpm: 92, chords: [C, Am, F, G, C, Am, F, C], lead: [76, 0, 79, 0, 76, 0, 72, 0, 74, 0, 76, 74, 72, 0, 0, 0, 69, 0, 72, 0, 74, 0, 76, 0, 74, 0, 0, 0, 0, 0, 67, 0, 76, 0, 79, 0, 81, 0, 79, 0, 76, 0, 74, 76, 72, 0, 0, 0, 69, 0, 72, 0, 74, 0, 72, 0, 72, 0, 0, 0, 0, 0, 0, 0] },
+    play: { bpm: 122, chords: [C, Am, F, G, C, Am, G, C], lead: [72, 76, 79, 0, 76, 79, 84, 0, 81, 0, 79, 0, 76, 0, 74, 0, 77, 81, 84, 0, 81, 0, 77, 0, 79, 0, 79, 76, 74, 0, 0, 0, 72, 76, 79, 0, 76, 79, 84, 0, 81, 0, 79, 0, 76, 0, 79, 0, 77, 0, 74, 0, 71, 0, 74, 0, 72, 0, 0, 72, 72, 0, 0, 0] },
+  };
+  let band = null, tune = null, allowed = true, step = 0, due = 0;
+  function duck(on) { if (band) band.gain.setTargetAtTime(on ? .18 : 1, ctx.currentTime, on ? .04 : .35); }
+  function pluck(midi, t, len, vol, type) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = hz(midi);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g).connect(band); o.start(t); o.stop(t + len + .02);
+  }
+  setInterval(() => {
+    if (!ctx || !tune || !allowed || document.hidden || ctx.state !== "running") return;
+    if (!band) { band = ctx.createGain(); band.connect(ctx.destination); }
+    const T = TUNES[tune], len = 30 / T.bpm;
+    if (due < ctx.currentTime) due = ctx.currentTime + .06; // vừa bật hoặc vừa quay lại trang
+    while (due < ctx.currentTime + .5) {
+      const i = step % T.lead.length, chord = T.chords[i >> 3], k = i % 8;
+      if (T.lead[i]) pluck(T.lead[i], due, .55, .034, "triangle");
+      if (k === 0) pluck(chord[0], due, .9, .05, "triangle");
+      if (k === 4) pluck(chord[1], due, .6, .03, "triangle");
+      if (k % 4 === 2) pluck(chord[2], due, .3, .018, "sine");
+      due += len; step++;
+    }
+  }, 120);
+  function music(name) { if (name === tune) return; tune = name || null; step = 0; due = 0; }
+
+  // Một nốt đàn, dùng cho trò đàn hát.
+  function note(midi, at = 0, len = .7) { if (ctx) { tone(hz(midi), at, len, "triangle", .24); tone(hz(midi) * 4, at, len * .3, "sine", .05); } }
+
   // Gọi trong lần chạm đầu tiên: trình duyệt chỉ cho phát tiếng sau khi người dùng chạm.
   function unlock() {
     const AC = root.AudioContext || root.webkitAudioContext;
@@ -121,5 +157,5 @@
 
   const canRecord = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && root.MediaRecorder);
 
-  root.Sound = { talk, stop, fx, unlock, record, canRecord, wait, englishVoice, setSlow: on => { rate = on ? .8 : 1; } };
+  root.Sound = { talk, stop, fx, unlock, record, canRecord, wait, englishVoice, music, note, setMusic: on => { allowed = on; }, setSlow: on => { rate = on ? .8 : 1; } };
 })(window);

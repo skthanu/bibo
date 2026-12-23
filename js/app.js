@@ -9,10 +9,14 @@
   const topicOf = {}, wordOf = {};
   for (const t of DATA.topics) for (const w of t.lessons.flat()) { topicOf[w.id] = t; wordOf[w.id] = w; }
 
+  for (const t of root.BIBO_EXTRA.treasures) { wordOf[t.id] = t; topicOf[t.id] = { id: "treasure" }; }
+
   let state = P.restore(read());
   let ctx = { alive: false };
+  let trail = [], visiting = false, step = null; // các màn đã qua, đang ở trong một màn chơi hay không, chặng hành trình đang làm
   let counting = false, touched = Date.now();
   root.Sound.setSlow(state.settings.slow);
+  root.Sound.setMusic(state.settings.music);
   root.UI.look = root.Village.lookOf(state);
 
   function read() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
@@ -27,7 +31,18 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   addEventListener("contextmenu", e => { if (e.target.closest("button, img")) e.preventDefault(); });
 
-  function show(el, { play = false } = {}) {
+  // place: màn "chỗ đứng" (làng, bậc thang, phòng trò chơi…) mà nút Quay lại có thể đưa bé về. Màn không có place là một lượt chơi.
+  function show(el, { play = false, place = null, tune = place ? "village" : null } = {}) {
+    if (place) {
+      const i = trail.findIndex(p => p.id === place.id);
+      if (i >= 0) trail.length = i;
+      trail.push(place);
+      step = null;
+    }
+    visiting = !place;
+    // Nút Back của điện thoại, trình duyệt cũng quay lại màn trước thay vì thoát app.
+    if (trail.length && !(place && place.id === "village") && !(history.state && history.state.deep)) history.pushState({ deep: 1 }, "");
+    root.Sound.music(tune);
     ctx.alive = false;
     stop();
     counting = play;
@@ -37,6 +52,14 @@
     ctx = { alive: true, root: el, settings: state.settings, lines: DATA.lines };
     return ctx;
   }
+
+  function back() {
+    if (ctx.back && ctx.back()) return; // lùi một bước trong bài hoặc một trang chuyện
+    if (!visiting) trail.pop();
+    const last = trail[trail.length - 1];
+    last ? last.open() : village();
+  }
+  addEventListener("popstate", () => { if (trail.length && (visiting || trail.length > 1 || trail[0].id !== "village")) back(); });
 
   /* ---------- Chào ---------- */
   function welcome() {
@@ -74,6 +97,20 @@
       state.items.push(it); save();
       return it;
     },
+    back, confetti: () => confetti(),
+    away: () => trail.length > 0 && trail[trail.length - 1].id !== "village",
+    trip: () => root.Journey.open(game), arcade: () => root.Journey.arcade(game),
+    follow(k) { step = k; },
+    arrived() { if (step !== null) { state.trip.done = Math.max(state.trip.done, step + 1); step = null; } save(); },
+    lesson() { // bài kế tiếp; học hết rồi thì ôn, không có gì để ôn thì chọn một bài cũ
+      const key = P.nextLesson(state, DATA), t = key ? DATA.topics.find(x => x.id === key.split("-")[0]) : shuffle(DATA.topics)[0];
+      if (!key && game.dueCount()) return startReview();
+      startLesson(t, key ? +key.split("-")[1] : Math.floor(Math.random() * t.lessons.length));
+    },
+    tale() { // chuyện chưa đọc, hoặc đọc lâu nhất rồi
+      const all = [...state.aiStories, ...root.BIBO_STORIES];
+      root.Stories.play(game, all.sort((a, b) => (state.read[a.id] || 0) - (state.read[b.id] || 0))[0]);
+    },
     village: () => village(), map: () => map(), book: () => book(), stories: () => root.Stories.shelf(game),
     sleepy: () => sleepy(), parents: () => parents(), win: result => win(result),
   };
@@ -85,7 +122,7 @@
     const tired = game.tired();
     state.rice += rice;
     if (name && up) state.levels[name] = game.level(name) + 1;
-    save();
+    game.arrived();
     show(h("div.finish", { style: tint(color) },
       h("div.confetti", { "aria-hidden": "true" }, confetti()),
       h("div.prize", {}, pic("ui-rice"), h("b", {}, "+" + rice)),
@@ -94,7 +131,7 @@
       h("div.ground", { "aria-hidden": "true" }),
       h("div.after", {},
         !tired && h("button.tool.big", { "aria-label": "Chơi lại", onclick: () => { fx("tap"); again(); } }, pic("ui-replay")),
-        h("button.go", { "aria-label": "Về làng", onclick: () => { fx("tap"); tired ? sleepy() : village(); } }, icon("next")))), { play: true });
+        h("button.go", { "aria-label": "Đi tiếp", onclick: () => { fx("tap"); tired ? sleepy() : back(); } }, icon("next")))), { play: true });
     fx("star");
     talk(400, name && up ? "line-levelup" : "line-finish");
   }
@@ -129,11 +166,11 @@
     }).reverse();
     show(h("div.home", {},
       h("header.bar", {},
-        h("button.tool", { onclick: () => { fx("tap"); village(); }, "aria-label": "Về làng" }, pic("ui-home")), h("span.gap"),
+        root.UI.nav(game, false), h("span.gap"),
         due > 0 && h("button.tool", { onclick: () => { fx("tap"); startReview(); }, "aria-label": `Ôn tập ${due} từ` }, pic("ui-basket"), h("b", {}, due)),
         h("button.tool", { onclick: () => { fx("tap"); book(); }, "aria-label": "Sổ sticker" }, pic("ui-book"))),
       h("div.top-sky", { "aria-hidden": "true" }, pic("nature-sun"), pic("nature-cloud"), pic("nature-cloud")),
-      h("main.field", {}, terraces)), { play: false });
+      h("main.field", {}, terraces)), { place: { id: "map", open: map } });
     if (here) here.scrollIntoView({ block: "center" });
     else scrollTo(0, document.body.scrollHeight);
   }
@@ -188,7 +225,7 @@
     const next = h("button.go", { "aria-label": "Tiếp", hidden: true }, icon("next"));
     const guide = h("button.guide", { "aria-label": "Nghe lại", onclick: () => { if (c.again) { fx("tap"); c.again(); } } }, calf(), h("span.say", {}, icon("speaker")));
     const el = h("div.play", { style: tint(color) },
-      h("header.head", {}, h("button.home-btn", { "aria-label": "Về làng", onclick: () => { fx("tap"); village(); } }, pic("ui-home")), bar),
+      h("header.head", {}, root.UI.nav(game, true), bar),
       main, h("div.ground", { "aria-hidden": "true" }), h("footer.foot", {}, guide, next));
     const c = show(el, { play: true });
     Object.assign(c, {
@@ -198,11 +235,19 @@
       cheer: () => { guide.classList.remove("jump"); void guide.offsetWidth; guide.classList.add("jump"); },
     });
     if (opening) { await talk(opening, 200); if (!c.alive) return; }
-    for (let k = 0; k < steps.length; k++) {
+    let k = 0, leave = null;
+    c.back = () => { if (k === 0 || !leave) return false; leave("back"); return true; };
+    while (k < steps.length) {
       bar.style.setProperty("--p", k / steps.length);
       bar.setAttribute("aria-valuenow", k);
-      await steps[k](c);
+      // Mỗi bước có khung riêng, để khi bé quay lại thì bước đang dở dừng hẳn.
+      let gone = false;
+      const own = Object.create(c, { alive: { get: () => c.alive && !gone }, again: { get: () => c.again, set: f => { c.again = f; } } });
+      const how = await Promise.race([steps[k](own), new Promise(r => { leave = r; })]);
+      leave = null; gone = true;
       if (!c.alive) return;
+      if (how === "back") { stop(); k--; continue; }
+      k++;
       save();
       await wait(250);
       if (!c.alive) return;
@@ -219,8 +264,9 @@
     let taps = 0;
     state.rice += 20;
     if (present && state.items.length < 40) game.place(present.id);
-    save();
-    const go = h("button.go", { "aria-label": "Về làng", hidden: true, onclick: () => { fx("tap"); tired ? sleepy() : village(); } }, icon("next"));
+    const onTrip = step !== null;
+    game.arrived();
+    const go = h("button.go", { "aria-label": "Đi tiếp", hidden: true, onclick: () => { fx("tap"); tired ? sleepy() : onTrip ? back() : village(); } }, icon("next"));
     const box = h("button.gift", { "aria-label": "Mở quà", onclick: () => {
       if (taps >= 3) return;
       taps++;
@@ -245,8 +291,12 @@
   function book() {
     const known = DATA.topics.flatMap(t => t.lessons.flat()).filter(w => w.id in state.words).length;
     show(h("div.book", {},
-      h("header.head", {}, h("button.home-btn", { "aria-label": "Về làng", onclick: () => { fx("tap"); village(); } }, pic("ui-home")),
+      h("header.head", {}, root.UI.nav(game),
         h("p.count", {}, pic("ui-star"), h("b", {}, known))),
+      h("section.page.treasures", { style: tint("#FFB43B") }, h("h2", { lang: "en" }, "Treasures"), h("div.stickers", {}, root.BIBO_EXTRA.treasures.map(t => {
+        const got = state.won.includes(t.id);
+        return h("button.sticker" + (got ? "" : ".empty"), { "aria-label": got ? t.en : "Kho báu chưa tìm thấy", onclick: () => { fx("tap"); got ? talk(t.id, 300, t.id + "-say") : talk("line-notyet"); } }, pic(t.id));
+      }))),
       DATA.topics.map(t => h("section.page", { style: tint(t.color) },
         h("h2", { lang: "en" }, t.en),
         h("div.stickers", {}, t.lessons.flat().map(w => {
@@ -256,7 +306,7 @@
             onclick: () => { fx("tap"); b.classList.remove("bounce"); void b.offsetWidth; b.classList.add("bounce"); got ? talk(w.id, 300, w.id + "-say") : talk("line-notyet"); },
           }, pic(w.id));
           return b;
-        }))))), { play: true });
+        }))))), { play: true, place: { id: "book", open: book } });
     talk("line-book");
   }
 
@@ -273,10 +323,10 @@
 
   function parents(idea) {
     show(root.Parents.page({
-      state, data: DATA, today: today(), topicOf, wordOf, back: village, game, idea,
-      changed: () => { save(); root.Sound.setSlow(state.settings.slow); },
+      state, data: DATA, today: today(), topicOf, wordOf, back, game, idea,
+      changed: () => { save(); root.Sound.setSlow(state.settings.slow); root.Sound.setMusic(state.settings.music); },
       reset: () => { const { settings, aiStories } = state; state = P.fresh(); Object.assign(state, { settings, aiStories }); save(); root.UI.look = root.Village.lookOf(state); parents(); },
-    }));
+    }), { place: { id: "parents", open: () => parents() }, tune: null });
   }
 
   welcome();
