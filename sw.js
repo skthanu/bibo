@@ -3,7 +3,7 @@
 self.window = self;
 importScripts("js/data.js", "js/extra-data.js", "js/class-data.js");
 
-const CACHE = "bibo-11";
+const CACHE = "bibo-12";
 const D = self.BIBO_DATA, X = self.BIBO_EXTRA, U = self.BIBO_CLASS.units;
 const words = D.topics.flatMap(t => t.lessons.flat());
 const FILES = [
@@ -30,8 +30,9 @@ async function unpack(cache, file) {
   }
 }
 
+// Danh sách có một mục trùng là addAll từ chối tất cả, nên phải bỏ trùng.
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all([c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))), unpackAudio(c)])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all([c.addAll([...new Set(FILES)].map(f => new Request(f, { cache: "reload" }))), unpackAudio(c)])).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()

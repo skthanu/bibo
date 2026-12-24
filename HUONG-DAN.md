@@ -71,7 +71,7 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 1. Từ mới: thêm dòng vào `js/data.js`, tên hình vào `tools/pictures.json`, chạy `python tools/get_pictures.py`. Chuyện mới: thêm vào `js/story-data.js`. Chủ đề Lớp học: thêm vào `js/class-data.js`, tên hình vào `tools/pictures-class.json`; hình không có sẵn thì vẽ trong `tools/draw_pictures.py`.
 2. Tạo tiếng: `python tools/make_audio.py <thư mục giọng đọc>` (cách tải giọng ghi ở đầu file). Đổi bài hát thì chạy `python tools/make_songs.py <thư mục giọng đọc> <mã bài>` trước. Đổi lời dặn tiếng Việt thì chạy `python tools/make_vi.py <file giọng>` trước.
 3. Tăng số `CACHE` trong `sw.js` và số `?v=` trong `index.html`.
-4. Kiểm thử: `python tests/play_all.py`, `python tests/play_games.py`, `python tests/play_class.py` (chơi hết Lớp học), `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy) và `python tests/letters.py` (tô 52 chữ trên nhân Safari của iPad, viết liền tay).
+4. Kiểm thử: `python tests/play_all.py`, `python tests/play_games.py`, `python tests/play_class.py` (chơi hết Lớp học), `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy) `python tests/offline.py` (tải về máy rồi ngắt mạng chơi thử; thêm địa chỉ trang để thử bản trên mạng) và `python tests/letters.py` (tô 52 chữ trên nhân Safari của iPad, viết liền tay).
 5. Đẩy lên GitHub, trang tự cập nhật sau khoảng một phút.
 
 ## Nguồn
