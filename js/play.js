@@ -72,6 +72,8 @@
       stage(ctx, w.ask, h("div.plates.n" + buttons.length, {}, buttons));
       ctx.again = () => { if (!over) ask(); };
       ask(300);
+      const right = buttons.find(b => b.word === w);
+      root.Guide.first(ctx.app, ctx, "find", () => over ? [] : [{ vi: "find", say: ["vi-find", 200, w.id + "-ask"], el: right, act: () => right.click() }]);
     });
   }
 
@@ -111,6 +113,8 @@
       stage(ctx, ctx.lines.pairs, h("div.cards", {}, cards));
       ctx.again = () => talk("line-pairs");
       ctx.again();
+      const two = cards.filter(c => c.word === cards[0].word);
+      root.Guide.first(ctx.app, ctx, "pairs", () => two.map((c, i) => ({ vi: "pairs" + (i + 1), el: c, act: () => c.click() })));
     });
   }
 
@@ -119,14 +123,14 @@
     return new Promise(done => {
       const targets = shuffle(words).slice(0, 3), sky = h("div.sky");
       const seeds = h("div.seeds");
-      let round = 0, popped = 0, lane = 0, sinceTarget = 0, timer;
+      let round = 0, popped = 0, lane = 0, sinceTarget = 9, timer; // quả đầu tiên luôn là hình đúng
       const target = () => targets[round];
       const call = (...before) => { ctx.caption(target().en); talk(...before, target().id, 500, target().id); };
       const drawSeeds = () => seeds.replaceChildren(...[0, 1, 2].map(i => h("i" + (i < popped ? ".on" : ""))));
 
       function spawn() {
         if (!ctx.alive || !sky.isConnected) return clearInterval(timer);
-        if (document.hidden || sky.childElementCount >= 7) return;
+        if (document.hidden || ctx.teaching || sky.childElementCount >= 7) return;
         const goal = sinceTarget >= 2 || Math.random() < .4;
         const w = goal ? target() : pick(words.filter(x => x !== target()));
         sinceTarget = w === target() ? 0 : sinceTarget + 1;
@@ -158,6 +162,7 @@
           drawSeeds();
           call(200);
         }
+        b.word = w; b.hit = hit;
         sky.append(b);
       }
       stage(ctx, target().en, seeds, sky);
@@ -166,6 +171,11 @@
       call("line-bubbles", 300);
       timer = setInterval(spawn, 950);
       spawn();
+      // Chờ quả đầu tiên bay lên tới giữa màn hình rồi mới chỉ.
+      if (!ctx.app.state.told.bubbles) wait(2300).then(() => {
+        const b = [...sky.children].find(x => x.word === target() && !x.dead);
+        if (ctx.alive && b) root.Guide.first(ctx.app, ctx, "bubbles", () => [{ vi: "bubbles", say: ["vi-bubbles", 200, target().id], el: b, act: () => b.hit() }]);
+      });
     });
   }
 
@@ -227,6 +237,11 @@
       stage(ctx, ctx.lines.shadows, h("div.holes", {}, holes), h("div.pieces", {}, pieces));
       ctx.again = () => talk("line-shadows");
       ctx.again();
+      const mid = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      root.Guide.first(ctx.app, ctx, "shadows", () => [{ vi: "shadows", el: ctx.main, track: t => {
+        const p = pieces[0], a = mid(p), b = mid(holes.find(x => x.word === p.word)), f = Math.min(t % 2.6 / 1.8, 1);
+        return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+      } }]);
     });
   }
 

@@ -17,7 +17,8 @@
     return el;
   }
 
-  const pic = (id, cls = "") => h("img" + cls, { src: `img/${id}.webp`, alt: "", draggable: "false" });
+  // Thú cưng (mã "mate-…") vẽ ngay trong app nên không có file hình riêng.
+  const pic = (id, cls = "", age = 0) => h("img" + cls, { src: id.startsWith("mate-") ? picture(id.slice(5), age) : `img/${id}.webp`, alt: "", draggable: "false" });
 
   // Trộn màu với đen (k < 0) hoặc trắng (k > 0).
   function shade(hex, k) {
@@ -63,7 +64,7 @@
   function build(age, over = "", mud = "") {
     const [horn, head, body] = AGE[age];
     return dress(`<svg viewBox="0 0 240 250"><g class="calf-body"><g ${about(120, 244, body)}>${BODY}${age === 0 ? NAPPY : ""}${age === 4 ? BELL : ""}${mud}</g></g><g class="calf-head"><g ${about(120, 172, head, (1 - body) * 72)}>`
-      + (horn ? `<path ${about(76, 48, horn)} d="${HORN[0]}" fill="#FFE9B8"/><path ${about(164, 48, horn)} d="${HORN[1]}" fill="#FFE9B8"/>` : "") + `${HEAD}${over}</g></g></svg>`);
+      + (horn ? `<path ${about(76, 48, horn)} d="${HORN[0]}" fill="#FFE9B8"/><path ${about(164, 48, horn)} d="${HORN[1]}" fill="#FFE9B8"/>` : "") + `${HEAD}${FEATURES}${over}</g></g></svg>`);
   }
   const dress = svg => svg.replace("#E8353F", UI.look.scarf).replace("#C4222F", shade(UI.look.scarf, -.18));
 
@@ -71,11 +72,52 @@
   const calf = (mood = "", age = UI.look.age) => h("div.calf" + (mood ? "." + mood : ""), {
     "aria-hidden": "true", html: build(age, (FACES[mood] || "") + wear(UI.look.eyes) + wear(UI.look.head), mood === "dirty" ? MUD : "") });
 
-  // Bản ảnh của Bô để vẽ lên canvas.
-  function calfImage() {
-    const svg = build(UI.look.age).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="500" ').replace(">", "><style>.mouth-open,.eyes-shut{display:none}</style>");
-    return Object.assign(new Image(), { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) });
+  // Bản ảnh để vẽ lên canvas hoặc đặt vào thẻ img. box: thú cưng tai dài hơn khung nên cần chừa chỗ.
+  const flat = (svg, box = "0 0 240 250") => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace('<svg viewBox="0 0 240 250"', `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="500" viewBox="${box}"`).replace(">", "><style>.mouth-open,.eyes-shut{display:none}</style>"));
+  const calfImage = () => Object.assign(new Image(), { src: flat(build(UI.look.age)) });
+
+  /* ----- Thú cưng: cùng dáng ngồi, cùng nét mặt với Bô, khác màu, tai và đuôi. ear: chỗ cọ tai khi tắm (%). g: cỡ tai, sừng, cánh theo tuổi ----- */
+  const PART = [.74, .87, 1, 1.1, 1.2];
+  const both = d => d + `<g transform="matrix(-1 0 0 1 240 0)">${d}</g>`; // vẽ nửa trái, lật sang nửa phải
+  const nose = (c, w = 13, y = 129) => `<ellipse cx="120" cy="${y}" rx="${w}" ry="${w * .68}" fill="${c}"/><ellipse cx="${120 - w * .3}" cy="${y - w * .25}" rx="${w * .28}" ry="${w * .17}" fill="#fff" opacity=".6"/>`;
+  const muzzle = (c, rx = 38, ry = 29) => `<ellipse cx="120" cy="148" rx="${rx}" ry="${ry}" fill="${c}"/>`;
+  const MATES = {
+    puppy: { head: "#E3A868", body: "#D79A5C", belly: "#F9E3C6", leg: "#C48549", foot: "#8A5730", collar: "#2F6BFF", ear: [15, 36],
+      back: g => `<path ${about(170, 226, g)} d="M168 232c30 2 48-18 42-46" fill="none" stroke="#C48549" stroke-width="17" stroke-linecap="round"/>`,
+      ears: g => both(`<path ${about(74, 52, g)} d="M82 38C52 30 24 44 18 82c-4 28 4 48 20 48 20 0 22-30 28-48z" fill="#96592F"/>`),
+      face: '<path d="M126 44c24-8 58 8 58 48 0 20-14 34-32 32-22-2-34-22-34-42 0-14 0-32 8-38z" fill="#C8894B"/>' + muzzle("#FCEBD3") + nose("#3A2A2A") },
+    kitten: { head: "#FFB35C", body: "#F7A347", belly: "#FFE9CC", leg: "#E8903A", foot: "#FFF3E2", collar: "#E8353F", ear: [28, 14],
+      back: g => `<path ${about(168, 230, g)} d="M166 234c44 6 60-30 38-62" fill="none" stroke="#E8903A" stroke-width="15" stroke-linecap="round"/>`,
+      ears: g => both(`<g ${about(84, 50, g)}><path d="M56 78C42 52 40 26 48 4c22 8 44 22 58 38z" fill="#FFB35C"/><path d="M62 54c-7-13-8-24-5-34 11 5 22 12 30 20z" fill="#FF9DAF"/></g>`),
+      face: '<g fill="#E8862E"><path d="M113 30h14l-3 28q-4 5-8 0z"/><path d="M94 33l11-3 3 22q-3 4-7 0zM146 33l-11-3-3 22q3 4 7 0z"/><path d="M55 104l20 3v7l-19 0zM185 104l-20 3v7l19 0z"/></g>' + muzzle("#FFF3E2", 34, 25) + nose("#F0708A", 9, 131) + '<path d="M80 140l-36-7M80 150l-36 5M160 140l36-7M160 150l36 5" stroke="#fff" stroke-width="4" stroke-linecap="round"/>' },
+    bunny: { head: "#F7EEF7", body: "#E9DBEC", belly: "#FFFFFF", leg: "#D9C6DF", foot: "#FFFFFF", collar: "#8A3FFC", ear: [33, 5],
+      back: () => '<circle cx="182" cy="218" r="17" fill="#fff"/>',
+      ears: g => `<g ${about(92, 46, g)}><path d="M74 56C52 18 50-22 68-26c22-2 36 38 36 74z" fill="#F7EEF7"/><path d="M80 44C66 16 64-8 71-11c11 0 20 28 21 52z" fill="#FFB3C8"/></g><g ${about(148, 46, g)}><path d="M136 48c0-40 16-70 36-66 14 4 14 22 10 34l-20 40z" fill="#F7EEF7"/><path d="M182 16c12-2 26 10 26 30 0 14-10 20-18 12-10-10-16-24-18-38z" fill="#E4D2E8"/><path d="M147 42c2-26 11-44 21-44 7 2 6 12 3 20z" fill="#FFB3C8"/></g>`,
+      face: muzzle("#fff", 34, 25) + nose("#F0708A", 8, 131) + '<path d="M112 162h16v9q-8 6-16 0z" fill="#fff" stroke="#D9C6DF" stroke-width="2"/>' },
+    piglet: { head: "#FFB6C4", body: "#FFA3B5", belly: "#FFD3DB", leg: "#F78EA3", foot: "#B65A6E", collar: "#1FA35B", ear: [22, 18],
+      back: g => `<path ${about(172, 222, g)} d="M174 222c20 6 26-14 12-14s-8 22 12 18 20-20 14-28" fill="none" stroke="#F78EA3" stroke-width="8" stroke-linecap="round"/>`,
+      ears: g => both(`<g ${about(78, 52, g)}><path d="M98 34C76 14 46 10 36 20c0 26 12 46 28 54z" fill="#F78EA3"/><path d="M84 42C70 30 56 26 49 29c2 16 8 26 16 32z" fill="#E8718A"/></g>`),
+      face: '<ellipse cx="120" cy="128" rx="31" ry="19" fill="#FF8DA4"/><ellipse cx="109" cy="128" rx="5.5" ry="8" fill="#B84B66"/><ellipse cx="131" cy="128" rx="5.5" ry="8" fill="#B84B66"/>' },
+    panda: { head: "#FFFFFF", body: "#FFFFFF", belly: "#FFFFFF", leg: "#3A4468", foot: "#2B3350", collar: "#FF7A2F", ear: [26, 15],
+      back: () => "", arms: '<path d="M64 196c-4-22 8-38 24-40 10 14 10 40-2 56-10 6-20 0-22-16zM176 196c4-22-8-38-24-40-10 14-10 40 2 56 10 6 20 0 22-16z" fill="#3A4468"/>',
+      ears: g => both(`<g ${about(74, 46, g)}><circle cx="66" cy="40" r="25" fill="#3A4468"/><circle cx="68" cy="43" r="12" fill="#6A769E"/></g>`),
+      face: both('<ellipse cx="86" cy="91" rx="22" ry="27" transform="rotate(24 86 91)" fill="#8089AB"/>') + '<path d="M58 120c8 36 30 52 62 52s54-16 62-52" fill="none"/>' + nose("#2B3350", 11, 131), lid: "#8089AB" },
+    dragon: { head: "#5FCB8E", body: "#4DBA7D", belly: "#FFE9A8", leg: "#3DA56B", foot: "#2B7F50", collar: "#FF5FA2", ear: [24, 14],
+      back: g => both(`<path ${about(78, 180, g)} d="M82 188C60 150 30 132 2 134c10 12 8 22 4 32 14-2 20 4 22 14 12-4 20 2 24 14 10-4 20 2 26 10z" fill="#FF9A4D"/>`) + `<path ${about(170, 232, g)} d="M166 240c36 6 56-14 48-44l12-8-22-10-10 20 10 2c4 18-14 26-38 22z" fill="#3DA56B"/>`,
+      ears: g => both(`<path ${about(84, 44, g)} d="M72 52C60 38 58 18 66 2c8 14 20 24 32 32z" fill="#F6CF86"/>`) + `<path ${about(120, 40, g)} d="M96 40l8-26 14 16 2-28 14 26 12-14 2 26z" fill="#FF9A4D"/>`,
+      face: '<path d="M120 112c34 0 50 12 50 32 0 22-22 32-50 32s-50-10-50-32c0-20 16-32 50-32z" fill="#C9F2D4"/><circle cx="106" cy="128" r="4" fill="#2B7F50"/><circle cx="134" cy="128" r="4" fill="#2B7F50"/>' },
+  };
+  function buildMate(kind, age, over = "", mud = "") {
+    const K = MATES[kind], [, head, body] = AGE[age], g = PART[age];
+    return `<svg viewBox="0 0 240 250"><g class="calf-body"><g ${about(120, 244, body)}>${K.back(g)}
+      <path d="M62 244c-10-54 14-92 58-92s68 38 58 92z" fill="${K.body}"/><path d="M88 244c-4-36 8-60 32-60s36 24 32 60z" fill="${K.belly}"/>${K.arms || ""}
+      <path d="M66 244c-4-20 4-32 18-32s20 12 17 32zM174 244c4-20-4-32-18-32s-20 12-17 32z" fill="${K.leg}"/><path d="M65 235h36v9H65zM139 235h36v9h-36z" fill="${K.foot}"/>${age === 0 ? NAPPY : ""}
+      <path d="M78 164c26 16 58 16 84 0l4 13c-30 17-62 17-92 0z" fill="${K.collar}"/>${age === 4 ? BELL : age ? '<circle cx="120" cy="193" r="9" fill="#FFC61A" stroke="#D99A12" stroke-width="3"/>' : ""}${mud}</g></g>
+      <g class="calf-head"><g ${about(120, 172, head, (1 - body) * 72)}>${K.ears(g)}<path d="M120 28c44 0 66 26 66 66 0 48-26 78-66 78s-66-30-66-78c0-40 22-66 66-66z" fill="${K.head}"/>${K.face}${FEATURES}${over.replaceAll("#7486B0", K.lid || K.head).replace("M16 74c8-6 20 0 16 8 2 8-14 8-18 2-4-2-4-8 2-10z", "")}</g></g></svg>`;
   }
+  // kind: "bo" hoặc một trong MATES. Trả về thẻ giống hệt calf() nên dùng chung nét mặt và chuyển động.
+  const mate = (kind, mood = "", age = 0) => !MATES[kind] ? calf(mood, age) : h("div.calf.mate" + (mood ? "." + mood : ""), { "aria-hidden": "true", html: buildMate(kind, age, FACES[mood], mood === "dirty" ? MUD : "") });
+  const picture = (kind, age = 0) => MATES[kind] ? flat(buildMate(kind, age), "-18 -36 276 288") : flat(build(age), "-10 -10 260 262");
 
   const BODY = `
     <path d="M62 244c-10-54 14-92 58-92s68 38 58 92z" fill="#66779F"/>
@@ -91,6 +133,7 @@
     <path d="M98 34c4-16 14-22 24-22-4 6-2 10 2 12 6-6 14-6 20-2-6 2-6 8-4 14-12-6-30-6-42-2z" fill="#3C4768"/>
     <path d="M120 112c34 0 52 12 52 32 0 22-22 34-52 34s-52-12-52-34c0-20 18-32 52-32z" fill="#FFD9C9"/>
     <ellipse cx="102" cy="131" rx="6" ry="4.5" fill="#B4675F"/><ellipse cx="138" cy="131" rx="6" ry="4.5" fill="#B4675F"/>
+`, FEATURES = `
     <g class="mouth-shut"><path d="M100 150c10 12 30 12 40 0" fill="none" stroke="#7A3A3A" stroke-width="5" stroke-linecap="round"/></g>
     <g class="mouth-open"><path d="M98 147h44c0 32-44 32-44 0z" fill="#8E2F3C"/><path d="M108 164c6-8 18-8 24 0-6 8-18 8-24 0z" fill="#FF8C94"/></g>
     <g class="eyes-open"><ellipse cx="88" cy="88" rx="12" ry="15" fill="#1B2347"/><ellipse cx="152" cy="88" rx="12" ry="15" fill="#1B2347"/>
@@ -111,5 +154,5 @@
     h("button.back-btn", { "aria-label": "Quay lại", onclick: () => { root.Sound.fx("tap"); app.back(); } }, icon("back")),
     home && h("button.home-btn", { "aria-label": "Về làng", onclick: () => { root.Sound.fx("tap"); app.village(); } }, pic("ui-home"))];
 
-  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, icon, look, FIT };
+  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, mate, MATES, icon, look, FIT };
 })(window);

@@ -25,7 +25,7 @@ async def level(b, n, size, lift):
     await pg.add_init_script(INIT)
     await pg.goto((ROOT / "index.html").as_uri())
     await pg.evaluate("document.querySelector('.welcome').click()")
-    await pg.evaluate("n => { G.state.levels.trace = n; void G.play('trace'); }", n)
+    await pg.evaluate("n => { G.state.told.trace = 1; G.state.levels.trace = n; void G.play('trace'); }", n)
     was, letters, rnd = None, set(), random.Random(n)
     while True:
         for _ in range(100):

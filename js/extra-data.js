@@ -45,7 +45,8 @@ window.BIBO_EXTRA = {
  "sad": "I miss you! Please take care of me!",
  "needrice": "Oh no! We need more rice! Let's learn and play!",
  "grow": "Look at me! I'm bigger now!",
- "baby": "Hello! I'm a baby buffalo! Please take care of me!"
+ "baby": "Hello! I'm a baby buffalo! Please take care of me!",
+ "newpet": "Hello! I'm your new pet! Please take care of me!"
 },
 "guide": {
  "care": "Bô còn bé lắm! Bé chăm Bô mỗi ngày để Bô lớn nhé!",
@@ -55,8 +56,37 @@ window.BIBO_EXTRA = {
  "earn": "Muốn có thêm lúa thì bé học bài, chơi trò chơi, hoặc nghe kể chuyện nhé!",
  "norice": "Hết lúa mất rồi! Bé học bài hoặc chơi trò chơi để kiếm lúa cho Bô nhé!",
  "enough": "Có lúa rồi! Mình về chăm Bô thôi!",
- "grow": "Bô lớn thêm rồi! Cảm ơn bé đã chăm Bô!"
+ "grow": "Bô lớn thêm rồi! Cảm ơn bé đã chăm Bô!",
+ "run1": "Bé chạm vào ô tròn bên phải để Bô chạy sang phải nhé!",
+ "run2": "Giỏi quá! Bây giờ bé chạm vào ô tròn bên trái nào!",
+ "run3": "Bé nghe từ tiếng Anh, rồi chạm vào hình đúng để Bô chạy tới đó nhé!",
+ "shop1": "Bé lắng nghe xem khách muốn mua món gì nhé!",
+ "shop2": "Bé chạm vào món đó để đưa cho khách nào!",
+ "night1": "Trời tối quá! Bé di ngón tay trên màn hình để soi đèn nhé!",
+ "night2": "Thấy hình đúng rồi thì bé chạm vào hình đó!",
+ "trace": "Bé đặt ngón tay vào chấm tròn, rồi đi theo nét chữ nhé!",
+ "paint1": "Bé nghe xem phải tô màu gì, rồi chạm vào lọ màu đó!",
+ "paint2": "Bây giờ bé chạm vào hình này để tô màu nhé!",
+ "maze": "Bé dùng ngón tay kéo Bô đi theo con đường nhé!",
+ "song": "Phím nào sáng lên thì bé bấm vào phím đó nhé!",
+ "whole": "Bóng rơi xuống phím nào thì bé bấm vào phím đó nhé!",
+ "find": "Bé nghe từ tiếng Anh, rồi chạm vào hình đúng nhé!",
+ "pairs1": "Bé chạm vào một tấm thẻ để lật lên nhé!",
+ "pairs2": "Bây giờ bé tìm tấm thẻ có hình giống như vậy!",
+ "bubbles": "Bé chạm vào bong bóng có hình đúng để làm vỡ nó nhé!",
+ "shadows": "Bé kéo từng hình vào đúng cái bóng của nó nhé!",
+ "pets": "Bé muốn nuôi bạn nào? Để dành đủ lúa thì bé đón bạn ấy về nhà nhé!",
+ "petnew": "Bé có thú cưng mới rồi! Bé nhớ cho bạn ấy ăn, uống, tắm và chơi mỗi ngày để bạn ấy lớn nhé!",
+ "petgrow": "Bạn ấy lớn thêm một cấp rồi! Bé chăm giỏi quá!"
 },
+"pets": [
+ {"id": "mate-puppy", "en": "puppy", "vi": "cún con", "price": 60, "say": "A puppy!"},
+ {"id": "mate-kitten", "en": "kitten", "vi": "mèo con", "price": 60, "say": "A kitten!"},
+ {"id": "mate-bunny", "en": "bunny", "vi": "thỏ con", "price": 80, "say": "A bunny!"},
+ {"id": "mate-piglet", "en": "piglet", "vi": "lợn con", "price": 80, "say": "A little piglet!"},
+ {"id": "mate-panda", "en": "panda", "vi": "gấu trúc con", "price": 150, "say": "A baby panda!"},
+ {"id": "mate-dragon", "en": "dragon", "vi": "rồng con", "price": 250, "say": "Wow! A baby dragon!"}
+],
 "drinks": [
  {"id": "food-milk", "en": "milk", "vi": "sữa", "say": "I want some milk, please."},
  {"id": "drink-water", "en": "water", "vi": "nước", "say": "I want some water, please."},

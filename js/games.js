@@ -14,6 +14,7 @@
     const bar = h("header.head.game-head", {},
       nav(app),
       h("span.level", { "aria-label": `Cấp ${level}` }, pic("ui-flag"), h("b", {}, level)), dots,
+      h("button.help-btn", { "aria-label": "Chỉ lại cách chơi", onclick: () => { fx("tap"); app.help(); } }, "?"),
       h("span.purse", {}, pic("ui-rice"), rice));
     let sum = 0;
     return {
@@ -40,19 +41,23 @@
   ];
 
   function run(app) {
-    const level = app.level("run"), theme = THEMES[(level - 1) % THEMES.length], GATES = 10;
+    const level = app.level("run"), theme = THEMES[(level - 1) % THEMES.length], GATES = level <= 2 ? 7 : 10;
     const pool = app.pool(4).slice(0, 14), line = questions(app, pool, GATES);
-    const top = head(app, level), canvas = h("canvas.track-view", { "aria-label": "Đường chạy: chạm bên trái, giữa hoặc phải để nghé đổi làn" });
+    const top = head(app, level), canvas = h("canvas.track-view", { "aria-label": "Đường chạy: chạm vào hình hoặc vào làn đường để nghé chạy tới" });
     const word = h("button.call", { onclick: () => call() }, h("span.icon-box", {}, icon("speaker")), h("span", { lang: "en" }, ""));
-    const ctx = app.show(h("div.game.run", { style: { background: theme.sky } }, canvas, top.bar, word), { play: true, tune: "play" });
+    // Ba ô tròn dưới chân Bô: chạm ô nào thì Bô chạy sang làn đó. Ô có mũi tên là chỗ chạm được, ô vàng là chỗ Bô đang đứng.
+    const pads = [-1, 0, 1].map(l => h("button.pad", { "aria-label": ["Chạy sang trái", "Chạy vào giữa", "Chạy sang phải"][l + 1], onpointerdown: () => steer(l), onclick: e => { if (e.detail === 0) steer(l); } }));
+    const helper = h("span.pad-hand", { "aria-hidden": "true", hidden: true }, pic("ui-point")), deck = h("div.pads", {}, pads, helper);
+    const ctx = app.show(h("div.game.run", { style: { background: theme.sky } }, canvas, deck, top.bar, word), { play: true, tune: "play" });
     const g = canvas.getContext("2d");
     const img = {};
     const load = id => img[id] || (img[id] = Object.assign(new Image(), { src: `img/${id}.webp` }));
     [...pool.map(w => w.id), ...theme.side, "ui-rice", "ui-flag", "clothes-hat", "clothes-glasses"].forEach(load);
     const hero = root.UI.calfImage();
 
-    let W = 0, H = 0, lane = 0, x = 0, dist = 0, t = 0, last = 0, speedUp = 0, stun = 0, jump = 0;
+    let W = 0, H = 0, deckTop = 0, lane = 0, x = 0, dist = 0, t = 0, last = 0, speedUp = 0, stun = 0, jump = 0;
     let objs = [], bits = [], gate = 0, good = 0, target = null, over = false, combo = 0;
+    let taught = !!app.state.told.run, moved = true, lost = false; // moved: bé có đổi làn từ lúc hiện hình chưa; lost: bé đang cần bàn tay chỉ giúp
     const side = Array.from({ length: 8 }, (_, i) => ({ z: i / 8, s: i % 2 ? 1 : -1, id: theme.side[i % 3 ? 0 : 1] }));
 
     function size() {
@@ -60,10 +65,13 @@
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = W * r; canvas.height = H * r;
       g.setTransform(r, 0, 0, r, 0, 0);
+      deckTop = deck.offsetTop;
+      pads.forEach((p, i) => { p.style.left = px(i - 1, 1) + "px"; });
+      deck.style.setProperty("--w", laneW() * .88 + "px");
     }
     const FAR = 1 / 5.2;
     const near = z => (1 / (1 + 4.2 * z) - FAR) / (1 - FAR); // 0 ở chân trời, 1 ở chỗ nghé
-    const horizon = () => H * .34, floor = () => H * .84, laneW = () => Math.min(W * .3, H * .27);
+    const horizon = () => H * .34, floor = () => Math.min(H * .84, deckTop - laneW() * .16), laneW = () => Math.min(W * .3, H * .27);
     const px = (l, k) => W / 2 + l * laneW() * k, py = k => horizon() + (floor() - horizon()) * k;
 
     function call() { if (target) talk(target.id, 450, target.id); }
@@ -75,6 +83,7 @@
       three.forEach((w, i) => objs.push({ kind: "pic", z: 1, lane: i - 1, w }));
       word.lastChild.textContent = target.en;
       word.hidden = false;
+      moved = false;
       call();
     }
     function spawnTreats() {
@@ -94,6 +103,7 @@
       if (o.kind === "end") finish();
       if (o.kind !== "pic" || !mine) return;
       const right = o.w === target;
+      lost = !right && (!moved || lost || combo === 0); // không đụng tay, hoặc sai liền hai lần
       app.heard(target.id, right);
       gate++;
       if (right) {
@@ -115,7 +125,7 @@
       if (over) return;
       over = true;
       fx("star");
-      const up = good >= 8;
+      const up = good >= GATES - 2;
       await wait(900);
       if (ctx.alive) app.win({ game: "run", rice: top.total(), up, again: () => run(app), color: theme.ground });
     }
@@ -129,7 +139,7 @@
       if (document.hidden) return;
       t += dt;
       stun = Math.max(0, stun - dt); jump = Math.max(0, jump - dt * 1.9);
-      const v = Math.min(.25 + level * .018, .42) + speedUp, move = dt * v * (stun ? .35 : over ? .5 : 1);
+      const v = Math.min(.18 + level * .024, .42) + speedUp, move = ctx.teaching ? 0 : dt * v * (stun ? .35 : over ? .5 : 1);
       dist += move;
       x += clamp(lane - x, -dt * 7, dt * 7);
       for (const o of objs) o.z -= move;
@@ -141,6 +151,11 @@
       for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 900 * dt; b.a -= dt * 1.4; }
       bits = bits.filter(b => b.a > 0);
       draw();
+      const goal = objs.find(o => o.kind === "pic" && o.w === target && !o.done);
+      if (!taught && goal && goal.z < .17) { taught = true; ctx.help().then(() => { if (ctx.alive) { app.state.told.run = 1; app.save(); } }); }
+      const show = lost && goal && goal.z < .72 && goal.lane !== lane && !ctx.teaching;
+      helper.hidden = !show;
+      if (show) helper.style.left = px(goal.lane, 1) + "px";
     }
 
     function sprite(id, cx, cy, s) { const i = load(id); if (i.complete && i.naturalWidth) g.drawImage(i, cx - s / 2, cy - s, s, s); }
@@ -192,14 +207,47 @@
       g.restore();
     }
 
-    const steer = l => { if (!over && l !== lane) { lane = clamp(l, -1, 1); fx("flip"); } };
-    canvas.addEventListener("pointerdown", e => { const r = canvas.getBoundingClientRect(); const rel = (e.clientX - r.left - W / 2) / laneW(); steer(rel < -.5 ? -1 : rel > .5 ? 1 : 0); });
+    const arrows = () => pads.forEach((p, i) => { const l = i - 1; p.classList.toggle("here", l === lane); p.replaceChildren(...(l === lane ? [] : [icon(l < lane ? "back" : "next")])); });
+    function steer(l) {
+      if (over) return;
+      moved = true; l = clamp(l, -1, 1);
+      if (l !== lane) { lane = l; fx("flip"); arrows(); }
+    }
+    arrows();
+    // Chạm vào hình đang tới, hoặc vào làn đường: hình ở xa thì làn cũng hẹp lại, phải tính theo chỗ bé chạm.
+    function laneAt(X, Y) {
+      const pics = objs.filter(o => o.kind === "pic" && !o.done && o.z <= 1).map(o => { const k = near(Math.max(o.z, 0)), s = laneW() * .86 * k; return { lane: o.lane, off: Math.hypot(X - px(o.lane, k), Y - (py(k) - s * .56)), r: Math.max(s * .56, 26) }; }).sort((a, b) => a.off - b.off);
+      if (pics.length && pics[0].off < pics[0].r) return pics[0].lane; // ở xa các hình nằm sát nhau: lấy hình gần ngón tay nhất
+      const rel = (X - W / 2) / (laneW() * clamp((Y - horizon()) / (floor() - horizon()), .18, 1));
+      return rel < -.5 ? -1 : rel > .5 ? 1 : 0;
+    }
+    // Vuốt cũng được: chờ một chút xem bé chạm hay vuốt; mỗi quãng vuốt là một làn.
+    let from = null;
+    const tap = f => { if (from === f && !f.used) { f.used = true; steer(laneAt(f.x, f.y)); } };
+    const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    canvas.addEventListener("pointerdown", e => { const [x, y] = at(e), f = from = { id: e.pointerId, x, y, lane, need: 26 }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* chuột ảo */ } setTimeout(() => tap(f), 110); });
+    canvas.addEventListener("pointermove", e => {
+      if (!from || from.id !== e.pointerId) return;
+      const [x] = at(e), dx = x - from.x;
+      if (Math.abs(dx) < from.need) return;
+      from.used = true;
+      steer(from.lane + Math.sign(dx));
+      from.x = x; from.lane = lane; from.need = laneW() * .7;
+    });
+    const lift = e => { if (from && from.id === e.pointerId) { tap(from); from = null; } };
+    canvas.addEventListener("pointerup", lift); canvas.addEventListener("pointercancel", lift);
     ctx.root.addEventListener("keydown", e => { if (e.key === "ArrowLeft") steer(lane - 1); if (e.key === "ArrowRight") steer(lane + 1); });
     canvas.tabIndex = 0; canvas.focus({ preventScroll: true });
     word.hidden = true;
     top.steps(0, GATES);
-    ctx.probe = () => ({ gate, good, lane, over, want: target && (objs.find(o => o.kind === "pic" && o.w === target && !o.done) || {}).lane, steer });
-    talk("line-run", 200).then(() => { if (ctx.alive) spawnGate(); });
+    ctx.probe = () => ({ gate, good, lane, over, pics: objs.filter(o => o.kind === "pic" && !o.done && o.z < 1).map(o => { const k = near(o.z), r = canvas.getBoundingClientRect(); return { lane: o.lane, z: o.z, x: r.left + px(o.lane, k), y: r.top + py(k) - laneW() * .86 * k * .56 }; }), want: target && (objs.find(o => o.kind === "pic" && o.w === target && !o.done) || {}).lane, steer });
+    // Cách chơi: tự tay chạm ô bên phải, ô bên trái, rồi tới hình đúng đầu tiên thì dừng lại chỉ thêm.
+    const column = l => { const r = canvas.getBoundingClientRect(), o = objs.find(o => o.kind === "pic" && o.lane === l && !o.done), k = o ? near(o.z) : 1, w = laneW(), edge = side => [px(l, 1) + side * w * .46, px(l, k) + side * w * k * .46]; return { left: r.left + Math.min(...edge(-1)), right: r.left + Math.max(...edge(1)), top: r.top + py(k) - w * k * .95, bottom: r.top + deckTop + deck.offsetHeight }; };
+    root.Guide.first(app, ctx, "run", () => {
+      const o = objs.find(o => o.kind === "pic" && o.w === target && !o.done);
+      return o ? [{ vi: "run3", say: ["vi-run3", 200, target.id], el: () => column(o.lane), act: () => { steer(o.lane); call(); } }]
+        : [{ vi: "run1", el: pads[2], act: () => steer(1) }, { vi: "run2", el: pads[0], act: () => steer(-1) }];
+    }).then(() => { if (!taught && ctx.alive) { delete app.state.told.run; app.save(); } return ctx.alive && talk("line-run", 200); }).then(() => { if (ctx.alive) spawnGate(); });
     requestAnimationFrame(frame);
     return ctx;
   }
@@ -255,6 +303,7 @@
             talk(w.id, 250, order(need[0]));
           }
         };
+        root.Guide.first(app, ctx, "shop", () => { const b = onPick && need.length && buttons.find(x => x.word === need[0]); return b ? [{ vi: "shop1", say: ["vi-shop1", 250, order(need[0])], el: guest }, { vi: "shop2", say: ["vi-shop2", 200, order(need[0])], el: b, act: () => b.click() }] : []; });
       });
       onPick = null; ask = null;
       if (!ctx.alive) return;
@@ -282,11 +331,11 @@
     const el = ctx.root, reach = clamp(30 - level * 1.6, 16, 30); // bán kính đèn, % cạnh ngắn
     let ask = null, onTap = null, lx = innerWidth / 2, ly = innerHeight / 2;
     el.style.setProperty("--r", reach + "vmin");
-    const cols = innerWidth > innerHeight ? 4 : 3, rows = Math.ceil(12 / cols);
+    const cols = innerWidth > innerHeight ? 4 : 3, rows = Math.ceil(12 / cols), roof = innerHeight < 480 ? 36 : 19; // chừa chỗ cho ô chữ ở trên
     const cells = shuffle(Array.from({ length: cols * rows }, (_, i) => i));
     const things = hidden.map((w, i) => {
       const cx = cells[i] % cols, cy = Math.floor(cells[i] / cols);
-      const b = h("button.hider", { "aria-label": w.en, style: { left: (cx + .5 + (Math.random() - .5) * .3) / cols * 100 + "%", top: 19 + (cy + .5 + (Math.random() - .5) * .3) / rows * 74 + "%" } }, pic(w.id));
+      const b = h("button.hider", { "aria-label": w.en, style: { left: (cx + .5 + (Math.random() - .5) * .3) / cols * 100 + "%", top: roof + (cy + .5 + (Math.random() - .5) * .3) / rows * (93 - roof) + "%" } }, pic(w.id));
       b.word = w;
       b.addEventListener("click", e => { if (e.detail === 0 && onTap) onTap(b); }); // bàn phím
       return b;
@@ -322,6 +371,10 @@
           if (slips >= 3) things.find(x => x.word === w).classList.add("glow");
           talk(b.word.id, 250, w.id + "-ask");
         };
+        const goal = things.find(x => x.word === w), lamp = (x, y) => aim({ clientX: x, clientY: y });
+        root.Guide.first(app, ctx, "night", () => onTap ? [
+          { vi: "night1", el: field, track: t => { const x = innerWidth * (.5 + .34 * Math.sin(t * 1.5)), y = innerHeight * (.55 + .16 * Math.sin(t * 2.3)); lamp(x, y); return [x, y]; } },
+          { vi: "night2", say: ["vi-night2", 200, w.id], el: () => { const r = goal.getBoundingClientRect(); lamp(r.left + r.width / 2, r.top + r.height / 2); return goal; }, act: () => onTap && onTap(goal) }] : []);
       });
       onTap = null; ctx.want = null;
       if (!ctx.alive) return;

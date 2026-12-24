@@ -81,6 +81,10 @@
           path.style.strokeDashoffset = len - cur.at;
         };
         place();
+        root.Guide.first(app, ctx, "trace", () => cur && [{ vi: "trace", el: board, track: t => {
+          const m = s.getScreenCTM(), p = path.getPointAtLength(cur.at + (len - cur.at) * Math.min(t % 3.2 / 2.4, 1));
+          return [p.x * m.a + m.e, p.y * m.d + m.f];
+        } }], () => ask());
         await follow(s, cur, place);
         if (!ctx.alive) return;
         fx("pop");
@@ -143,6 +147,8 @@
           if (slips >= 2) { g.classList.add("hint"); buttons.find(b => b.color === c).classList.add("hint"); }
           talk(x !== g ? x.dataset.id : "colors-" + brush, 250, "paint-" + id, 60, "colors-" + c);
         };
+        const pot = buttons.find(b => b.color === c);
+        root.Guide.first(app, ctx, "paint", () => want ? [{ vi: "paint1", say: ["vi-paint1", 200, "paint-" + id, 60, "colors-" + c], el: pot, act: () => pot.click() }, { vi: "paint2", el: g, act: () => onPaint && onPaint(g) }] : []);
       });
       onPaint = null; want = null;
       if (!ctx.alive) return;
@@ -264,6 +270,11 @@
             if (slips >= 2) items.find(i => i.w === w).el.classList.add("hint");
             talk(it.w.id, 250, w.id + "-ask");
           };
+          const line = route(open, at, items.find(i => i.w === w).cell).slice(0, 5);
+          root.Guide.first(app, ctx, "maze", () => reach ? [{ vi: "maze", el: board, track: t => {
+            const r = board.getBoundingClientRect(), all = [at, ...line], q = Math.min(t % 3.4 / 2.6, 1) * (all.length - 1), i = Math.min(Math.floor(q), all.length - 2), f = q - i;
+            return [r.left + (X(all[i]) + (X(all[i + 1]) - X(all[i])) * f) / cols / 10 * r.width, r.top + (Y(all[i]) + (Y(all[i + 1]) - Y(all[i])) * f) / rows / 10 * r.height];
+          } }] : [], () => ask());
         });
         reach = null; want = null; got.got = true;
         if (!ctx.alive) return;
@@ -327,7 +338,8 @@
       await Promise.race([ask(), skipped]);
       for (let k = 0; k < line.notes.length && ctx.alive && !whole; k++) {
         light(line.notes[k]); bits[k].className = "now";
-        await Promise.race([skipped, new Promise(ok => { onHit = i => { note(KEYS[i]); if (i === line.notes[k]) ok(); }; })]);
+        await Promise.race([skipped, new Promise(ok => { onHit = i => { note(KEYS[i]); if (i === line.notes[k]) ok(); };
+          root.Guide.first(app, ctx, "song", () => next == null ? [] : [{ vi: "song", el: () => bars[next], act: () => hit(next) }]); })]);
         if (!ctx.alive || whole) break;
         bits[k].className = "sung";
         rehit(band.children[k % band.children.length], "hop");
@@ -346,6 +358,9 @@
     el.classList.add("whole"); band.classList.add("dancing");
     const { list, starts, total } = score(S), FALL = 1.7;
     let got = 0, cut = true;
+    await root.Guide.first(app, ctx, "whole", () => [{ vi: "whole", el: () => el.querySelector(".keys") }]);
+    ctx.help = null; // đang hát thì không dừng giữa chừng được
+    if (!ctx.alive) return;
     const hide = () => { if (document.hidden) cut = true; };
     document.addEventListener("visibilitychange", hide);
     while (cut && ctx.alive) { // rời app giữa chừng thì tiếng tắt, quay lại hát từ đầu

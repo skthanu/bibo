@@ -1,6 +1,6 @@
 // Ngôi làng của bé: xây bằng chính những từ đã học. Đây là lý do để bé quay lại mỗi ngày.
 (function (root) {
-  const { h, pic, calf, icon } = root.UI;
+  const { h, pic, calf, mate, icon } = root.UI;
   const { talk, fx } = root.Sound;
   const PLACE = 20; // giá một món đồ đặt trong làng, cất đi thì được trả lại
   const SCARF = { red: "#e8353f", blue: "#2f6bff", yellow: "#ffc61a", green: "#1fa35b", orange: "#ff7a2f", purple: "#8a3ffc", black: "#2b3350", white: "#ffffff" };
@@ -47,6 +47,7 @@
     const trip = root.Journey.plan(s, app.today()), goBtn = h("button.dock-go" + (trip.done < trip.stops.length ? ".beckon" : ""), { "aria-label": "Hành trình hôm nay", onclick: () => { fx("tap"); app.trip(); } },
       h("span.dock-ball", {}, icon("next")), h("span.dock-pips", { "aria-hidden": "true" }, trip.stops.map((_, i) => h("i" + (i < trip.done ? ".on" : "")))));
     const dock = h("nav.dock", { "aria-label": "Chơi gì" }, learn, games, goBtn, dockBtn("ui-story", "Chuyện", () => app.stories()), market);
+    if (!s.told.petgoal) { s.told.petgoal = 1; if (!s.goal && !s.pets.length) s.goal = root.BIBO_EXTRA.pets[0].id; app.save(); } // để dành đón cún con là mục tiêu đầu tiên của bé
     const goal = root.Market.goalBar(app);
     const ctx = app.show(h("div.village." + time + (place ? ".at-" + place : ""), {},
       h("div.heaven", { "aria-hidden": "true" }, pic(time === "late" ? "nature-moon" : "nature-sun", ".orb"), pic("nature-cloud", ".c1"), pic("nature-cloud", ".c2")),
@@ -100,6 +101,23 @@
     for (const it of s.items) draw(it, it === app.dropping);
     app.dropping = null;
 
+    /* ----- Thú cưng đi quanh làng, chạm vào là tới chỗ chăm ----- */
+    const YARD = [[20, 83], [80, 83], [87, 70], [7, 75], [70, 65], [31, 65]], pals = new Map();
+    s.pets.forEach((p, i) => {
+      if (p.x == null) [p.x, p.y] = YARD[i % YARD.length];
+      const el = h("button.prop.pal", { "aria-label": app.petName(p.kind), onclick: () => { fx("tap"); app.house(undefined, p.kind); } });
+      el.style.setProperty("--grow", root.Pet.SIZE[root.Pet.age(p)]);
+      put(el, p); land.append(el); pals.set(p, el);
+    });
+    function checkPals() {
+      for (const [p, el] of pals) {
+        const n = root.House.need(app, p), kind = n ? n.kind : "";
+        if (el.dataset.need === kind) continue;
+        el.dataset.need = kind;
+        el.replaceChildren(...[mate(p.kind, n ? n.face : "", root.Pet.age(p)), n && h("span.pal-wish", {}, pic(n.icon))].filter(Boolean));
+      }
+    }
+
     function bounce(el) { el.classList.remove("bounce"); void el.offsetWidth; el.classList.add("bounce"); }
     function pay(n) { s.rice -= n; purse.textContent = s.rice; bounce(purse.parentNode); app.save(); }
 
@@ -108,7 +126,7 @@
       if (!ctx.alive) return clearInterval(stroll);
       if (!document.hidden) check(true);
       if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const can = [...views].filter(([it, el]) => el.isConnected && (WALKERS.includes(app.topicOf[it.w].id) || app.wordOf[it.w].walk) && !el.classList.contains("held"));
+      const can = [...pals, ...views].filter(([it, el]) => el.isConnected && (pals.has(it) || WALKERS.includes(app.topicOf[it.w].id) || app.wordOf[it.w].walk) && !el.classList.contains("held"));
       if (!can.length) return;
       const [it, el] = can[Math.floor(Math.random() * can.length)], nx = Math.max(6, Math.min(94, it.x + (Math.random() - .5) * 30));
       el.style.setProperty("--flip", nx > it.x ? -1 : 1);
@@ -120,6 +138,7 @@
     /* ----- Bô cần gì thì hiện lên mặt, bong bóng cạnh đầu dẫn vào nhà ----- */
     let shown = "";
     function check(aloud) {
+      checkPals();
       const n = root.House.need(app), kind = n ? n.kind : "";
       if (kind === shown) return;
       shown = kind;

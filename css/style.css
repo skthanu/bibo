@@ -609,7 +609,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
   .paint, .maze { grid-template-rows: auto minmax(0, 1fr); } .song { grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1.3fr); }
   .sheet, .maze-field, .band { grid-row: 2; } .lyric { grid-row: 3; } .keys { grid-row: 4; }
   .sheet { padding: 0 9rem .7rem 6rem; }
-  .pots { position: absolute; right: max(.8rem, env(safe-area-inset-right)); top: 5.2rem; width: 8rem; gap: .8rem; padding: 0; } .pot { width: 3.1rem; }
+  .pots { position: absolute; right: max(.8rem, env(safe-area-inset-right)); top: 6.3rem; width: 8rem; gap: .8rem; padding: 0; } .pot { width: 3.1rem; }
   .game-go { right: auto; left: max(1rem, env(safe-area-inset-left)); bottom: 1.2rem; width: 4.6rem; height: 4.6rem; padding: 1.15rem; }
   .maze-board { width: min(97vw, calc((100 * var(--vh) - 6rem) * var(--cols) / var(--rows))); }
   .lyric { min-height: 0; padding: .35em 1rem .1em; }
@@ -769,9 +769,12 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 /* ================= Kiếm lúa và bàn tay chỉ dẫn ================= */
 .coach { position: fixed; z-index: 300; inset: 0; overflow: hidden; cursor: pointer; }
 .coach-hole { position: absolute; border-radius: 1.6rem; box-shadow: 0 0 0 200vmax rgba(27, 35, 71, .72), 0 0 0 .35rem #ffd533; transition: left .35s, top .35s, width .35s, height .35s; }
-.coach-hand { position: absolute; width: 5rem; margin-left: -2.5rem; transition: left .35s, top .35s; } .coach-hand img { width: 100%; animation: poke .8s ease-in-out infinite alternate; } .coach-hand.down { margin-top: -5.6rem; } .coach-hand.down img { rotate: 180deg; }
+.coach { touch-action: none; } .coach-hand { position: absolute; z-index: 2; width: 5rem; height: 5rem; margin-left: -2.5rem; transition: left .35s, top .35s; } .coach-hand img { width: 100%; animation: poke .8s ease-in-out infinite alternate; } .coach-hand.down { margin-top: -5rem; } .coach-hand.down img { rotate: 180deg; }
+.coach.free .coach-hole, .coach.free .coach-hand { transition: none; } .coach.free .coach-hand img { animation: none; } .coach.act .coach-hole { animation: hole-beat .8s ease-in-out infinite alternate; } @keyframes hole-beat { to { outline: .5rem solid #ffd533; outline-offset: .2rem; } }
+.coach-hand.again { animation: hand-again .5s; } @keyframes hand-again { 30% { scale: 1.5; } 60% { scale: .9; } }
+.teaching .bubble { animation-play-state: paused; }
 @keyframes poke { to { transform: translateY(-.7rem); } }
-.coach-words { position: absolute; left: 50%; width: min(90vw, 34rem); margin-top: 6rem; padding: .8rem 1.2rem; transform: translateX(-50%); background: #fff; border-radius: 1.4rem; font: 700 clamp(1.1rem, 3.4vmin, 1.5rem)/1.4 Andika, sans-serif; text-align: center; text-wrap: balance; } .coach-words.up { margin-top: -6.4rem; transform: translate(-50%, -100%); }
+.coach-words { position: absolute; left: 50%; width: min(90vw, 34rem); z-index: 3; padding: .8rem 1.2rem; transform: translateX(-50%); background: #fff; border-radius: 1.4rem; font: 700 clamp(1.1rem, 3.4vmin, 1.5rem)/1.4 Andika, sans-serif; text-align: center; text-wrap: balance; }
 .show-way { position: absolute; z-index: 95; left: 50%; width: 4.6rem; margin-left: calc(min(12vw, 9 * var(--vh)) + 2.4rem); bottom: calc(15 * var(--vh) + 24 * var(--vh) * var(--bo, 1) - 3.6rem); pointer-events: none; } .show-way img { width: 100%; animation: poke .8s ease-in-out infinite alternate; }
 .wish[hidden] + .show-way { display: none; }
 .earn { min-height: 100vh; background: #dff3c4; display: flex; flex-direction: column; } .earn > * { width: 100%; max-width: 62rem; margin-left: auto; margin-right: auto; } .earn h1 { font-size: 2.6rem; font-weight: 900; line-height: 1; padding-top: .5rem; }
@@ -784,9 +787,27 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 .dock-btn b.earns { display: flex; align-items: center; padding: .1rem .3rem; background: #1fa35b; } .dock-btn b.earns img { width: 1.2rem; height: 1.2rem; animation: none; }
 @media (max-aspect-ratio: 1/1) { .ways { grid-template-columns: 1fr 1fr; } .way-card > img { width: min(46%, calc(11 * var(--vh))); } }
 @media (max-width: 600px) { .growth { padding: .25rem .5rem .25rem .3rem; } .growth .calf { width: 1.9rem; } .growth .calf:last-child { width: 2.2rem; } .growth .goal-way { width: 13vw; } .earn h1 { font-size: 2.1rem; } }
-@media (max-height: 480px) { .gauges { padding: .25rem .5rem; } .on-toilet .pet { transform: translateY(-19%) scale(.72); } .in-bath .pet, .in-bed .pet { transform: none; } .growth .goal-way { width: 5rem; } .gauge { --d: 3.1rem; } .grow-up { flex-direction: row; } .earn-top { padding: 0 1rem; } .earn .hero { width: 4.6rem; } .earn-say { max-width: none; padding: .4rem 1rem; } .ways { padding: .4rem 1rem; } .way-card { padding: .5rem; gap: .2rem; } .way-card > img { width: 3.2rem; } .way-card span { font-size: 1.3rem; } .uses { padding: .2rem; } .uses > span { flex-direction: row; gap: .4rem; } .uses img { width: 2rem; } .coach-words { margin-top: 5rem; width: 60vw; } .village > .hero { bottom: calc(15 * var(--vh) + 3rem); } .village .wish { bottom: calc(15 * var(--vh) + 2.4rem + 24 * var(--vh) * var(--bo, 1)); } .dock-btn b.earns { font-size: .7rem; min-width: 0; line-height: 1; } .dock-btn b.earns img { width: .9rem; height: .9rem; } .finish > .calf { margin-top: 1.2rem; } .coach-words.up { margin-top: -5.8rem; } }
+@media (max-height: 480px) { .gauges { padding: .25rem .5rem; } .on-toilet .pet { transform: translateY(-19%) scale(.72); } .in-bath .pet, .in-bed .pet { transform: none; } .growth .goal-way { width: 5rem; } .gauge { --d: 3.1rem; } .grow-up { flex-direction: row; } .earn-top { padding: 0 1rem; } .earn .hero { width: 4.6rem; } .earn-say { max-width: none; padding: .4rem 1rem; } .ways { padding: .4rem 1rem; } .way-card { padding: .5rem; gap: .2rem; } .way-card > img { width: 3.2rem; } .way-card span { font-size: 1.3rem; } .uses { padding: .2rem; } .uses > span { flex-direction: row; gap: .4rem; } .uses img { width: 2rem; } .coach-words { width: 60vw; padding: .5rem 1rem; } .village > .hero { bottom: calc(15 * var(--vh) + 3rem); } .village .wish { bottom: calc(15 * var(--vh) + 2.4rem + 24 * var(--vh) * var(--bo, 1)); } .dock-btn b.earns { font-size: .7rem; min-width: 0; line-height: 1; } .dock-btn b.earns img { width: .9rem; height: .9rem; } .finish > .calf { margin-top: 1.2rem; } }
+
+/* ================= Ô chạm ở trò chạy, nút chỉ lại cách chơi ================= */
+.pads { --d: clamp(3.4rem, calc(13 * var(--vh)), 6.4rem); position: absolute; z-index: 4; left: 0; right: 0; bottom: calc(.7rem + env(safe-area-inset-bottom)); height: var(--d); pointer-events: none; }
+.pad { position: absolute; top: 0; width: min(var(--d) * 1.25, var(--w)); height: var(--d); transform: translateX(-50%); display: grid; place-items: center; color: var(--red); background: #fff; border-radius: 50%; box-shadow: 0 .4rem 0 rgba(27, 35, 71, .28); pointer-events: auto; touch-action: none; }
+.pad .icon { width: calc(var(--d) * .5); height: calc(var(--d) * .5); } .whole .help-btn { visibility: hidden; } .pad:active { transform: translate(-50%, .25rem); box-shadow: 0 .15rem 0 rgba(27, 35, 71, .28); } .pad.here { background: #ffd533; }
+.pad-hand { position: absolute; bottom: 70%; width: 5rem; margin-left: -2.5rem; } .pad-hand[hidden] { display: none; } .pad-hand img { width: 100%; rotate: 180deg; animation: poke .5s ease-in-out infinite alternate; }
+.help-btn { flex: none; width: 2.9rem; height: 2.9rem; background: #fff; color: var(--red); border-radius: 50%; font: 900 1.9rem/1 Grandstander, sans-serif; padding-top: .25rem; } .help-btn:active { transform: scale(.92); }
+
+/* ================= Thú cưng ================= */
+.for-pets .wares { grid-template-columns: repeat(auto-fill, minmax(min(28vw, 10rem), 1fr)); }
+.pal { --s: min(19vw, calc(17 * var(--vh))); z-index: 80; } .pal .calf { transform: scaleX(var(--flip, 1)); transform-origin: 50% 100%; } .pal .calf svg { transform: scale(var(--grow, 1)); transform-origin: 50% 100%; } .pal.walking .calf svg { animation: pal-walk .5s 5; } @keyframes pal-walk { 25% { rotate: -5deg; } 75% { rotate: 5deg; } }
+.pal-wish { position: absolute; right: -18%; top: -26%; width: 46%; height: 46%; padding: 8%; background: #fff; border-radius: 50% 50% 50% 12%; animation: nudge 1.8s ease-in-out infinite; } .prop .pal-wish img { width: 100%; height: 100%; filter: none; transform: none; animation: none; }
+.mates { position: absolute; z-index: 5; left: .7rem; top: .5rem; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; gap: .5rem; max-height: calc(100% - .5rem); }
+.mate-btn { position: relative; width: 3.4rem; height: 3.4rem; padding: .3rem; background: rgba(255, 255, 255, .75); border-radius: 50%; } .mate-btn img { width: 100%; height: 100%; object-fit: contain; } .mate-btn.on { background: #ffe169; box-shadow: 0 0 0 .25rem #fff; }
+.mate-btn.wants::after { content: ""; position: absolute; right: -.1rem; top: -.1rem; width: 1.1rem; height: 1.1rem; background: var(--red); border: .2rem solid #fff; border-radius: 50%; animation: nudge 1s infinite; }
+.growth { position: relative; } .growth .lv { display: grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding-top: .15rem; background: #ff6f9c; color: #fff; border-radius: 50%; font-size: 1.15rem; line-height: 1; }
+.grow-gift i { width: .9rem; }
 
 @media (max-width: 600px) {
+  .help-btn { width: 2.6rem; height: 2.6rem; font-size: 1.7rem; } .mate-btn { width: 2.9rem; height: 2.9rem; } .mates { left: .5rem; gap: .4rem; }
   .brand.me { font-size: 1.15rem; padding-right: .6rem; } .brand.me img { width: 2.2rem; height: 2.2rem; }
   .market h1 { font-size: 2.1rem; } .hearts { padding: .3rem .4rem; gap: 0; } .hearts i { width: 1.35rem; height: 1.35rem; }
   .goal-btn { left: .75rem; top: calc(4.9rem + env(safe-area-inset-top)); }

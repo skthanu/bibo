@@ -13,11 +13,13 @@ Khi đó có thể "Thêm vào màn hình chính" và chơi được cả lúc m
 - **Làng của Bô** (màn hình chính): con vật, cây, xe bé mua về đặt ở đây, kéo đi đâu cũng được, kéo xuống thanh dưới là trả lại lấy lúa.
 - **Nhà của Bô** (chạm vào ngôi nhà hoặc bong bóng cạnh đầu Bô): nuôi Bô như nuôi thú. Sáu vòng tròn ở dưới (ăn, uống, vệ sinh, tắm, ngủ, chơi) vơi dần khi bé chơi; vòng nào dưới một nửa là Bô đòi, nhìn mặt là biết. Bé phải nghe hiểu tiếng Anh mới chăm đúng: đưa đúng món, cọ đúng chỗ, ném đúng quả bóng. Đói nhiều thì phải ăn mấy món mới no. Ăn 8 lúa, uống 5, tắm 6, làm bánh 15; vệ sinh, ngủ, chơi thì không mất lúa.
 - **Bô lớn lên**: năm nấc, từ nghé con mặc bỉm tới trâu lớn sừng dài đeo chuông, sau 8, 25, 60 và 120 lần chăm. Mỗi lần lớn được tặng 50 lúa. Bé nghỉ mấy hôm thì Bô chỉ đói và nhớ bé, không ốm, không bé lại. Mức vơi, giá và số lần chăm chỉnh ở đầu `js/pet.js`.
-- **Kiếm lúa** (chạm ô lúa có dấu +, hoặc tự hiện khi hết lúa): chỉ cho bé bốn cách kiếm lúa và lúa dùng để làm gì, có lời dặn tiếng Việt. Kiếm xong thì đưa bé về đúng chỗ đang chăm dở. Lần đầu vào nhà có bàn tay chỉ từng chỗ.
+- **Thú cưng** (Chợ, mục "Thú cưng"): cún, mèo, thỏ, lợn, gấu trúc, rồng, giá 60 tới 250 lúa. Mua về thì đi quanh làng, có đủ sáu vòng tròn, nét mặt và phòng chăm như Bô, nhưng vơi chậm bằng nửa. Năm cấp, lên cấp sau 5, 15, 35 và 70 lần chăm, mỗi lần tặng 30 lúa. Trong nhà có cột ảnh nhỏ bên trái để đổi con đang chăm, chấm đỏ là con đang cần. Bé mới chơi thì cún con là món để dành đầu tiên.
+- **Chỉ cách chơi**: lần đầu vào mỗi trò, màn hình tối lại, bàn tay chỉ đúng chỗ và có giọng tiếng Việt; bé tự chạm đúng thì mới đi tiếp. Nút **?** ở đầu trò chơi chỉ lại. Các bước nằm ngay trong từng trò (`Guide.first`), câu dặn ở mục "guide" của `js/extra-data.js`.
+- **Kiếm lúa** (chạm ô lúa có dấu +, hoặc tự hiện khi hết lúa): chỉ cho bé bốn cách kiếm lúa và lúa dùng để làm gì, có lời dặn tiếng Việt. Kiếm xong thì đưa bé về đúng chỗ đang chăm dở.
 - **Chợ** (thanh dưới, hoặc chạm vào ô đếm lúa): nơi tiêu lúa. Có đồ cho làng (từ bé đã học), đồ cho Bô mặc, nhà mới, vùng đất mới. Món chưa đủ lúa thì thành món để dành, thanh màu cam cho thấy còn thiếu bao nhiêu.
 - **Nút đỏ ở giữa** (hành trình hôm nay): dẫn bé đi 5 chặng: bài học, một trò chơi, một trò làm bằng tay, một chuyện, rồi mở rương kho báu. Mỗi ngày một hành trình mới, mỗi rương một kho báu chưa có (15 món, xem ở đầu sổ sticker).
 - **Học**: gặp từ, nghe rồi tìm, trò nhỏ, nói theo, mở quà.
-- **Trò chơi** (bảy trò, đều có cấp độ): Nghé chạy, Mê cung, Bán hàng, Tìm đêm, Tô màu, Tô chữ (A–Z rồi a–z), Đàn hát (6 bài). Đàn hát có hai cách chơi: từng câu, đàn chờ bé bấm đúng nốt; và cả bài, Bô hát chậm, bóng rơi xuống phím nào thì bé bấm phím đó. Xong một câu là chuyển sang cả bài được.
+- **Trò chơi** (bảy trò, đều có cấp độ): Nghé chạy (bấm một trong ba ô tròn dưới chân Bô, chạm thẳng vào hình, hoặc vuốt; sai liền mấy lần thì bàn tay chỉ giúp), Mê cung, Bán hàng, Tìm đêm, Tô màu, Tô chữ (A–Z rồi a–z), Đàn hát (6 bài). Đàn hát có hai cách chơi: từng câu, đàn chờ bé bấm đúng nốt; và cả bài, Bô hát chậm, bóng rơi xuống phím nào thì bé bấm phím đó. Xong một câu là chuyển sang cả bài được.
 - **Chuyện**: 6 chuyện tương tác có sẵn, thêm chuyện do AI soạn.
 
 Nút **Quay lại** (mũi tên đỏ) có ở mọi màn. Trong bài học và trong chuyện, nó lùi một bước; ở chỗ khác, nó về màn trước. Nút Back của điện thoại làm y như vậy.
@@ -46,13 +48,14 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 | `js/progress.js` | Lịch ôn, giới hạn giờ chơi, dữ liệu được lưu |
 | `js/play.js` | Các hoạt động trong bài học |
 | `js/village.js`, `js/house.js`, `js/market.js` | Làng, nhà và các nhu cầu của Bô, chợ |
-| `js/pet.js`, `js/rice.js` | Các mức no, khát… và tuổi của Bô; màn Kiếm lúa và bàn tay chỉ dẫn |
+| `js/pet.js`, `js/rice.js` | Các mức no, khát… và cấp của Bô, thú cưng; màn Kiếm lúa |
+| `js/guide.js` | Bàn tay chỉ cách chơi lần đầu |
 | `js/journey.js` | Hành trình hôm nay, phòng trò chơi |
 | `js/kids.js` | Hồ sơ từng bé |
 | `js/games.js`, `js/hands.js`, `js/stories.js` | Chạy, bán hàng, tìm đêm; tô chữ, tô màu, mê cung, đàn hát; đọc chuyện |
 | `js/ai.js` | Kết nối OpenRouter, lọc câu trả lời |
 | `js/app.js`, `js/parents.js` | Nối các màn hình, góc bố mẹ |
-| `js/ui.js`, `js/sound.js` | Nghé Bô, biểu tượng, tiếng |
+| `js/ui.js`, `js/sound.js` | Nghé Bô, thú cưng, biểu tượng, tiếng |
 | `sw.js` | Chơi khi mất mạng |
 
 ## Sửa và đưa bản mới lên
@@ -66,4 +69,4 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 ## Nguồn
 
 Hình: Fluent Emoji 3D, Microsoft (MIT). Giọng đọc: tạo bằng Kokoro-82M (Apache 2.0). Lời dặn tiếng Việt: Piper, giọng VAIS-1000 (CC BY 4.0).
-Phông chữ: Grandstander và Andika (SIL OFL). Nghé Bô vẽ riêng cho dự án này.
+Phông chữ: Grandstander và Andika (SIL OFL). Nghé Bô và thú cưng vẽ riêng cho dự án này.

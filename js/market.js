@@ -2,9 +2,9 @@
 (function (root) {
   const { h, pic, calf, nav } = root.UI;
   const { talk, fx } = root.Sound;
-  const EXTRA = root.BIBO_EXTRA, SHOP = Object.fromEntries(EXTRA.market.map(x => [x.id, x]));
+  const EXTRA = root.BIBO_EXTRA, SHOP = Object.fromEntries([...EXTRA.market, ...EXTRA.pets.map(x => ({ ...x, kind: "pet" }))].map(x => [x.id, x]));
   const PRICE = { place: 20, scarf: 15, wear: 30 };
-  const TABS = [["decor", "nature-tree", "Đồ cho làng"], ["wear", "clothes-hat", "Bô mặc"], ["home", "ui-home", "Nhà"], ["land", "ui-meadow", "Vùng đất"]];
+  const TABS = [["decor", "nature-tree", "Đồ cho làng"], ["pets", "mate-puppy", "Thú cưng"], ["wear", "clothes-hat", "Bô mặc"], ["home", "ui-home", "Nhà"], ["land", "ui-meadow", "Vùng đất"]];
 
   // { price, kind, on: đang dùng, own: đã mua }
   function info(app, id) {
@@ -34,6 +34,7 @@
     const s = app.state, known = app.knownWords();
     const lists = {
       decor: () => [...s.won.filter(id => !s.items.some(it => it.w === id)), ...known.map(w => w.id).filter(id => root.Village.useOf(id, app.topicOf) === "place")],
+      pets: () => EXTRA.pets.map(x => x.id),
       wear: () => [...EXTRA.market.filter(x => x.kind === "head" || x.kind === "eyes").map(x => x.id), ...known.map(w => w.id).filter(id => ["scarf", "wear"].includes(root.Village.useOf(id, app.topicOf)))],
       home: () => ["ui-home", ...EXTRA.market.filter(x => x.kind === "home").map(x => x.id)],
       land: () => ["ui-meadow", ...EXTRA.market.filter(x => x.kind === "land").map(x => x.id)],
@@ -43,6 +44,7 @@
 
     function buy(id, b) {
       const it = info(app, id);
+      if (it.kind === "pet" && it.own) { fx("tap"); app.house(undefined, id.slice(5)); return; }
       if (it.kind === "decor" && s.items.length >= 40) { fx("wrong"); b.classList.add("shake"); return; }
       if (!it.own && s.rice < it.price) { // chưa đủ: thành món để dành
         fx("wrong"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
@@ -52,6 +54,7 @@
         return;
       }
       if (!it.own) { s.rice -= it.price; if (s.goal === id) s.goal = null; if (it.kind !== "decor") s.own[id] = 1; fx("star"); } else fx("tap");
+      if (it.kind === "pet") { s.pets.push(root.Pet.adopt(id.slice(5))); app.save(); app.house(undefined, id.slice(5)); return; }
       if (it.kind === "decor") { app.dropping = app.place(id); app.village(); talk(id, 250, it.say); return; }
       if (it.kind === "scarf") s.scarf = app.wordOf[id].en;
       if (it.kind === "head" || it.kind === "eyes") s.worn[it.kind] = it.on ? null : id;
@@ -68,10 +71,11 @@
       h("div.stall", { "aria-hidden": "true" }), spot,
       h("nav.market-tabs", {}, TABS.map(([k, p, label]) => h("button.market-tab" + (k === tab ? ".on" : ""), { "aria-label": label, onclick: () => { fx("tap"); open(app, k, true); } }, pic(p), h("small", {}, label)))),
       h("div.goods.for-" + tab, {}, tab === "wear" && model,
-        ids.length ? h("div.wares", {}, ids.map(id => { const it = info(app, id), b = h("button.ware" + (it.on ? ".on" : "") + (!it.own && s.rice < it.price ? ".poor" : ""), { "aria-label": name(app, id), onclick: () => buy(id, b) }, pic(id), h("span", {}, it.on ? pic("ui-star") : it.own ? "" : [pic("ui-rice"), it.price])); return b; }))
+        ids.length ? h("div.wares", {}, ids.map(id => { const it = info(app, id), mine = it.kind === "pet" && s.pets.find(p => p.kind === id.slice(5)), b = h("button.ware" + (it.on ? ".on" : "") + (!it.own && s.rice < it.price ? ".poor" : ""), { "aria-label": name(app, id), onclick: () => buy(id, b) }, pic(id, "", mine ? root.Pet.age(mine) : 0), h("span", {}, it.on || (it.own && it.kind === "pet") ? pic("ui-star") : it.own ? "" : [pic("ui-rice"), it.price])); return b; }))
           : h("p", {}, "Học xong bài đầu tiên, bé sẽ có đồ để xây làng."))),
     { play: true, place: { id: "market", open: () => open(app, tab, true) } });
-    if (!quiet) talk("line-market");
+    if (tab === "pets" && !s.told.pets) { s.told.pets = 1; app.save(); talk(200, "vi-pets"); }
+    else if (!quiet) talk("line-market");
   }
 
   root.Market = { open, goalBar, goalReady, info };

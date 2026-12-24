@@ -100,7 +100,7 @@ def main():
     jobs += [("paint-" + i, f"Color the {names[i]}.", .92) for i in more["paint"]]
     for x in more["treasures"]:
         jobs += [(x["id"], x["en"].capitalize() + ".", .82), (x["id"] + "-say", x["say"], .92)]
-    jobs += [(x["id"], x["say"], .92) for x in more["market"]]
+    jobs += [(x["id"], x["say"], .92) for x in more["market"] + more["pets"]]
     jobs += [("put-" + i, f"Put in the {names[i]}.", .92) for i in more["bake"]]
     for x in more["drinks"]:
         if not x["id"].startswith("food-"):  # sữa đã có trong bài học
