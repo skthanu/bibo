@@ -64,7 +64,7 @@
     }
 
     app.show(h("div.market", {},
-      h("header.head", {}, nav(app, false), h("h1", { lang: "en" }, "Market"), h("span.gap"), h("span.purse", {}, pic("ui-rice"), purse)),
+      h("header.head", {}, nav(app, false), h("h1", { lang: "en" }, "Market"), h("span.gap"), h("button.purse", { "aria-label": "Lúa của bé. Xem cách kiếm thêm", onclick: () => { fx("tap"); app.rice(); } }, pic("ui-rice"), purse, h("i.plus", {}, "+"))),
       h("div.stall", { "aria-hidden": "true" }), spot,
       h("nav.market-tabs", {}, TABS.map(([k, p, label]) => h("button.market-tab" + (k === tab ? ".on" : ""), { "aria-label": label, onclick: () => { fx("tap"); open(app, k, true); } }, pic(p), h("small", {}, label)))),
       h("div.goods.for-" + tab, {}, tab === "wear" && model,

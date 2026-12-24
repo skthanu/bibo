@@ -9,6 +9,45 @@
   const callBtn = (text, again) => h("button.call", { onclick: again }, h("span.icon-box", {}, icon("speaker")), h("span", { lang: "en" }, text));
 
   /* ================= Tô chữ ================= */
+  // Chờ bé rê ngón tay hết một nét. Bé được viết liền tay từ nét này sang nét sau, đặt thêm ngón khác hay tì tay lên màn hình cũng không sao.
+  function follow(s, cur, place) {
+    const { path, len } = cur;
+    return new Promise(done => {
+      let last = null, ticks = 0, near = 17, ghost = null, idle = 0;
+      const nap = () => { clearTimeout(idle); idle = setTimeout(show, 3500); };
+      // Bé dừng lâu: một chấm mờ chạy dọc theo nét để chỉ đường.
+      function show() {
+        if (!s.isConnected || ghost) return;
+        ghost = document.createElementNS("http://www.w3.org/2000/svg", "g"); ghost.setAttribute("class", "ghost");
+        ghost.innerHTML = `<circle r="8"><animateMotion dur="${(1 + len / 90).toFixed(1)}s" begin="indefinite" repeatCount="indefinite" path="${path.getAttribute("d")}"/></circle>`;
+        s.append(ghost);
+        const run = ghost.querySelector("animateMotion"); if (run.beginElement) run.beginElement();
+      }
+      const step = (x, y) => {
+        // Tìm điểm xa nhất trên nét, ngay trước chấm tròn, mà ngón tay đang ở gần.
+        let best = cur.at;
+        for (let l = cur.at; l <= Math.min(cur.at + 34, len); l += 2) { const p = path.getPointAtLength(l); if (Math.hypot(p.x - x, p.y - y) < near) best = l; }
+        cur.at = best;
+      };
+      const move = e => {
+        const m = s.getScreenCTM().inverse(), x = e.clientX * m.a + m.e, y = e.clientY * m.d + m.f, was = cur.at;
+        // Tay quẹt nhanh thì máy chỉ báo vài điểm cách xa nhau: đi từng bước nhỏ giữa hai điểm.
+        const from = last && last.id === e.pointerId ? last : { x, y }, n = Math.max(1, Math.ceil(Math.hypot(x - from.x, y - from.y) / 5));
+        for (let i = 1; i <= n; i++) step(from.x + (x - from.x) * i / n, from.y + (y - from.y) * i / n);
+        last = { id: e.pointerId, x, y };
+        if (cur.at > was) { if (++ticks % 7 === 0) fx("flip"); if (ghost) { ghost.remove(); ghost = null; } nap(); place(); }
+        if (cur.at >= len - 6) { cur.at = len; place(); clearTimeout(idle); if (ghost) ghost.remove(); s.onpointerdown = s.onpointermove = null; done(); }
+      };
+      const touching = e => e.pointerType === "touch" || e.buttons > 0 || (last && last.id === e.pointerId);
+      s.onpointerdown = e => { last = null; try { s.setPointerCapture(e.pointerId); } catch (err) { /* chuột ảo khi kiểm thử */ } move(e); };
+      s.onpointermove = e => { if (touching(e)) move(e); };
+      // Nhấc tay mà chưa xong nét: lần sau dễ hơn một chút.
+      s.onpointerup = s.onpointercancel = e => { if (last && last.id === e.pointerId) last = null; near = Math.min(near + 3, 30); };
+      s.ontouchstart = e => { if (e.cancelable) e.preventDefault(); }; // iPad: không cuộn trang, không phóng to, không hiện kính lúp
+      nap();
+    });
+  }
+
   const GROUPS = ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXYZ"];
   async function trace(app) {
     const level = app.level("trace"), small = Math.floor((level - 1) / 5) % 2 === 1, group = [...GROUPS[(level - 1) % 5]];
@@ -42,24 +81,11 @@
           path.style.strokeDashoffset = len - cur.at;
         };
         place();
-        await new Promise(done => {
-          let down = false, ticks = 0;
-          const move = e => {
-            if (!down) return;
-            const m = s.getScreenCTM().inverse(), x = e.clientX * m.a + m.e, y = e.clientY * m.d + m.f;
-            // Tìm điểm xa nhất trên nét, ngay trước chấm tròn, mà ngón tay đang ở gần.
-            let best = cur.at;
-            for (let l = cur.at; l <= Math.min(cur.at + 30, len); l += 2) { const p = path.getPointAtLength(l); if (Math.hypot(p.x - x, p.y - y) < 15) best = l; }
-            if (best > cur.at) { cur.at = best; if (++ticks % 7 === 0) fx("flip"); place(); }
-            if (cur.at >= len - 5) { cur.at = len; place(); s.onpointerdown = s.onpointermove = null; done(); }
-          };
-          s.onpointerdown = e => { down = true; try { s.setPointerCapture(e.pointerId); } catch (err) { /* chuột ảo khi kiểm thử */ } move(e); };
-          s.onpointermove = move;
-          s.onpointerup = s.onpointercancel = () => { down = false; };
-        });
+        await follow(s, cur, place);
         if (!ctx.alive) return;
         fx("pop");
       }
+      s.ontouchstart = s.onpointerdown = s.onpointermove = s.onpointerup = s.onpointercancel = null;
       cur = null;
       lane.remove(); dot.remove();
       view.classList.add("done");

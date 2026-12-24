@@ -22,7 +22,7 @@
   const isTreasure = id => id.startsWith("treasure-");
 
   function lookOf(state) {
-    return { scarf: SCARF[state.scarf] || SCARF.red, head: state.worn.head || null, eyes: state.worn.eyes || null };
+    return { scarf: SCARF[state.scarf] || SCARF.red, head: state.worn.head || null, eyes: state.worn.eyes || null, age: root.Pet.age(state) };
   }
 
   function open(app) {
@@ -31,27 +31,34 @@
     const land = h("div.land"), purse = h("b", {}, s.rice);
     const due = app.dueCount();
     const hero = h("button.hero", { "aria-label": "Nghé Bô", onclick: greet }, calf());
+    const size = root.Pet.SIZE[root.UI.look.age];
+    hero.style.setProperty("--grow", size);
     const bubble = h("button.wish", { "aria-label": "Xem Bô cần gì", hidden: true, onclick: () => { fx("tap"); app.house(); } });
     const place = s.land ? s.land.slice(5) : "", house = h("button.cottage", { "aria-label": "Vào nhà Bô", onclick: () => { fx("tap"); app.house(); } }, pic(s.home || "ui-home"), h("small", {}, "Nhà Bô"));
     const kids = root.Kids.all().length > 1, me = root.Kids.all().find(k => k.id === app.kid);
     const dockBtn = (id, label, go, extra) => h("button.dock-btn", { onclick: () => { fx("tap"); go(); } }, h("span", {}, pic(id), extra), h("small", {}, label));
-    const learn = dockBtn("ui-learn", "Học", () => app.map(), due > 0 && h("b", {}, due));
+    const poor = s.rice < root.Pet.PRICE.food, earn = h("b.earns", {}, "+", pic("ui-rice")); // hết lúa: chỉ cho bé chỗ kiếm lúa
+    const learn = dockBtn("ui-learn", "Học", () => app.map(), poor ? earn : due > 0 && h("b", {}, due));
+    const games = dockBtn("ui-games", "Trò chơi", () => app.arcade(), poor && earn.cloneNode(true));
+    if (poor) { learn.classList.add("beckon"); games.classList.add("beckon"); }
     const market = dockBtn("ui-market", "Chợ", () => app.market());
     if (root.Market.goalReady(app)) market.classList.add("beckon");
     // Nút lớn ở giữa: bé chỉ cần bấm nút này, app tự dẫn qua các chặng của ngày.
     const trip = root.Journey.plan(s, app.today()), goBtn = h("button.dock-go" + (trip.done < trip.stops.length ? ".beckon" : ""), { "aria-label": "Hành trình hôm nay", onclick: () => { fx("tap"); app.trip(); } },
       h("span.dock-ball", {}, icon("next")), h("span.dock-pips", { "aria-hidden": "true" }, trip.stops.map((_, i) => h("i" + (i < trip.done ? ".on" : "")))));
-    const dock = h("nav.dock", { "aria-label": "Chơi gì" }, learn, dockBtn("ui-games", "Trò chơi", () => app.arcade()), goBtn, dockBtn("ui-story", "Chuyện", () => app.stories()), market);
+    const dock = h("nav.dock", { "aria-label": "Chơi gì" }, learn, games, goBtn, dockBtn("ui-story", "Chuyện", () => app.stories()), market);
     const goal = root.Market.goalBar(app);
     const ctx = app.show(h("div.village." + time + (place ? ".at-" + place : ""), {},
       h("div.heaven", { "aria-hidden": "true" }, pic(time === "late" ? "nature-moon" : "nature-sun", ".orb"), pic("nature-cloud", ".c1"), pic("nature-cloud", ".c2")),
       h("div.hill.h1"), h("div.hill.h2"), h("div.hill.h3"),
-      place && h("div.scenery", { "aria-hidden": "true" }, SCENERY[place].map(id => pic(id))), house, land, hero, bubble,
+      place && h("div.scenery", { "aria-hidden": "true" }, SCENERY[place].map(id => pic(id))), house, land, hero, bubble, !s.told.house && h("span.show-way", { "aria-hidden": "true" }, pic("ui-point")),
       h("header.bar", {}, kids ? h("button.brand.me", { "aria-label": `${me.name} đang chơi. Đổi bé`, onclick: () => { fx("tap"); app.who(); } }, pic(me.pic), h("span", {}, me.name)) : h("span.brand", {}, "Bi Bô"),
-        h("button.purse", { "aria-label": "Lúa của bé. Đi chợ", onclick: () => { fx("tap"); app.market(); } }, pic("ui-rice"), purse),
+        h("button.purse", { "aria-label": poor ? "Lúa của bé. Xem cách kiếm thêm" : "Lúa của bé. Đi chợ", onclick: () => { fx("tap"); poor ? app.rice() : app.market(); } }, pic("ui-rice"), purse, poor && h("i.plus", {}, "+")),
         h("button.tool", { onclick: () => { fx("tap"); app.book(); }, "aria-label": "Sổ sticker" }, pic("ui-book")),
         h("button.adult", { onclick: () => root.Parents.gate(() => app.parents()) }, "Bố mẹ")),
       goal && h("button.goal-btn", { "aria-label": "Đi chợ", onclick: () => { fx("tap"); app.market(); } }, goal), dock), { play: true, place: { id: "village", open: () => app.village() } });
+
+    ctx.root.style.setProperty("--bo", size); // bong bóng nằm ngang đầu Bô, Bô cao tới đâu thì bong bóng ở đó
 
     /* ----- đồ vật trong làng ----- */
     const put = (el, it) => {

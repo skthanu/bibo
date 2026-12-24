@@ -10,6 +10,8 @@
 
   for (const t of root.BIBO_EXTRA.treasures) { wordOf[t.id] = t; topicOf[t.id] = { id: "treasure" }; }
 
+  for (const t of root.BIBO_EXTRA.drinks) if (!wordOf[t.id]) { wordOf[t.id] = t; topicOf[t.id] = { id: "drink" }; }
+
   const Kids = root.Kids;
   let kid = Kids.current().id; // bé đang chơi; mọi thứ lưu vào ngăn của bé này
   let state = P.restore(Kids.read(kid));
@@ -20,7 +22,7 @@
 
   function save() { Kids.write(kid, JSON.stringify(state)); }
   function settle() { Kids.now = kid; root.Sound.setSlow(state.settings.slow); root.Sound.setMusic(state.settings.music); root.UI.look = root.Village.lookOf(state); }
-  function switchKid(id) { kid = id; Kids.use(id); state = P.restore(Kids.read(id)); trail = []; step = null; settle(); }
+  function switchKid(id) { kid = id; Kids.use(id); state = P.restore(Kids.read(id)); trail = []; step = null; game.owing = null; settle(); }
   const today = () => P.dayOf(new Date());
 
   // Chỉ tính giờ khi màn hình đang mở và bé còn chạm trong 60 giây gần đây.
@@ -30,6 +32,9 @@
   }, 5000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
   addEventListener("contextmenu", e => { if (e.target.closest("button, img")) e.preventDefault(); });
+
+  // iPad có lúc vẫn kéo cả trang khi bé đang rê ngón tay trong trò chơi, làm đứt nét.
+  document.addEventListener("touchmove", e => { if (e.cancelable && e.target.closest && e.target.closest(".letter, .maze-board, .track-view, .night-game, .room-stage, .prop, .piece, .bar-key")) e.preventDefault(); }, { passive: false });
 
   // place: màn "chỗ đứng" (làng, bậc thang, phòng trò chơi…) mà nút Quay lại có thể đưa bé về. Màn không có place là một lượt chơi.
   function show(el, { play = false, place = null, tune = place ? "village" : null } = {}) {
@@ -72,7 +77,18 @@
       h("span.start", {}, icon("next"))));
   }
 
-  function enter() { village(); talk("line-hello", 200, "line-village"); }
+  function enter() {
+    const away = state.petAt && Date.now() - state.petAt > 6 * 3600000; // vắng nhà lâu: Bô nhớ bé
+    village(); talk("line-hello", 200, away ? "line-sad" : "line-village");
+  }
+
+  // Bé vừa kiếm lúa: nếu lúc nãy hết lúa giữa chừng thì về đúng chỗ đang chăm dở, còn không thì xem Bô có đang cần gì.
+  const PAID = 8;
+  function carer() {
+    const n = root.House.need(game), back = game.owing && state.rice >= PAID ? game.owing : null;
+    if (back) game.owing = null;
+    return { need: n, back, go: () => { fx("tap"); game.house(back || undefined); } };
+  }
 
   // Nhà có nhiều bé: hỏi ai chơi, bé chạm vào con vật của mình.
   function who(aloud) {
@@ -86,7 +102,7 @@
   const game = {
     get state() { return state; },
     get kid() { return kid; },
-    who: () => who(true), house: room => root.House.open(game, room), market: tab => root.Market.open(game, tab), songs: () => root.Games.songbook(game),
+    who: () => who(true), house: view => root.House.open(game, view), rice: owing => root.Rice.open(game, owing), owing: null, market: tab => root.Market.open(game, tab), songs: () => root.Games.songbook(game),
     dress: () => { root.UI.look = root.Village.lookOf(state); }, dropping: null,
     show, save, today, topicOf, wordOf,
     knownWords: () => allWords.filter(w => w.id in state.words),
@@ -137,6 +153,7 @@
     state.rice += rice;
     if (name && up) state.levels[name] = game.level(name) + 1;
     game.arrived();
+    const care = carer(), shop = root.Market.goalReady(game) || !care.need;
     show(h("div.finish", { style: tint(color) },
       h("div.confetti", { "aria-hidden": "true" }, confetti()),
       h("div.prize", {}, pic("ui-rice"), h("b", {}, "+" + rice)),
@@ -146,10 +163,11 @@
       h("div.ground", { "aria-hidden": "true" }),
       h("div.after", {},
         !tired && h("button.tool.big", { "aria-label": "Chơi lại", onclick: () => { fx("tap"); again(); } }, pic("ui-replay")),
-        !tired && h("button.tool.big" + (root.Market.goalReady(game) ? ".beckon" : ""), { "aria-label": "Đi chợ tiêu lúa", onclick: () => { fx("tap"); game.market(); } }, pic("ui-market")),
-        h("button.go", { "aria-label": "Đi tiếp", onclick: () => { fx("tap"); tired ? sleepy() : back(); } }, icon("next")))), { play: true });
+        !tired && !shop && h("button.tool.big.beckon", { "aria-label": "Về chăm Bô", onclick: care.go }, pic(care.need.icon)),
+        !tired && shop && h("button.tool.big" + (root.Market.goalReady(game) ? ".beckon" : ""), { "aria-label": "Đi chợ tiêu lúa", onclick: () => { fx("tap"); game.market(); } }, pic("ui-market")),
+        h("button.go", { "aria-label": "Đi tiếp", onclick: () => { fx("tap"); tired ? sleepy() : care.back ? game.house(care.back) : back(); } }, icon("next")))), { play: true });
     fx("star");
-    talk(400, name && up ? "line-levelup" : "line-finish");
+    talk(400, name && up ? "line-levelup" : "line-finish", ...(care.back ? [300, "vi-enough"] : []));
   }
 
   const confetti = () => Array.from({ length: 26 }, (_, i) => h("i", {
@@ -280,9 +298,9 @@
     let taps = 0;
     state.rice += 20;
     if (present && state.items.length < 40) game.place(present.id);
-    const onTrip = step !== null;
+    const onTrip = step !== null, care = onTrip ? {} : carer();
     game.arrived();
-    const go = h("button.go", { "aria-label": "Đi tiếp", hidden: true, onclick: () => { fx("tap"); tired ? sleepy() : onTrip ? back() : village(); } }, icon("next"));
+    const go = h("button.go", { "aria-label": "Đi tiếp", hidden: true, onclick: () => { fx("tap"); tired ? sleepy() : onTrip ? back() : care.back ? game.house(care.back) : village(); } }, icon("next"));
     const box = h("button.gift", { "aria-label": "Mở quà", onclick: () => {
       if (taps >= 3) return;
       taps++;
@@ -293,7 +311,8 @@
       box.classList.add("opened");
       box.parentNode.append(h("div.confetti", { "aria-hidden": "true" }, confetti()));
       go.hidden = false;
-      present ? talk(300, present.id, 250, present.id + "-say") : talk(300, "line-finish");
+      const home = care.back ? [300, "vi-enough"] : [];
+      present ? talk(300, present.id, 250, present.id + "-say", ...home) : talk(300, "line-finish", ...home);
     } }, pic("ui-gift"));
     show(h("div.finish", { style: tint(color) },
       h("div.won", {}, words.slice(0, 8).map((w, i) => h("button.sticker", { "aria-label": w.en, style: { "--i": i }, onclick: () => { fx("tap"); talk(w.id); } }, pic(w.id)))),

@@ -36,7 +36,7 @@
   }
 
   // Bô đang mặc gì (đổi trong làng, hiện ở mọi màn).
-  const look = { scarf: "#e8353f", head: null, eyes: null };
+  const look = { scarf: "#e8353f", head: null, eyes: null, age: 2 };
   // Chỗ đặt mũ, kính trên đầu Bô: x, y, cỡ.
   const FIT = { "clothes-hat": [55, -48, 130], "clothes-glasses": [60, 28, 120], "shop-sunglasses": [58, 26, 124], "shop-crown": [70, -40, 100], "shop-tophat": [66, -62, 108], "shop-cap": [52, -34, 136], "shop-helmet": [56, -36, 128], "shop-ribbon": [132, -8, 74] };
   const wear = id => id && FIT[id] ? `<image href="img/${id}.webp" x="${FIT[id][0]}" y="${FIT[id][1]}" width="${FIT[id][2]}" height="${FIT[id][2]}"/>` : "";
@@ -49,32 +49,42 @@
     sleepy: '<g class="lids"><path d="M72 99Q84 84 104 84V68H72zM168 99Q156 84 136 84V68h32z" fill="#7486B0"/>' + line("M72 98Q84 84 104 84M168 98Q156 84 136 84", 5, "#1B2347") + line("M70 66q14-9 28-9M170 66q-14-9-28-9", 5, "#3C4768") + '</g><g class="mouth-mood"><ellipse class="yawn" cx="120" cy="157" rx="15" ry="16" fill="#8E2F3C"/></g>',
     potty: BROWS + RED + '<g class="mouth-mood">' + line("M95 158l8-8 9 8 8-8 8 8 9-8 8 8") + "</g>" + drop(196, 40, "sweat") + drop(44, 46, "sweat s2"),
     push: RED + line("M75 76l24 12-24 12M165 76l-24 12 24 12", 7, "#1B2347") + '<g class="mouth-mood">' + line("M95 158l8-8 9 8 8-8 8 8 9-8 8 8") + "</g>" + drop(196, 40, "sweat"),
+    thirsty: BROWS + '<g class="mouth-mood">' + line("M98 148q22 10 44 0") + '<path class="tongue pant" d="M106 152c-2 36 30 36 28 0q-14 6-28 0z" fill="#FF7C88"/></g>' + drop(196, 40, "sweat") + drop(44, 46, "sweat s2"),
+    bored: BROWS + '<g class="mouth-mood">' + line("M102 160q18-15 36 0") + '</g><path class="sigh" d="M150 158c10-4 16 4 24-1M152 166c8-2 12 4 20 1" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
     dirty: BROWS + '<g fill="#8A5A33"><path d="M70 40c12-10 30-2 26 10 10 6-2 18-12 12-12 6-26-10-14-22zM160 116c8-8 24-4 22 8 6 10-10 14-16 8-12 0-14-10-6-16zM16 74c8-6 20 0 16 8 2 8-14 8-18 2-4-2-4-8 2-10z"/><circle cx="104" cy="36" r="4"/><circle cx="150" cy="146" r="5"/><circle cx="92" cy="160" r="4"/></g><g class="mouth-mood">' + line("M102 162q18-15 36 0") + "</g>",
   };
   const MUD = '<g fill="#8A5A33"><path d="M84 198c12-8 26 0 22 10 8 8-6 16-14 10-14 4-20-12-8-20zM140 214c10-6 22 2 18 10 2 10-16 10-20 4-8-2-6-12 2-14z"/></g>';
+  // Tuổi của Bô (0 đến 4): sừng dài ra, mình to lên, đầu bớt to; bé tí thì còn mặc bỉm, lớn hẳn thì đeo chuông vàng.
+  const AGE = [[0, 1.13, .82], [.5, 1.07, .9], [.95, 1, 1], [1.3, .97, 1.05], [1.65, .94, 1.1]];
+  const about = (x, y, k, dy = 0) => `transform="translate(${x} ${y + dy}) scale(${k}) translate(${-x} ${-y})"`;
+  const HORN = ["M74 54C46 52 34 34 40 12c10 16 26 20 46 22z", "M166 54c28-2 40-20 34-42-10 16-26 20-46 22z"];
+  const NAPPY = '<path d="M60 206c30 14 90 14 120 0l3 22c-18-2-28 4-32 12h-62c-4-8-14-14-32-12z" fill="#fff"/><path d="M60 206c30 14 90 14 120 0" fill="none" stroke="#CFDBE8" stroke-width="4"/><circle cx="120" cy="228" r="6" fill="#52D3E6"/>';
+  const BELL = '<g transform="translate(120 196)"><path d="M-15 8c2-6 3-20 15-20S13 2 15 8z" fill="#FFC61A" stroke="#D99A12" stroke-width="3" stroke-linejoin="round"/><circle cy="12" r="5" fill="#D99A12"/></g>';
+  function build(age, over = "", mud = "") {
+    const [horn, head, body] = AGE[age];
+    return dress(`<svg viewBox="0 0 240 250"><g class="calf-body"><g ${about(120, 244, body)}>${BODY}${age === 0 ? NAPPY : ""}${age === 4 ? BELL : ""}${mud}</g></g><g class="calf-head"><g ${about(120, 172, head, (1 - body) * 72)}>`
+      + (horn ? `<path ${about(76, 48, horn)} d="${HORN[0]}" fill="#FFE9B8"/><path ${about(164, 48, horn)} d="${HORN[1]}" fill="#FFE9B8"/>` : "") + `${HEAD}${over}</g></g></svg>`);
+  }
   const dress = svg => svg.replace("#E8353F", UI.look.scarf).replace("#C4222F", shade(UI.look.scarf, -.18));
 
   // Nghé Bô. mood: "" | "happy" | "sleep" | một trong FACES
-  const calf = (mood = "") => h("div.calf" + (mood ? "." + mood : ""), {
-    "aria-hidden": "true", html: dress(BODY).replace('<g class="calf-head">', (mood === "dirty" ? MUD : "") + '<g class="calf-head">').replace("</g>\n</svg>", (FACES[mood] || "") + wear(UI.look.eyes) + wear(UI.look.head) + "</g>\n</svg>") });
+  const calf = (mood = "", age = UI.look.age) => h("div.calf" + (mood ? "." + mood : ""), {
+    "aria-hidden": "true", html: build(age, (FACES[mood] || "") + wear(UI.look.eyes) + wear(UI.look.head), mood === "dirty" ? MUD : "") });
 
   // Bản ảnh của Bô để vẽ lên canvas.
   function calfImage() {
-    const svg = dress(BODY).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="500" ').replace(">", "><style>.mouth-open,.eyes-shut{display:none}</style>");
+    const svg = build(UI.look.age).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="500" ').replace(">", "><style>.mouth-open,.eyes-shut{display:none}</style>");
     return Object.assign(new Image(), { src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) });
   }
 
-  const BODY = `<svg viewBox="0 0 240 250">
-  <g class="calf-body">
+  const BODY = `
     <path d="M62 244c-10-54 14-92 58-92s68 38 58 92z" fill="#66779F"/>
     <path d="M92 244c-4-36 6-58 28-58s32 22 28 58z" fill="#8E9DC0"/>
     <path d="M66 244c-4-20 4-32 18-32s20 12 17 32z" fill="#56658B"/><path d="M174 244c4-20-4-32-18-32s-20 12-17 32z" fill="#56658B"/>
     <path d="M65 236h36v8H65zM139 236h36v8h-36z" fill="#2B3350"/>
     <path d="M78 164c26 16 58 16 84 0l4 14c-30 18-62 18-92 0z" fill="#E8353F"/>
     <path d="M128 180l22 30-20 2-14-30z" fill="#C4222F"/>
-  </g>
-  <g class="calf-head">
-    <path d="M74 54C46 52 34 34 40 12c10 16 26 20 46 22z" fill="#FFE9B8"/><path d="M166 54c28-2 40-20 34-42-10 16-26 20-46 22z" fill="#FFE9B8"/>
+`, HEAD = `
     <g class="ear-l"><path d="M60 76C34 58 12 62 6 74c4 22 28 32 56 26z" fill="#66779F"/><path d="M54 80C38 70 24 70 18 76c6 12 20 16 38 14z" fill="#FFB3B8"/></g>
     <g class="ear-r"><path d="M180 76c26-18 48-14 54-2-4 22-28 32-56 26z" fill="#66779F"/><path d="M186 80c16-10 30-10 36-4-6 12-20 16-38 14z" fill="#FFB3B8"/></g>
     <path d="M120 28c44 0 66 26 66 66 0 48-26 78-66 78s-66-30-66-78c0-40 22-66 66-66z" fill="#7486B0"/>
@@ -86,9 +96,7 @@
     <g class="eyes-open"><ellipse cx="88" cy="88" rx="12" ry="15" fill="#1B2347"/><ellipse cx="152" cy="88" rx="12" ry="15" fill="#1B2347"/>
       <circle cx="92" cy="82" r="5" fill="#fff"/><circle cx="156" cy="82" r="5" fill="#fff"/></g>
     <g class="eyes-shut" fill="none" stroke="#1B2347" stroke-width="6" stroke-linecap="round"><path d="M76 92c6-12 18-12 24 0"/><path d="M140 92c6-12 18-12 24 0"/></g>
-    <ellipse cx="68" cy="112" rx="10" ry="7" fill="#FF9DA5" opacity=".7"/><ellipse cx="172" cy="112" rx="10" ry="7" fill="#FF9DA5" opacity=".7"/>
-</g>
-</svg>`;
+    <ellipse cx="68" cy="112" rx="10" ry="7" fill="#FF9DA5" opacity=".7"/><ellipse cx="172" cy="112" rx="10" ry="7" fill="#FF9DA5" opacity=".7"/>`;
 
   const ICON = {
     speaker: '<path d="M4 9v6h4l6 5V4L8 9z" fill="currentColor"/><path d="M17 8.5a5 5 0 0 1 0 7M19.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',

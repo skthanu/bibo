@@ -1,80 +1,130 @@
-// Nuôi Bô: lúc nào Bô cũng có thể đói, buồn ngủ, mắc vệ sinh, lấm bẩn hay thèm làm bánh. Nét mặt và lời nói cho bé biết Bô cần gì.
+// Nuôi Bô như nuôi một con thú: no, khát, vệ sinh, sạch, ngủ, chơi đều vơi dần, phải dùng lúa để chăm. Chăm đủ thì Bô lớn lên.
+// Nét mặt và lời nói tiếng Anh cho bé biết Bô cần gì.
 (function (root) {
   const { h, pic, calf, icon, nav, shuffle } = root.UI;
   const { talk, fx, wait, note, stop } = root.Sound;
-  const EXTRA = root.BIBO_EXTRA, FOOD = 5, CAKE = 10, REST = 75000; // chăm xong thì hơn một phút sau Bô mới cần việc khác
+  const EXTRA = root.BIBO_EXTRA, Pet = root.Pet, PRICE = Pet.PRICE, REST = 15000; // chăm xong thì một lát sau Bô mới đòi việc khác
+  // bar: mức nào trong pet.js; mỗi mức có một góc riêng trong nhà.
   const NEEDS = {
-    hungry: { face: "hungry", room: "kitchen", icon: "pet-pan", line: "line-hungry" },
-    sleepy: { face: "sleepy", room: "bedroom", icon: "pet-bed", line: "line-sleepynow" },
-    potty: { face: "potty", room: "bathroom", icon: "pet-toilet", line: "line-potty" },
-    dirty: { face: "dirty", room: "bathroom", icon: "pet-bath", line: "line-dirty" },
-    bake: { face: "", room: "kitchen", icon: "food-cake", line: "line-bake" },
+    hungry: { bar: "food", face: "hungry", icon: "pet-pan", line: "line-hungry" },
+    thirsty: { bar: "drink", face: "thirsty", icon: "drink-juice", line: "line-thirsty" },
+    sleepy: { bar: "sleep", face: "sleepy", icon: "pet-bed", line: "line-sleepynow" },
+    potty: { bar: "potty", face: "potty", icon: "pet-toilet", line: "line-potty" },
+    dirty: { bar: "clean", face: "dirty", icon: "pet-bath", line: "line-dirty" },
+    bored: { bar: "fun", face: "bored", icon: "toys-ball", line: "line-bored" },
+    bake: { bar: "food", face: "", icon: "food-cake", line: "line-bake" },
   };
-  const ROUND = ["hungry", "potty", "dirty", "bake", "hungry", "sleepy"];
+  const VIEWS = {
+    food: { room: "kitchen", icon: "pet-pan", vi: "Cho Bô ăn" }, drink: { room: "kitchen", icon: "drink-juice", vi: "Cho Bô uống" },
+    potty: { room: "bathroom", icon: "pet-toilet", vi: "Đi vệ sinh" }, clean: { room: "bathroom", icon: "pet-bath", vi: "Tắm" },
+    sleep: { room: "bedroom", icon: "pet-bed", vi: "Đi ngủ" }, fun: { room: "yard", icon: "toys-ball", vi: "Chơi bóng" },
+  };
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const again = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
   /* ----- Bô đang cần gì ----- */
   function need(app) {
     const s = app.state;
+    Pet.tick(s);
     if (!s.need && Date.now() >= s.needAt) {
-      s.need = ROUND[s.needs % ROUND.length]; s.needs++;
-      if (new Date().getHours() >= 19 && s.needs % 2 === 0) s.need = "sleepy"; // tối thì hay buồn ngủ
-      if (s.need === "hungry") s.wish = pick(foods(app)).id;
-      app.save();
+      const low = Pet.lowest(s);
+      if (low) {
+        s.need = Object.keys(NEEDS).find(k => NEEDS[k].bar === low); s.needs++;
+        if (low === "food" && s.needs % 5 === 4 && s.rice >= PRICE.bake) s.need = "bake"; // thỉnh thoảng thèm bánh
+        wish(app);
+        app.save();
+      }
     }
     return NEEDS[s.need] ? { kind: s.need, ...NEEDS[s.need] } : null;
   }
-  const foods = app => app.pool(6, ["food", "fruits"]).slice(0, 6);
+  const foods = app => app.pool(6, ["food", "fruits"]).filter(w => w.id !== "food-milk").slice(0, 6);
+  function wish(app) {
+    const s = app.state, list = s.need === "hungry" ? foods(app) : s.need === "thirsty" ? EXTRA.drinks : null;
+    s.wish = list ? pick(list.filter(w => w.id !== s.wish)).id : null;
+  }
   const order = (app, id) => app.wordOf[id].want ? id + "-want" : id + "-say";
-  const sayNeed = (app, n) => n.kind === "hungry" ? talk(n.line, 250, order(app, app.state.wish)) : talk(n.line);
+  const picky = kind => kind === "hungry" || kind === "thirsty";
+  const sayNeed = (app, n) => picky(n.kind) && app.state.wish ? talk(n.line, 250, order(app, app.state.wish)) : talk(n.line);
 
-  const ROOMS = { kitchen: "pet-pan", bathroom: "pet-bath", bedroom: "pet-bed" };
-  const NAMES = { kitchen: "Bếp", bathroom: "Phòng tắm", bedroom: "Phòng ngủ" };
-
-  function open(app, room) {
+  function open(app, view) {
     const s = app.state, n0 = need(app);
-    room = room || (n0 ? n0.room : "bedroom");
-    let busy = false, face = "";
+    view = VIEWS[view] ? view : n0 ? n0.bar : "food";
+    const room = VIEWS[view].room;
+    let busy = false, face = "", shown = n0 && n0.kind;
     const hero = h("button.pet.hero", { "aria-label": "Nghé Bô", onclick: () => tickle() });
-    const stage = h("div.room-stage"), panel = h("div.room-panel"), purse = h("b", {}, s.rice), hearts = h("span.hearts", { "aria-label": "Tình bạn với Bô" });
+    const stage = h("div.room-stage"), panel = h("div.room-panel"), purse = h("b", {}, s.rice), grown = h("span.growth");
     const micOk = s.settings.record && root.Sound.canRecord();
     const mic = micOk && h("button.tool.mic", { "aria-label": "Nói cho Bô nhại lại", onclick: () => parrot() }, pic("ui-mic"));
-    const tabs = Object.keys(ROOMS).map(r => h("button.room-tab" + (r === room ? ".on" : ""), { "aria-label": NAMES[r], onclick: () => { if (r !== room) { fx("tap"); open(app, r); } } }, pic(ROOMS[r]), n0 && n0.room === r && r !== room && h("i")));
-    const el = h("div.house." + room, {}, furniture(room), h("header.head.game-head", {}, nav(app), hearts, h("span.gap"), mic, h("span.purse", {}, pic("ui-rice"), purse)), stage, panel, h("nav.room-tabs", {}, tabs));
-    const ctx = app.show(el, { play: true, place: { id: "house", open: () => open(app, room) } });
+    // Sáu vòng tròn: vơi tới đâu thấy tới đó, chạm vào là đi tới chỗ chăm.
+    const gauges = Object.keys(VIEWS).map(k => h("button.gauge" + (k === view ? ".on" : ""), { "data-bar": k, "aria-label": VIEWS[k].vi, onclick: () => { if (busy || k === view) return; fx("tap"); open(app, k); } }, h("span", {}, pic(VIEWS[k].icon))));
+    const bars = h("nav.gauges", {}, gauges);
+    const money = h("button.purse", { "aria-label": "Lúa của bé. Xem cách kiếm thêm", onclick: () => { fx("tap"); app.rice(); } }, pic("ui-rice"), purse, h("i.plus", {}, "+"));
+    const el = h("div.house." + room, {}, furniture(room), h("header.head.game-head", {}, nav(app), grown, h("span.gap"), mic, money), stage, panel, bars);
+    const ctx = app.show(el, { play: true, place: { id: "house", open: () => open(app, view) } });
     stage.append(hero);
     ctx.probe = () => ctx.ask || {};
     mood(n0 ? n0.face : "");
-    drawHearts();
+    draw();
 
-    function mood(m) { face = m; hero.replaceChildren(calf(m)); }
-    function drawHearts() { hearts.replaceChildren(...[0, 1, 2, 3, 4].map(i => h("i" + (i < s.love % 5 ? ".on" : ""), {}, pic("ui-heart")))); }
-    function pay(n) { s.rice -= n; purse.textContent = s.rice; again(purse.parentNode, "bounce"); app.save(); }
-    function afford(n, b) { if (s.rice >= n) return true; fx("wrong"); if (b) again(b, "shake"); talk("line-norice"); return false; }
+    function mood(m) { face = m; hero.replaceChildren(calf(m)); hero.style.setProperty("--grow", Pet.SIZE[root.UI.look.age]); }
+    function draw() {
+      for (const g of gauges) { const v = s.pet[g.dataset.bar]; g.style.setProperty("--p", Math.round(v)); g.classList.toggle("low", v < Pet.LOW); g.classList.toggle("empty", v < 25); }
+      const a = Pet.age(s), p = Pet.growth(s);
+      grown.setAttribute("aria-label", p == null ? "Bô đã lớn hẳn" : `Chăm thêm ${Pet.AGES[a + 1] - s.love} lần nữa là Bô lớn thêm`);
+      if (grown.dataset.age !== String(a)) { grown.dataset.age = a; grown.replaceChildren(calf("", a), h("span.goal-way", {}, h("i")), p == null ? pic("ui-star") : calf("", a + 1)); }
+      grown.querySelector("i").style.setProperty("--p", p == null ? 1 : Math.max(p, .04));
+    }
+    // Để ý Bô liên tục: các vòng vơi dần ngay trước mắt bé, cần việc mới thì Bô nói.
+    const watch = setInterval(() => {
+      if (!ctx.alive) return clearInterval(watch);
+      if (document.hidden || busy || el.querySelector(".coach")) return;
+      const n = need(app);
+      draw();
+      if ((n && n.kind) === shown) return;
+      shown = n && n.kind;
+      if (!n) return;
+      mood(n.face);
+      n.bar === view ? home() : sayNeed(app, n);
+    }, 2000);
+
+    function pay(n) { s.rice -= n; purse.textContent = s.rice; again(money, "bounce"); app.save(); }
+    // Không đủ lúa: Bô buồn, rồi app chỉ cho bé các cách kiếm lúa.
+    function afford(n, b) {
+      if (s.rice >= n) return true;
+      busy = true; fx("wrong"); if (b) again(b, "shake"); again(money, "bounce");
+      setTimeout(() => { if (ctx.alive) app.rice(view); }, 800);
+      return false;
+    }
     function rain() { for (let i = 0; i < 6; i++) hero.append(h("span.love", { style: { "--x": Math.random() * 140 - 70 + "%", "--d": i * .12 + "s" } }, pic("ui-heart"))); }
 
-    // Chăm xong một việc: nếu đúng việc Bô đang cần thì tình bạn tăng, đủ 5 tim Bô tặng quà.
-    async function done(kind, ...say) {
-      mood("happy"); rain(); fx("star");
-      let present = false;
-      if (s.need === kind) {
-        s.need = null; s.needAt = Date.now() + REST; s.wish = null; s.love++;
-        present = s.love % 5 === 0;
-        app.save();
-      }
-      drawHearts();
-      if (present) hearts.replaceChildren(...[0, 1, 2, 3, 4].map(() => h("i.on.beat", {}, pic("ui-heart"))));
+    // Chăm xong một việc. bar đã vơi trước khi chăm thì được tính vào tuổi của Bô.
+    async function done(kind, before, ...say) {
+      const old = Pet.age(s);
+      if (s.need && NEEDS[s.need].bar === NEEDS[kind].bar) { s.need = null; s.wish = null; s.needAt = Date.now() + REST; before = 0; }
+      if (before < 75) s.love++;
+      app.save();
+      const bigger = Pet.age(s) > old;
+      mood("happy"); rain(); fx("star"); draw();
+      shown = null;
       await talk(...say);
       if (!ctx.alive) return;
-      if (present) {
-        const gift = h("div.bo-gift", {}, h("div.confetti", { "aria-hidden": "true" }, app.confetti()), pic("ui-gift"), h("b", {}, "+25"));
-        stage.append(gift); fx("star"); pay(-25);
-        await talk("line-love", 900);
-        if (!ctx.alive) return;
-        gift.remove(); drawHearts();
-      }
+      if (bigger) await grow(old);
+      if (!ctx.alive) return;
       busy = false; mood(""); home();
+    }
+
+    // Bô lớn thêm một nấc: cho bé thấy trước và sau, tặng lúa.
+    async function grow(old) {
+      const now = Pet.age(s), size = a => ({ "--grow": Pet.SIZE[a] });
+      const who = h("div.grown.pet", { style: size(old) }, calf("happy", old));
+      const show = h("div.grow-up", {}, h("div.confetti", { "aria-hidden": "true" }, app.confetti()), who, h("b.grow-gift", {}, pic("ui-rice"), "+50"));
+      el.append(show); fx("pop");
+      await wait(900);
+      for (const a of [now, old, now]) { if (!ctx.alive) return; who.replaceChildren(calf("happy", a)); who.style.setProperty("--grow", Pet.SIZE[a]); fx("flip"); await wait(260); }
+      show.classList.add("big"); fx("star");
+      app.dress(); pay(-50); draw(); mood("happy");
+      await talk(200, "line-grow", 250, "vi-grow", 500);
+      show.remove();
     }
 
     function tickle() {
@@ -108,32 +158,46 @@
       return new Promise(ok => { ctx.choose = (id, b) => { if (id === right) { ctx.choose = null; ctx.ask = null; ok(b); return; } fx("wrong"); if (b) again(b, "shake"); return id; }; });
     }
 
-    function home() { ({ kitchen, bathroom, bedroom })[room](); }
+    function home() { ({ food: () => kitchen(foods(app), "hungry"), drink: () => kitchen(EXTRA.drinks, "thirsty"), potty: bathroom, clean: bathroom, sleep: bedroom, fun: yard })[view](); }
+    const cost = n => h("span", {}, pic("ui-rice"), n);
 
-    /* ----- Bếp ----- */
-    function kitchen() {
-      const n = need(app), list = foods(app);
-      if (n && n.kind === "hungry" && !list.some(w => w.id === s.wish)) list[0] = app.wordOf[s.wish] || list[0];
-      if (n && n.kind === "hungry" && !list.some(w => w.id === s.wish)) s.wish = list[0].id;
-      const cake = h("button.do-it" + (n && n.kind === "bake" ? ".beckon" : ""), { "aria-label": "Làm bánh", onclick: () => { if (!busy && afford(CAKE, cake)) bake(); } }, pic("pet-bowl"), h("span", {}, pic("ui-rice"), CAKE));
-      panel.replaceChildren(cake, h("div.fridge", {}, shuffle(list).map(w => { const b = h("button.ware", { "aria-label": w.en, onclick: () => feed(w, b) }, pic(w.id), h("span", {}, pic("ui-rice"), FOOD)); return b; })));
-      if (n && n.room === "kitchen") sayNeed(app, n);
+    /* ----- Bếp: đồ ăn hoặc đồ uống ----- */
+    function kitchen(list, kind) {
+      const n = need(app), mine = n && n.kind === kind, price = PRICE[view];
+      list = [...list];
+      if (mine && !list.some(w => w.id === s.wish)) { if (app.wordOf[s.wish]) list[0] = app.wordOf[s.wish]; else s.wish = list[0].id; }
+      const cake = view === "food" && h("button.do-it" + (n && n.kind === "bake" ? ".beckon" : ""), { "aria-label": "Làm bánh", onclick: () => { if (!busy && afford(PRICE.bake, cake)) bake(); } }, pic("pet-bowl"), cost(PRICE.bake));
+      panel.replaceChildren(...[cake, h("div.fridge." + view, {}, shuffle(list).map(w => { const b = h("button.ware", { "aria-label": w.en, onclick: () => feed(w, b, kind, price) }, pic(w.id), cost(price)); return b; }))].filter(Boolean));
+      if (n && n.bar === view && !el.querySelector(".coach")) sayNeed(app, n);
     }
-    async function feed(w, b) {
-      if (busy || !afford(FOOD, b)) return;
-      if (s.need === "hungry" && s.wish !== w.id) { app.heard(s.wish, false); fx("wrong"); again(b, "shake"); again(hero, "no"); talk(w.id, 200, "line-notthat", 200, order(app, s.wish)); return; }
+    async function feed(w, b, kind, price) {
+      if (busy) return;
+      const mine = s.need === kind, before = s.pet[view];
+      if (!mine && before >= Pet.FULL) { again(hero, "no"); talk("line-full"); return; }
+      if (mine && s.wish !== w.id) { app.heard(s.wish, false); fx("wrong"); again(b, "shake"); again(hero, "no"); talk(w.id, 200, "line-notthat", 200, order(app, s.wish)); return; }
+      if (!afford(price, b)) return;
       busy = true;
-      if (s.need === "hungry") app.heard(w.id, true);
-      pay(FOOD);
+      if (mine) app.heard(w.id, true);
+      Pet.give(s, view, Pet.GIVES[view]); if (view === "drink") Pet.give(s, "potty", -6);
+      pay(price); draw();
       mood("happy");
       hero.append(h("span.bite", {}, pic(w.id)));
       fx("right");
       await wait(500);
-      if (ctx.alive) done("hungry", w.id, 200, "line-yummy");
+      if (!ctx.alive) return;
+      if (mine && s.pet[view] < 70) { // vẫn còn đói: xin thêm món khác
+        wish(app); app.save();
+        await talk(w.id, 200, "line-yummy", 200, "line-more");
+        if (!ctx.alive) return;
+        busy = false; mood(NEEDS[kind].face); home();
+        return;
+      }
+      done(kind, before, w.id, 200, "line-yummy");
     }
     async function bake() {
+      const before = s.pet.food;
       busy = true;
-      pay(CAKE);
+      pay(PRICE.bake);
       const bowl = h("button.bowl", { "aria-label": "Cái bát" }, pic("pet-bowl")), pantry = h("div.fridge");
       mood("happy"); el.classList.add("cooking"); stage.append(bowl);
       const all = shuffle(EXTRA.bake);
@@ -179,18 +243,19 @@
       if (!ctx.alive) return;
       eat.remove(); el.classList.remove("cooking");
       hero.append(h("span.bite", {}, pic("food-cake")));
-      done("bake", "line-yummy");
+      Pet.give(s, "food", Pet.GIVES.bake); Pet.give(s, "fun", 15);
+      done("bake", before, "line-yummy");
     }
 
     /* ----- Phòng tắm ----- */
     function bathroom() {
-      const n = need(app), k = n && n.kind;
-      panel.replaceChildren(
-        h("button.do-it" + (k === "potty" ? ".beckon" : ""), { "aria-label": "Đi vệ sinh", onclick: () => { if (!busy) toilet(); } }, pic("pet-toilet")),
-        h("button.do-it" + (k === "dirty" ? ".beckon" : ""), { "aria-label": "Tắm", onclick: () => { if (!busy) bath(); } }, pic("pet-bath")));
-      if (n && n.room === "bathroom") sayNeed(app, n);
+      const n = need(app), wash = view === "clean", mine = n && n.bar === view;
+      const b = h("button.do-it" + (mine ? ".beckon" : ""), { "aria-label": VIEWS[view].vi, onclick: () => { if (!busy && (!wash || afford(PRICE.clean, b))) wash ? bath() : toilet(); } }, pic(VIEWS[view].icon), wash && cost(PRICE.clean));
+      panel.replaceChildren(b);
+      if (mine) sayNeed(app, n);
     }
     async function toilet() {
+      const before = s.pet.potty;
       busy = true; fx("tap"); stop();
       panel.replaceChildren();
       el.classList.add("on-toilet"); mood("push");
@@ -215,17 +280,20 @@
       ctx.ask = { soap: true };
       await new Promise(ok => { soap.onclick = () => { rubs++; fx("pop"); foam(50 + (rubs % 2 ? -22 : 22), 78); if (rubs >= 4) ok(); }; });
       ctx.ask = null;
-      if (ctx.alive) done("potty", 200, "line-clean");
+      if (!ctx.alive) return;
+      Pet.give(s, "potty", 100);
+      done("potty", before, 200, "line-clean");
     }
     function foam(x, y) { for (let i = 0; i < 4; i++) hero.append(h("span.foam", { style: { left: x + Math.random() * 18 - 9 + "%", top: y + Math.random() * 14 - 7 + "%", "--d": i * .07 + "s" } }, pic("pet-bubbles"))); }
 
     // Tắm: Bô bảo cọ chỗ nào thì bé cọ chỗ đó.
     const SPOTS = { ear: [13, 35], nose: [50, 52], hand: [31, 78], foot: [69, 81] };
     async function bath() {
-      busy = true; fx("tap");
+      const before = s.pet.clean, g = Pet.SIZE[root.UI.look.age];
+      busy = true; fx("tap"); pay(PRICE.clean);
       panel.replaceChildren();
       el.classList.add("in-bath"); mood("");
-      const spots = Object.entries(SPOTS).map(([k, [x, y]]) => { const b = h("span.mud", { "data-part": k, style: { left: x + "%", top: y + "%" } }); b.spot = k; return b; }); // không đặt tên là part: trình duyệt đã dùng tên đó
+      const spots = Object.entries(SPOTS).map(([k, [x, y]]) => { const b = h("span.mud", { "data-part": k, style: { left: 50 + (x - 50) * g + "%", top: 100 - (100 - y) * g + "%" } }); b.spot = k; return b; }); // không đặt tên là part: trình duyệt đã dùng tên đó
       hero.append(...spots);
       const sponge = h("span.sponge", {}, pic("pet-sponge")); stage.append(sponge);
       let cur = null, down = false, rubs = 0, slip = 0;
@@ -238,7 +306,7 @@
         if (b.spot !== cur.part) { if (Date.now() - slip > 1800) { slip = Date.now(); fx("wrong"); again(b, "shake"); talk({ ear: "body-ear", nose: "body-nose", hand: "body-hand", foot: "body-foot" }[b.spot], 250, "line-wash" + cur.part); } return; }
         rubs++;
         b.style.opacity = Math.max(.15, 1 - rubs / 9);
-        if (rubs % 3 === 0) { foam(...SPOTS[b.spot]); fx("pop"); }
+        if (rubs % 3 === 0) { foam(50 + (SPOTS[b.spot][0] - 50) * g, 100 - (100 - SPOTS[b.spot][1]) * g); fx("pop"); }
         if (rubs >= 9) { b.gone = true; b.remove(); cur.ok(); cur = null; }
       };
       stage.onpointermove = rub;
@@ -256,7 +324,8 @@
       }
       stage.onpointermove = stage.onpointerdown = stage.onpointerup = stage.onpointercancel = null;
       sponge.remove(); el.classList.remove("in-bath");
-      done("dirty", 200, "line-clean");
+      Pet.give(s, "clean", 100);
+      done("dirty", before, 200, "line-clean");
     }
 
     /* ----- Phòng ngủ ----- */
@@ -266,6 +335,7 @@
       if (tired) sayNeed(app, n);
     }
     async function sleep() {
+      const before = s.pet.sleep;
       busy = true; fx("tap");
       panel.replaceChildren();
       el.classList.add("in-bed"); mood("sleepy");
@@ -284,19 +354,55 @@
       if (!ctx.alive) return;
       z.forEach(q => q.remove());
       el.classList.remove("lights-off", "in-bed"); fx("star"); root.Sound.music("village");
-      done("sleepy", "line-morning");
+      Pet.give(s, "sleep", 100);
+      done("sleepy", before, "line-morning");
     }
 
-    if (n0 && n0.room !== room || !n0) talk("line-house");
-    home();
+    /* ----- Sân: ném đúng quả bóng Bô gọi ----- */
+    const ball = c => h("span.ball-pic", { html: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="${EXTRA.balls[c]}"/><path d="M8 40C34 58 66 58 92 40M8 60C34 78 66 78 92 60" fill="none" stroke="#fff" stroke-width="7"/><ellipse cx="34" cy="22" rx="12" ry="6" fill="#fff" opacity=".7" transform="rotate(-28 34 22)"/></svg>` });
+    function yard() {
+      const n = need(app), mine = n && n.kind === "bored";
+      panel.replaceChildren(h("button.do-it" + (mine ? ".beckon" : ""), { "aria-label": "Chơi bóng", onclick: () => { if (!busy) play(); } }, pic("toys-ball")));
+      if (mine) sayNeed(app, n);
+    }
+    async function play() {
+      const before = s.pet.fun, colors = shuffle(Object.keys(EXTRA.balls)).slice(0, 4);
+      busy = true; fx("tap"); mood("happy");
+      const row = colors.map(c => { const b = h("button.do-it.throw", { "aria-label": c, onclick: () => { if (!ctx.choose) return; const want = ctx.ask.want; if (ctx.choose(c, b)) { app.heard("colors-" + want, false); again(hero, "no"); talk("colors-" + c, 250, "ball-" + want); } } }, ball(c)); return b; });
+      panel.replaceChildren(...row);
+      for (const c of shuffle(colors).slice(0, 3)) {
+        const b = await listenFor(c, () => talk("ball-" + c));
+        if (!ctx.alive) return;
+        app.heard("colors-" + c, true);
+        const from = b.getBoundingClientRect(), to = hero.getBoundingClientRect(), fly = h("span.flying", { style: { left: from.left + "px", top: from.top + "px", width: from.width + "px", "--x": to.left + to.width / 2 - from.left - from.width / 2 + "px", "--y": to.top + to.height * .3 - from.top + "px" } }, ball(c));
+        el.append(fly); fx("flip");
+        await wait(620);
+        if (!ctx.alive) return;
+        fx("pop"); again(hero, "header");
+        await wait(700);
+        fly.remove();
+        if (!ctx.alive) return;
+      }
+      Pet.give(s, "fun", 60); Pet.give(s, "clean", -8);
+      done("bored", before, "line-fun");
+    }
+
+    if (!n0) talk("line-house");
+    if (s.told.house) home();
+    else { // lần đầu vào nhà: chỉ cho bé cách nuôi Bô và lúa để làm gì
+      s.told.house = 1; app.save(); busy = true;
+      home(); stop();
+      root.Rice.coach(ctx, [{ el: grown, say: ["line-baby", 250, "vi-care"], vi: "care" }, { el: bars, say: ["vi-bars"], vi: "bars" }, { el: money, say: ["vi-rice"], vi: "rice" }, room === "kitchen" && { el: panel, say: ["vi-feed"], vi: "feed" }].filter(Boolean))
+        .then(() => { if (!ctx.alive) return; busy = false; const n = need(app); if (n) sayNeed(app, n); });
+    }
     return ctx;
   }
 
   // Đồ đạc trong từng phòng, chỉ để ngắm.
   function furniture(room) {
-    const set = { kitchen: [["pet-window", "win"], ["pet-plant", "plant"]], bathroom: [["pet-mirror", "win"], ["pet-paper", "plant"], ["pet-toilet", "seat"], ["pet-bath", "tub"]], bedroom: [["pet-window", "win"], ["toys-teddy", "plant"], ["pet-bed", "cot"]] }[room];
+    const set = { kitchen: [["pet-window", "win"], ["pet-plant", "plant"]], bathroom: [["pet-mirror", "win"], ["pet-paper", "plant"], ["pet-toilet", "seat"], ["pet-bath", "tub"]], bedroom: [["pet-window", "win"], ["toys-teddy", "plant"], ["pet-bed", "cot"]], yard: [["nature-sun", "win"], ["nature-tree", "plant"]] }[room];
     return h("div.decor", { "aria-hidden": "true" }, h("div.floor"), set.map(([id, c]) => pic(id, "." + c)));
   }
 
-  root.House = { open, need, sayNeed, NEEDS };
+  root.House = { open, need, sayNeed, NEEDS, VIEWS };
 })(window);

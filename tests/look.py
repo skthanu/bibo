@@ -1,5 +1,5 @@
 """Mở từng màn ở ba cỡ máy và đo: hình nào trong nút bị co mất, nút nào tràn khỏi màn hình, trang có bị cuộn ngang không.
-Chạy:  python tests/look.py [thư mục lưu ảnh chụp]
+Chạy:  python tests/look.py [thư mục lưu ảnh chụp] [safari]     (safari: dùng WebKit, nhân của Safari trên iPad, iPhone; hai trình duyệt co hình khác nhau nên phải soi cả hai)
 """
 import asyncio, sys
 from pathlib import Path
@@ -7,15 +7,19 @@ from playwright.async_api import async_playwright
 
 sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parent.parent
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else None
+SAFARI = "safari" in sys.argv
+OUT = next((Path(a) for a in sys.argv[1:] if a != "safari"), None)
 SIZES = {"dt-doc": (390, 844), "dt-nho": (360, 640), "dt-ngang": (844, 390), "may-tinh-bang": (1180, 820)}
+if SAFARI:
+    SIZES = {"ipad-ngang": (1180, 820), "ipad-doc": (820, 1180), "iphone": (390, 844), "iphone-ngang": (844, 390)}
 SEED = """() => { const s = Progress.fresh(), d = Progress.dayOf(new Date());
  for (const t of BIBO_DATA.topics) { s.lessons[t.id + '-0'] = d - 1; t.lessons.flat().forEach(w => Progress.learn(s, w.id, d - 1)); }
- s.rice = 200; s.goal = 'shop-snow'; s.settings.limit = 0; s.levels = { shop: 5, night: 4, paint: 4, maze: 5, song: 2 }; s.won = ['treasure-castle', 'treasure-lion']; s.items = ['animals-cow', 'toys-ball', 'nature-tree'].map((w, i) => ({ w, x: 20 + i * 25, y: 70 })); localStorage.bibo = JSON.stringify(s);
+ s.rice = 200; s.goal = 'shop-snow'; s.settings.limit = 0; s.told = { house: 1 }; s.levels = { shop: 5, night: 4, paint: 4, maze: 5, song: 2 }; s.won = ['treasure-castle', 'treasure-lion']; s.items = ['animals-cow', 'toys-ball', 'nature-tree'].map((w, i) => ({ w, x: 20 + i * 25, y: 70 })); localStorage.bibo = JSON.stringify(s);
  localStorage['bibo-kids'] = JSON.stringify({ kids: ['animals-cat', 'treasure-lion', 'toys-robot', 'animals-dog'].map((pic, i) => ({ id: i + 1, name: 'Bé Bống ' + i, pic })), last: 1, fixed: 1 }); }"""
 SCREENS = {
     "lang": "G.village()", "cho-lang": "G.market()", "cho-mac": "G.market('wear')", "cho-nha": "G.market('home')", "cho-dat": "G.market('land')",
-    **{f"nha-{k}": f"G.state.need = '{k}'; G.state.wish = 'fruits-banana'; G.house()" for k in ("hungry", "potty", "dirty", "sleepy", "bake")}, "nha-tam": "G.state.need = 'dirty'; G.house(); document.querySelectorAll('.do-it')[1].click()", "nha-banh": "G.state.need = 'bake'; G.house(); document.querySelector('.do-it').click()",
+    **{f"nha-{k}": f"G.state.need = '{k}'; G.state.wish = '{w}'; G.house()" for k, w in (("hungry", "fruits-banana"), ("thirsty", "drink-juice"), ("potty", ""), ("dirty", ""), ("sleepy", ""), ("bored", ""), ("bake", ""))}, "nha-tam": "G.state.need = 'dirty'; G.house(); document.querySelector('.do-it').click()", "nha-bong": "G.state.need = 'bored'; G.house(); document.querySelector('.do-it').click()", "nha-lon": "G.state.love = 130; G.dress(); G.state.need = 'potty'; G.house(); document.querySelector('.do-it').click()",
+    "lan-dau": "G.state.love = 0; G.dress(); G.state.told = {}; G.state.need = 'hungry'; G.state.wish = 'fruits-banana'; G.house()", "lang-het-lua": "G.state.rice = 2; G.village()", "kiem-lua": "G.rice('food')", "nhan-lua-cham": "G.state.need = 'hungry'; G.win({ game: 'run', rice: 12, up: true, color: '#8FD14F', again() {} })", "het": "G.state.rice = 200; G.state.need = null; G.state.needAt = 9e15; G.village()", "nha-banh": "G.state.need = 'bake'; G.house(); document.querySelector('.do-it').click()",
     "bai-hat": "G.songs()", "ca-bai": "void Games.song(G, BIBO_EXTRA.songs[1], true)", "ai-choi": "G.who()", "bac-thang": "G.map()", "so-sticker": "G.book()",
     "chay": "void G.play('run')", "ban-hang": "void G.play('shop')", "tim-dem": "void G.play('night')", "to-chu": "void G.play('trace')", "to-mau": "void G.play('paint')", "me-cung": "void G.play('maze')", "dan-hat": "void G.play('song')",
     "hanh-trinh": "G.trip()", "phong-choi": "G.arcade()", "bo-me": "G.parents()", "tu-sach": "G.stories()",
@@ -25,19 +29,19 @@ SCREENS = {
 MEASURE = """() => { const out = [];
  for (const b of document.querySelectorAll('button')) { const r = b.getBoundingClientRect(); if (!r.width || b.closest('[hidden]')) continue;
    const name = b.className + '/' + (b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 20);
-   if (b.matches('.pot, .good, .stop, .go, .do-it, .kid-pic, .back-btn, .home-btn') && (r.width / r.height > 1.3 || r.height / r.width > 1.3)) out.push('méo: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+   if (b.matches('.pot, .good, .stop, .go, .do-it, .gauge, .kid-pic, .back-btn, .home-btn') && (r.width / r.height > 1.15 || r.height / r.width > 1.15)) out.push('méo: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
    const i = b.querySelector('img'); if (i) { const q = i.getBoundingClientRect(); if (q.width < 14 || q.height < 14 || !i.naturalWidth) out.push('hình mất: ' + name + ' ' + Math.round(q.width) + 'x' + Math.round(q.height)); else if (q.width < Math.min(r.width, r.height) * .3 && !b.classList.contains('cover')) out.push('hình quá nhỏ: ' + name); }
    if (r.top < innerHeight && r.bottom > 0 && !b.matches('.prop, .hider, .bubble') && (r.left < -4 || r.right > innerWidth + 4)) out.push('tràn ngang: ' + name);
-   if (b.matches('.good, .go, .dock-btn, .dock-go, .home-btn, .back-btn, .choice, .pot, .bar-key, .do-it, .room-tab, .fridge .ware, .tool') && r.bottom > innerHeight + 4) out.push('tràn dưới: ' + name);
+   if (b.matches('.good, .go, .dock-btn, .dock-go, .home-btn, .back-btn, .choice, .pot, .bar-key, .do-it, .gauge, .way-card, .fridge .ware, .tool') && r.bottom > innerHeight + 4) out.push('tràn dưới: ' + name);
    if ((r.width < 34 || r.height < 34) && !b.closest('.parents')) out.push('nút quá bé: ' + name + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
- for (const b of document.querySelectorAll('.purse, .level, .hearts, .goal')) { const r = b.getBoundingClientRect(); if (r.width && (r.left < 0 || r.right > innerWidth)) out.push('tràn ngang: ' + b.className); }
+ for (const b of document.querySelectorAll('.purse, .level, .growth, .goal, .uses, .coach-words, .earn-say')) { const r = b.getBoundingClientRect(); if (r.width && (r.left < 0 || r.right > innerWidth)) out.push('tràn ngang: ' + b.className); }
  if (document.documentElement.scrollWidth > innerWidth + 1) out.push('trang cuộn ngang'); return [...new Set(out)]; }"""
 
 
 async def main():
     bad = 0
     async with async_playwright() as p:
-        b = await p.chromium.launch(channel="chrome")
+        b = await (p.webkit.launch() if SAFARI else p.chromium.launch(channel="chrome"))
 
         async def one(tag, size):
             nonlocal bad

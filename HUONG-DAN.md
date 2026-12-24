@@ -11,7 +11,9 @@ Khi đó có thể "Thêm vào màn hình chính" và chơi được cả lúc m
 ## Trong app có gì
 
 - **Làng của Bô** (màn hình chính): con vật, cây, xe bé mua về đặt ở đây, kéo đi đâu cũng được, kéo xuống thanh dưới là trả lại lấy lúa.
-- **Nhà của Bô** (chạm vào ngôi nhà hoặc bong bóng cạnh đầu Bô): Bô lúc thì đói, buồn ngủ, mắc vệ sinh, lấm bẩn hay thèm làm bánh, nhìn mặt là biết. Bé nghe Bô nói tiếng Anh rồi cho ăn đúng món, tắt đèn cho ngủ, xả nước rửa tay, cọ đúng chỗ, bỏ đúng thứ vào bánh. Chăm 5 lần đầy 5 tim, Bô tặng 25 lúa. Chăm xong khoảng một phút sau Bô mới cần việc khác. Bật "Thu giọng bé" trong góc bố mẹ thì có thêm micro để Bô nhại lời bé.
+- **Nhà của Bô** (chạm vào ngôi nhà hoặc bong bóng cạnh đầu Bô): nuôi Bô như nuôi thú. Sáu vòng tròn ở dưới (ăn, uống, vệ sinh, tắm, ngủ, chơi) vơi dần khi bé chơi; vòng nào dưới một nửa là Bô đòi, nhìn mặt là biết. Bé phải nghe hiểu tiếng Anh mới chăm đúng: đưa đúng món, cọ đúng chỗ, ném đúng quả bóng. Đói nhiều thì phải ăn mấy món mới no. Ăn 8 lúa, uống 5, tắm 6, làm bánh 15; vệ sinh, ngủ, chơi thì không mất lúa.
+- **Bô lớn lên**: năm nấc, từ nghé con mặc bỉm tới trâu lớn sừng dài đeo chuông, sau 8, 25, 60 và 120 lần chăm. Mỗi lần lớn được tặng 50 lúa. Bé nghỉ mấy hôm thì Bô chỉ đói và nhớ bé, không ốm, không bé lại. Mức vơi, giá và số lần chăm chỉnh ở đầu `js/pet.js`.
+- **Kiếm lúa** (chạm ô lúa có dấu +, hoặc tự hiện khi hết lúa): chỉ cho bé bốn cách kiếm lúa và lúa dùng để làm gì, có lời dặn tiếng Việt. Kiếm xong thì đưa bé về đúng chỗ đang chăm dở. Lần đầu vào nhà có bàn tay chỉ từng chỗ.
 - **Chợ** (thanh dưới, hoặc chạm vào ô đếm lúa): nơi tiêu lúa. Có đồ cho làng (từ bé đã học), đồ cho Bô mặc, nhà mới, vùng đất mới. Món chưa đủ lúa thì thành món để dành, thanh màu cam cho thấy còn thiếu bao nhiêu.
 - **Nút đỏ ở giữa** (hành trình hôm nay): dẫn bé đi 5 chặng: bài học, một trò chơi, một trò làm bằng tay, một chuyện, rồi mở rương kho báu. Mỗi ngày một hành trình mới, mỗi rương một kho báu chưa có (15 món, xem ở đầu sổ sticker).
 - **Học**: gặp từ, nghe rồi tìm, trò nhỏ, nói theo, mở quà.
@@ -44,6 +46,7 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 | `js/progress.js` | Lịch ôn, giới hạn giờ chơi, dữ liệu được lưu |
 | `js/play.js` | Các hoạt động trong bài học |
 | `js/village.js`, `js/house.js`, `js/market.js` | Làng, nhà và các nhu cầu của Bô, chợ |
+| `js/pet.js`, `js/rice.js` | Các mức no, khát… và tuổi của Bô; màn Kiếm lúa và bàn tay chỉ dẫn |
 | `js/journey.js` | Hành trình hôm nay, phòng trò chơi |
 | `js/kids.js` | Hồ sơ từng bé |
 | `js/games.js`, `js/hands.js`, `js/stories.js` | Chạy, bán hàng, tìm đêm; tô chữ, tô màu, mê cung, đàn hát; đọc chuyện |
@@ -55,12 +58,12 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 ## Sửa và đưa bản mới lên
 
 1. Từ mới: thêm dòng vào `js/data.js`, tên hình vào `tools/pictures.json`, chạy `python tools/get_pictures.py`. Chuyện mới: thêm vào `js/story-data.js`.
-2. Tạo tiếng: `python tools/make_audio.py <thư mục giọng đọc>` (cách tải giọng ghi ở đầu file). Đổi bài hát thì chạy `python tools/make_songs.py <thư mục giọng đọc> <mã bài>` trước.
+2. Tạo tiếng: `python tools/make_audio.py <thư mục giọng đọc>` (cách tải giọng ghi ở đầu file). Đổi bài hát thì chạy `python tools/make_songs.py <thư mục giọng đọc> <mã bài>` trước. Đổi lời dặn tiếng Việt thì chạy `python tools/make_vi.py <file giọng>` trước.
 3. Tăng số `CACHE` trong `sw.js` và số `?v=` trong `index.html`.
-4. Kiểm thử: `python tests/play_all.py`, `python tests/play_games.py` và `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy).
+4. Kiểm thử: `python tests/play_all.py`, `python tests/play_games.py`, `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy) và `python tests/letters.py` (tô 52 chữ trên nhân Safari của iPad, viết liền tay).
 5. Đẩy lên GitHub, trang tự cập nhật sau khoảng một phút.
 
 ## Nguồn
 
-Hình: Fluent Emoji 3D, Microsoft (MIT). Giọng đọc: tạo bằng Kokoro-82M (Apache 2.0).
+Hình: Fluent Emoji 3D, Microsoft (MIT). Giọng đọc: tạo bằng Kokoro-82M (Apache 2.0). Lời dặn tiếng Việt: Piper, giọng VAIS-1000 (CC BY 4.0).
 Phông chữ: Grandstander và Andika (SIL OFL). Nghé Bô vẽ riêng cho dự án này.

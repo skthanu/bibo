@@ -36,8 +36,34 @@ window.BIBO_EXTRA = {
  "cakeready": "The cake is ready!",
  "tickle": "Hee hee! That tickles!",
  "love": "I love you!",
- "talktome": "Talk to me!"
+ "talktome": "Talk to me!",
+ "thirsty": "I'm thirsty!",
+ "bored": "I'm bored. Let's play ball!",
+ "more": "More, please!",
+ "full": "I'm full! No more, thank you!",
+ "fun": "Yay! That was so much fun!",
+ "sad": "I miss you! Please take care of me!",
+ "needrice": "Oh no! We need more rice! Let's learn and play!",
+ "grow": "Look at me! I'm bigger now!",
+ "baby": "Hello! I'm a baby buffalo! Please take care of me!"
 },
+"guide": {
+ "care": "Bô còn bé lắm! Bé chăm Bô mỗi ngày để Bô lớn nhé!",
+ "bars": "Vòng tròn nào sắp cạn là Bô đang cần cái đó.",
+ "rice": "Đây là lúa. Lúa dùng để mua đồ ăn, nước uống và xà phòng cho Bô.",
+ "feed": "Bé nghe xem Bô muốn món gì, rồi chạm vào món đó nhé!",
+ "earn": "Muốn có thêm lúa thì bé học bài, chơi trò chơi, hoặc nghe kể chuyện nhé!",
+ "norice": "Hết lúa mất rồi! Bé học bài hoặc chơi trò chơi để kiếm lúa cho Bô nhé!",
+ "enough": "Có lúa rồi! Mình về chăm Bô thôi!",
+ "grow": "Bô lớn thêm rồi! Cảm ơn bé đã chăm Bô!"
+},
+"drinks": [
+ {"id": "food-milk", "en": "milk", "vi": "sữa", "say": "I want some milk, please."},
+ {"id": "drink-water", "en": "water", "vi": "nước", "say": "I want some water, please."},
+ {"id": "drink-juice", "en": "juice", "vi": "nước ép", "say": "I want some juice, please."},
+ {"id": "drink-coconut", "en": "coconut", "vi": "quả dừa", "say": "I want a coconut, please."}
+],
+"balls": {"red": "#e8353f", "blue": "#2f6bff", "yellow": "#ffc61a", "green": "#1fa35b", "orange": "#ff7a2f", "purple": "#8a3ffc"},
 "letters": [
  {"ch": "A", "pic": "fruits-apple", "en": "apple", "text": "A is for apple!", "say": "Eigh is for apple!"},
  {"ch": "B", "pic": "toys-ball", "en": "ball", "text": "B is for ball!"},

@@ -3,17 +3,17 @@
 self.window = self;
 importScripts("js/data.js", "js/extra-data.js");
 
-const CACHE = "bibo-7";
+const CACHE = "bibo-8";
 const D = self.BIBO_DATA, X = self.BIBO_EXTRA;
 const words = D.topics.flatMap(t => t.lessons.flat());
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css",
-  ...["data", "extra-data", "story-data", "shapes", "progress", "sound", "ui", "kids", "play", "village", "house", "market", "games", "hands", "stories", "journey", "ai", "parents", "app"].map(f => `js/${f}.js`),
+  ...["data", "extra-data", "story-data", "shapes", "progress", "pet", "sound", "ui", "kids", "play", "village", "house", "market", "rice", "games", "hands", "stories", "journey", "ai", "parents", "app"].map(f => `js/${f}.js`),
   ...["grandstander", "andika", "andika-bold"].map(f => `fonts/${f}.woff2`),
-  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay", "games", "pencil", "paint", "maze", "song", "market", "meadow"].map(f => `img/ui-${f}.webp`),
+  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay", "games", "pencil", "paint", "maze", "song", "market", "meadow", "point"].map(f => `img/ui-${f}.webp`),
   ...["bed", "toilet", "bath", "soap", "sponge", "lamp", "bubbles", "paper", "bowl", "plant", "window", "mirror", "zzz", "pan"].map(f => `img/pet-${f}.webp`),
   "img/icon-192.png",
-  ...new Set([...words, ...X.treasures, ...X.market].map(w => w.id).concat(X.letters.map(l => l.pic), X.songs.flatMap(s => s.cast)).map(id => `img/${id}.webp`)),
+  ...new Set([...words, ...X.treasures, ...X.market, ...X.drinks].map(w => w.id).concat(X.letters.map(l => l.pic), X.songs.flatMap(s => s.cast)).map(id => `img/${id}.webp`)),
 ];
 
 // Tiếng được tải gộp trong audio/pack.json (base64) rồi bung ra từng file. Không tải lẻ từng mp3,
