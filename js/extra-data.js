@@ -46,7 +46,20 @@ window.BIBO_EXTRA = {
  "needrice": "Oh no! We need more rice! Let's learn and play!",
  "grow": "Look at me! I'm bigger now!",
  "baby": "Hello! I'm a baby buffalo! Please take care of me!",
- "newpet": "Hello! I'm your new pet! Please take care of me!"
+ "newpet": "Hello! I'm your new pet! Please take care of me!",
+ "hero": "Superhero time! Choose your color!",
+ "monster": "Oh no! A monster!",
+ "another": "Look! Another monster!",
+ "boss": "Wow! It's the big boss!",
+ "taptap": "Tap, tap, tap!",
+ "block": "Look out! Block it!",
+ "charge": "Super power! Tap, tap, tap!",
+ "friends": "Okay, okay! You win! Let's be friends!",
+ "saved": "You saved the village! You are a superhero!",
+ "punch": "Punch!",
+ "kick": "Kick!",
+ "spin": "Spin around!",
+ "jump": "Jump!"
 },
 "guide": {
  "care": "Bô còn bé lắm! Bé chăm Bô mỗi ngày để Bô lớn nhé!",
@@ -77,7 +90,12 @@ window.BIBO_EXTRA = {
  "shadows": "Bé kéo từng hình vào đúng cái bóng của nó nhé!",
  "pets": "Bé muốn nuôi bạn nào? Để dành đủ lúa thì bé đón bạn ấy về nhà nhé!",
  "petnew": "Bé có thú cưng mới rồi! Bé nhớ cho bạn ấy ăn, uống, tắm và chơi mỗi ngày để bạn ấy lớn nhé!",
- "petgrow": "Bạn ấy lớn thêm một cấp rồi! Bé chăm giỏi quá!"
+ "petgrow": "Bạn ấy lớn thêm một cấp rồi! Bé chăm giỏi quá!",
+ "herosuit": "Bé chọn một màu áo để Bô biến thành siêu nhân nhé!",
+ "hero": "Bé nghe từ tiếng Anh, rồi chạm vào hình đúng để Bô đánh quái vật nhé!",
+ "heromash": "Quái vật chóng mặt rồi! Bé chạm thật nhanh vào quái vật nào!",
+ "heroblock": "Quái vật ném đất kìa! Bé chạm vào cục đất để đỡ nhé!",
+ "herosuper": "Bé chạm liên tục vào ngôi sao để nạp siêu năng lượng nào!"
 },
 "pets": [
  {"id": "mate-puppy", "en": "puppy", "vi": "cún con", "price": 60, "say": "A puppy!"},

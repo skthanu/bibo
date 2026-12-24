@@ -34,7 +34,7 @@
   addEventListener("contextmenu", e => { if (e.target.closest("button, img")) e.preventDefault(); });
 
   // iPad có lúc vẫn kéo cả trang khi bé đang rê ngón tay trong trò chơi, làm đứt nét.
-  document.addEventListener("touchmove", e => { if (e.cancelable && e.target.closest && e.target.closest(".letter, .maze-board, .track-view, .pad, .coach, .night-game, .room-stage, .prop, .piece, .bar-key")) e.preventDefault(); }, { passive: false });
+  document.addEventListener("touchmove", e => { if (e.cancelable && e.target.closest && e.target.closest(".letter, .maze-board, .track-view, .pad, .coach, .hero-game, .night-game, .room-stage, .prop, .piece, .bar-key")) e.preventDefault(); }, { passive: false });
 
   // place: màn "chỗ đứng" (làng, bậc thang, phòng trò chơi…) mà nút Quay lại có thể đưa bé về. Màn không có place là một lượt chơi.
   function show(el, { play = false, place = null, tune = place ? "village" : null } = {}) {

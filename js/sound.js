@@ -119,16 +119,23 @@
     ding: () => { tone(1568, 0, .7, "sine", .2); tone(3136, 0, .4, "sine", .06); },
     plop: () => { tone(700, 0, .1, "sine", .25, 180); tone(240, .12, .16, "sine", .2, 420); },
     flush: () => hiss(1.5),
+    punch: () => { hiss(.16, 1500, 200, .5, .005); tone(190, 0, .16, "sine", .4, 55); },
+    jab: () => { hiss(.08, 1900, 500, .3, .004); tone(260, 0, .09, "sine", .25, 90); },
+    boom: () => { hiss(1.1, 1100, 60, .6, .01); tone(120, 0, .8, "sine", .45, 32); },
+    whoosh: () => hiss(.3, 500, 2600, .16, .1),
+    zap: () => { tone(220, 0, 1.1, "sawtooth", .08, 1400); tone(110, 0, 1.1, "square", .05, 700); hiss(1.1, 900, 3800, .16, .2); },
+    shield: () => { tone(988, 0, .35, "triangle", .2); tone(1480, .03, .4, "sine", .1); },
+    morph: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .06, .3, "sawtooth", .05)),
     star: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .11, .4, "triangle", .15)),
   };
 
-  // Tiếng nước xả: tiếng xì, trầm dần.
-  function hiss(len) {
+  // Tiếng xì, trầm dần (nước xả, gió, tiếng đấm, tiếng nổ).
+  function hiss(len, from = 2600, to = 260, vol = .22, rise = .15) {
     const n = Math.floor(ctx.sampleRate * len), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime;
-    s.buffer = buf; f.type = "lowpass"; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(260, t + len);
-    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.22, t + .15); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    s.buffer = buf; f.type = "lowpass"; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + rise); g.gain.exponentialRampToValueAtTime(.0001, t + len);
     s.connect(f).connect(g).connect(ctx.destination); s.start(t);
   }
 
@@ -145,6 +152,7 @@
   const TUNES = {
     village: { bpm: 92, chords: [C, Am, F, G, C, Am, F, C], lead: [76, 0, 79, 0, 76, 0, 72, 0, 74, 0, 76, 74, 72, 0, 0, 0, 69, 0, 72, 0, 74, 0, 76, 0, 74, 0, 0, 0, 0, 0, 67, 0, 76, 0, 79, 0, 81, 0, 79, 0, 76, 0, 74, 76, 72, 0, 0, 0, 69, 0, 72, 0, 74, 0, 72, 0, 72, 0, 0, 0, 0, 0, 0, 0] },
     play: { bpm: 122, chords: [C, Am, F, G, C, Am, G, C], lead: [72, 76, 79, 0, 76, 79, 84, 0, 81, 0, 79, 0, 76, 0, 74, 0, 77, 81, 84, 0, 81, 0, 77, 0, 79, 0, 79, 76, 74, 0, 0, 0, 72, 76, 79, 0, 76, 79, 84, 0, 81, 0, 79, 0, 76, 0, 79, 0, 77, 0, 74, 0, 71, 0, 74, 0, 72, 0, 0, 72, 72, 0, 0, 0] },
+    battle: { bpm: 140, drive: 1, chords: [Am, F, G, Am, Am, F, G, C], lead: [69, 0, 69, 72, 76, 0, 72, 0, 77, 0, 76, 74, 72, 0, 69, 0, 71, 0, 71, 74, 79, 0, 74, 0, 76, 0, 72, 0, 69, 0, 0, 0, 81, 0, 81, 79, 76, 0, 72, 0, 77, 0, 77, 76, 72, 0, 77, 0, 79, 0, 74, 0, 71, 74, 79, 0, 84, 0, 79, 76, 72, 0, 0, 0] },
   };
   let band = null, tune = null, allowed = true, step = 0, due = 0;
   function duck(on) { if (band) band.gain.setTargetAtTime(on ? .18 : 1, ctx.currentTime, on ? .04 : .35); }
@@ -165,6 +173,7 @@
       if (k === 0) pluck(chord[0], due, .9, .05, "triangle");
       if (k === 4) pluck(chord[1], due, .6, .03, "triangle");
       if (k % 4 === 2) pluck(chord[2], due, .3, .018, "sine");
+      if (T.drive && k % 2 === 0) pluck(chord[0], due, .16, .04, "square");
       due += len; step++;
     }
   }, 120);

@@ -3,6 +3,7 @@
   const { h, pic, calf, icon, nav, tint } = root.UI;
   const { talk, fx } = root.Sound;
   const GAMES = [
+    { id: "hero", en: "Superhero", vi: "Siêu nhân", pic: "hero-bo", color: "#FF8A7A" },
     { id: "run", en: "Run", vi: "Nghé chạy", pic: "vehicles-bike", color: "#8FD14F" },
     { id: "maze", en: "Maze", vi: "Mê cung", pic: "ui-maze", color: "#52D3E6" },
     { id: "shop", en: "Shop", vi: "Bán hàng", pic: "ui-shop", color: "#FF93BC" },
@@ -11,13 +12,13 @@
     { id: "trace", en: "Letters", vi: "Tô chữ", pic: "ui-pencil", color: "#FFD533" },
     { id: "song", en: "Songs", vi: "Đàn hát", pic: "ui-song", color: "#B3A6FF" },
   ];
-  const BRAINY = ["run", "maze", "shop", "night"], HANDY = ["paint", "trace", "song"];
+  const BRAINY = ["run", "maze", "shop", "night", "hero"], HANDY = ["paint", "trace", "song"];
   // Vị trí từng chặng, % màn hình: khi cầm ngang và khi cầm dọc.
   const WIDE = [[11, 70], [31, 46], [51, 70], [70, 44], [89, 66]], TALL = [[27, 85], [70, 70], [30, 54], [70, 38], [36, 21]];
 
   function plan(state, today) {
     if (!state.trip || state.trip.day !== today)
-      state.trip = { day: today, done: 0, seen: 0, stops: ["lesson", BRAINY[today % 4], HANDY[today % 3], "story", "chest"] };
+      state.trip = { day: today, done: 0, seen: 0, stops: ["lesson", BRAINY[today % 5], HANDY[today % 3], "story", "chest"] };
     return state.trip;
   }
 

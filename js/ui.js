@@ -18,7 +18,7 @@
   }
 
   // Thú cưng (mã "mate-…") vẽ ngay trong app nên không có file hình riêng.
-  const pic = (id, cls = "", age = 0) => h("img" + cls, { src: id.startsWith("mate-") ? picture(id.slice(5), age) : `img/${id}.webp`, alt: "", draggable: "false" });
+  const pic = (id, cls = "", age = 0) => h("img" + cls, { src: id.startsWith("mate-") ? picture(id.slice(5), age) : id === "hero-bo" ? flat(buildHero("bo", "#E8353F", false), "-24 -4 284 330") : `img/${id}.webp`, alt: "", draggable: "false" });
 
   // Trộn màu với đen (k < 0) hoặc trắng (k > 0).
   function shade(hex, k) {
@@ -73,7 +73,7 @@
     "aria-hidden": "true", html: build(age, (FACES[mood] || "") + wear(UI.look.eyes) + wear(UI.look.head), mood === "dirty" ? MUD : "") });
 
   // Bản ảnh để vẽ lên canvas hoặc đặt vào thẻ img. box: thú cưng tai dài hơn khung nên cần chừa chỗ.
-  const flat = (svg, box = "0 0 240 250") => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace('<svg viewBox="0 0 240 250"', `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="500" viewBox="${box}"`).replace(">", "><style>.mouth-open,.eyes-shut{display:none}</style>"));
+  const flat = (svg, box = "0 0 240 250") => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace(/<svg viewBox="[^"]*"/, `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="500" viewBox="${box}"`).replace(">", "><style>.mouth-open,.eyes-shut{display:none}</style>"));
   const calfImage = () => Object.assign(new Image(), { src: flat(build(UI.look.age)) });
 
   /* ----- Thú cưng: cùng dáng ngồi, cùng nét mặt với Bô, khác màu, tai và đuôi. ear: chỗ cọ tai khi tắm (%). g: cỡ tai, sừng, cánh theo tuổi ----- */
@@ -119,6 +119,24 @@
   const mate = (kind, mood = "", age = 0) => !MATES[kind] ? calf(mood, age) : h("div.calf.mate" + (mood ? "." + mood : ""), { "aria-hidden": "true", html: buildMate(kind, age, FACES[mood], mood === "dirty" ? MUD : "") });
   const picture = (kind, age = 0) => MATES[kind] ? flat(buildMate(kind, age), "-18 -36 276 288") : flat(build(age), "-10 -10 260 262");
 
+  /* ----- Siêu nhân: đầu của Bô hoặc thú cưng trên thân mặc áo choàng. Tay, chân là nhóm riêng để CSS cử động (xoay quanh vai, hông) ----- */
+  function buildHero(kind, suit, hat = true) {
+    const K = MATES[kind], dark = shade(suit, -.24), deep = shade(suit, -.42), light = shade(suit, .35), horn = AGE[UI.look.age][0];
+    const top = K ? `${K.ears(1)}<path d="M120 28c44 0 66 26 66 66 0 48-26 78-66 78s-66-30-66-78c0-40 22-66 66-66z" fill="${K.head}"/>${K.face}`
+      : (horn ? `<path ${about(76, 48, horn)} d="${HORN[0]}" fill="#FFE9B8"/><path ${about(164, 48, horn)} d="${HORN[1]}" fill="#FFE9B8"/>` : "") + HEAD;
+    const arm = (cls, x, k) => `<g class="${cls}"><path d="M${x} 192q${10 * k} 18 ${6 * k} 36" fill="none" stroke="${dark}" stroke-width="23" stroke-linecap="round"/><path d="M${x + 6 * k - 13} 222h26v10h-26z" fill="#FFC61A"/><circle cx="${x + 6 * k}" cy="243" r="18" fill="#fff"/><path d="M${x + 6 * k - 9} 249q9 6 18 0" fill="none" stroke="#C9D3E6" stroke-width="4" stroke-linecap="round"/></g>`;
+    const leg = (cls, x) => `<g class="${cls}"><path d="M${x} 252v38" stroke="${dark}" stroke-width="28" stroke-linecap="round"/><path d="M${x - 15} 282h29c14 2 20 12 20 28h-49z" fill="#fff"/><path d="M${x - 15} 282h29v8h-29z" fill="#FFC61A"/></g>`;
+    return `<svg viewBox="0 0 240 320"><path class="cape" d="M88 174C52 196 14 236-18 296c22-6 38 6 58-2 20 10 44 6 64-4 14 4 30 0 40-8l12-106z" fill="${deep}"/>
+      ${leg("leg-l", 100)}${leg("leg-r", 140)}
+      <path d="M82 180q38-16 76 0c6 26 4 52-4 74q-34 14-68 0c-8-22-10-48-4-74z" fill="${suit}"/><path d="M85 242q35 12 70 0l-2 14q-33 12-66 0z" fill="#fff"/><path d="M108 243h24v17h-24z" fill="#FFC61A"/>
+      <path d="M120 190l8 15 17 3-12 12 2 17-15-8-15 8 2-17-12-12 17-3z" fill="#FFC61A" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+      ${arm("arm-l", 84, -1)}
+      <g class="calf-head">${top}<path d="M50 86C52 60 94 56 120 74 146 56 188 60 190 86c2 30-30 38-50 24q-20-12-40 0c-20 14-52 6-50-24z" fill="${suit}" stroke="${light}" stroke-width="4"/>
+        <ellipse cx="88" cy="88" rx="19" ry="21" fill="#fff"/><ellipse cx="152" cy="88" rx="19" ry="21" fill="#fff"/>${FEATURES}<path d="M66 60l38 14M174 60l-38 14" stroke="${deep}" stroke-width="8" stroke-linecap="round"/>${hat && !K ? wear(UI.look.head) : ""}</g>
+      ${arm("arm-r", 156, 1)}</svg>`;
+  }
+  const fighter = (kind, suit) => h("div.calf.fighter", { "aria-hidden": "true", html: buildHero(kind, suit) });
+
   const BODY = `
     <path d="M62 244c-10-54 14-92 58-92s68 38 58 92z" fill="#66779F"/>
     <path d="M92 244c-4-36 6-58 28-58s32 22 28 58z" fill="#8E9DC0"/>
@@ -154,5 +172,5 @@
     h("button.back-btn", { "aria-label": "Quay lại", onclick: () => { root.Sound.fx("tap"); app.back(); } }, icon("back")),
     home && h("button.home-btn", { "aria-label": "Về làng", onclick: () => { root.Sound.fx("tap"); app.village(); } }, pic("ui-home"))];
 
-  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, mate, MATES, icon, look, FIT };
+  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, mate, MATES, fighter, icon, look, FIT };
 })(window);

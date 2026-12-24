@@ -15,7 +15,7 @@ window.requestAnimationFrame = f => raf(() => { const n = performance.now(); fak
 """
 SEED = """(extra) => { const s = Progress.fresh(), d = Progress.dayOf(new Date());
  for (const t of BIBO_DATA.topics) { s.lessons[t.id + '-0'] = d - 1; t.lessons[0].forEach(w => Progress.learn(s, w.id, d - 1)); }
- s.rice = 200; s.settings.limit = 0; s.told = Object.fromEntries('house run shop night trace paint maze song whole find pairs bubbles shadows pets petgoal'.split(' ').map(k => [k, 1])); Object.assign(s, extra); localStorage.bibo = JSON.stringify(s); }"""
+ s.rice = 200; s.settings.limit = 0; s.told = Object.fromEntries('house run shop night trace paint maze song whole find pairs bubbles shadows pets petgoal hero herosuit heromash heroblock herosuper'.split(' ').map(k => [k, 1])); Object.assign(s, extra); localStorage.bibo = JSON.stringify(s); }"""
 bad = []
 
 
@@ -59,6 +59,8 @@ async def games(browser, url, name, levels, size):
         if (name === 'trace' && p.path) { const s = p.path.ownerSVGElement, m = s.getScreenCTM(), to = l => { const q = p.path.getPointAtLength(l); return [q.x * m.a + m.e, q.y * m.d + m.f]; };
           at(s, 'pointerdown', ...to(0)); for (let l = 0; l <= p.len + 6; l += 6) at(s, 'pointermove', ...to(Math.min(l, p.len))); at(s, 'pointerup', 0, 0); }
         if (name === 'paint') { const go = document.querySelector('.game-go'); if (!go) return; if (p.free) go.click(); else if (p.want) { document.querySelector(`.pot[aria-label=${p.want.color}]`).click(); document.querySelector(`.thing[data-id=${p.want.id}] .f`).dispatchEvent(new MouseEvent('click', { bubbles: true })); } }
+        if (name === 'hero') { const el = p.phase === 'suit' ? document.querySelector('.suit') : p.want ? document.querySelector(`.orb[aria-label="${p.want}"]`) : null; if (el) el.click();
+          const q = { mash: '.foe', charge: '.charge', block: '.mudball' }[p.phase], b = q && document.querySelector(q); if (b) { const r = b.getBoundingClientRect(); at(b, 'pointerdown', r.x + r.width / 2, r.y + r.height / 2); } }
         if (name === 'maze' && p.step != null) CTX.go(p.step);
         if (name === 'song' && p.next != null) at(document.querySelectorAll('.bar-key')[p.next], 'pointerdown', 0, 0);
       }, 60) }""", name)
@@ -69,6 +71,57 @@ async def games(browser, url, name, levels, size):
         return
     s = await pg.evaluate("JSON.parse(localStorage.bibo)")
     check(f"{name} cấp {levels}: thắng, có lúa, lên cấp", s["rice"] > before and s["levels"][name] == levels + 1 and not pg.errs, f"+{s['rice'] - before} lúa {pg.errs}")
+    await pg.context.close()
+
+
+async def hero_slow(browser, url):
+    """Bé chạm sai và để yên: không bao giờ thua, sai hai lần thì hình đúng sáng lên; rời giữa trận thì trận dừng hẳn."""
+    pg = await fresh(browser, url, {"pets": [{"kind": k, "love": 0, "pet": None, "petAt": 0, "need": None, "wish": None, "needAt": 0, "needs": 0} for k in ("puppy", "panda")]}, (390, 844))
+    await pg.evaluate("void G.play('hero')")
+    await pg.wait_for_function("CTX.probe().phase === 'suit'")
+    await pg.evaluate("document.querySelector('.suit[aria-label=green]').click()")
+    await pg.wait_for_function("CTX.probe().want")
+    wrong = "() => { const p = CTX.probe(); if (!p.want) return; const o = [...document.querySelectorAll('.orb')].find(b => b.word.en !== p.want); if (o) { o.click(); o.click(); } }"
+    await pg.evaluate(wrong)
+    hint = await pg.evaluate("document.querySelector('.orb.hint').word.en === CTX.probe().want")
+    crew = await pg.locator(".crew .fighter").count()
+    seen = await pg.evaluate("""() => new Promise(end => { const seen = new Set(); const t = setInterval(() => {
+        if (document.querySelector('.finish')) { clearInterval(t); return end([...seen]); }
+        const p = CTX.probe && CTX.probe(); if (!p) return; if (document.querySelector('.fighter.ouch')) seen.add('ouch'); if (p.phase) seen.add(p.phase);
+        if (p.want) { [...document.querySelectorAll('.orb')].filter(b => b.word.en !== p.want).forEach(b => b.click()); document.querySelector(`.orb[aria-label="${p.want}"]`).click(); }
+        if (p.phase === 'charge') document.querySelector('.charge').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 1, clientY: 1 }));
+      }, 60); })""")
+    s = await pg.evaluate("JSON.parse(localStorage.bibo)")
+    check("siêu nhân: sai và không đỡ bùn vẫn tới cuối, có lúa, chưa lên cấp, nhớ màu áo, thú cưng vào đội", hint and crew == 2 and "ouch" in seen and "charge" in seen and s["rice"] > 200 and "hero" not in s["levels"] and s["suit"] == "green" and not pg.errs, f"{seen} {crew} {s['levels']} {pg.errs}")
+    for when in ("CTX.probe().phase === 'suit'", "CTX.probe().want", "document.querySelector('.me-spot[class*=m-]')"):
+        await pg.evaluate("void G.play('hero')"); await pg.wait_for_function("CTX.probe().phase === 'suit'")
+        if "suit" not in when:
+            await pg.evaluate("document.querySelector('.suit').click()"); await pg.wait_for_function("CTX.probe().want")
+        if "me-spot" in when:
+            await pg.evaluate("document.querySelector(`.orb[aria-label=\"${CTX.probe().want}\"]`).click()")
+        await pg.wait_for_function(when); await pg.evaluate("document.querySelector('.back-btn').click()"); await pg.wait_for_timeout(900)
+    check("siêu nhân: quay lại giữa trận thì dừng hẳn, không lỗi", await pg.locator(".hero-game, .finish").count() == 0 and not pg.errs, str(pg.errs))
+    await pg.context.close()
+
+
+async def hero_teach(browser, url):
+    """Lần đầu: năm lần chỉ tay (chọn áo, chạm hình, đánh liên hoàn, đỡ bùn, nạp sức mạnh), chạm thật vào chỗ sáng là qua; ván sau không chỉ nữa."""
+    pg = await fresh(browser, url, {"told": {"house": 1}}, (820, 1180))
+    await pg.evaluate("void G.play('hero')")
+    said = []
+    for _ in range(900):
+        if await pg.locator(".finish").count():
+            break
+        c = await pg.evaluate("(() => { const c = document.querySelector('.coach'), o = document.querySelector('.coach-hole'); if (!c || !c.querySelector('.coach-words').textContent) return null; const r = o.getBoundingClientRect(); return [c.querySelector('.coach-words').textContent, r.x + r.width / 2, r.y + r.height / 2]; })()")
+        if c:
+            said += [c[0]] if c[0] not in said else []
+            await pg.mouse.click(c[1], c[2])
+        else:
+            await pg.evaluate("""() => { const p = CTX.probe && CTX.probe(); if (!p) return; const el = p.phase === 'suit' ? document.querySelector('.suit') : p.want ? document.querySelector(`.orb[aria-label="${p.want}"]`) : null; if (el) return el.click();
+                const b = { mash: '.foe', charge: '.charge', block: '.mudball' }[p.phase], e = b && document.querySelector(b); if (e) { const r = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); } }""")
+        await pg.wait_for_timeout(40)
+    told = await pg.evaluate("Object.keys(JSON.parse(localStorage.bibo).told).filter(k => k.startsWith('hero')).length")
+    check("siêu nhân: lần đầu chỉ đủ năm bước rồi thôi", len(said) == 5 and told == 5 and await pg.locator(".finish").count() == 1 and not pg.errs, f"{len(said)} {told} {pg.errs}")
     await pg.context.close()
 
 
@@ -526,6 +579,7 @@ async def main():
                 "night1": games(b, file, "night", 1, (390, 844)), "night7": games(b, file, "night", 7, (844, 390)),
                 **{f"trace{l}": games(b, file, "trace", l, s) for l, s in ((1, (390, 844)), (2, (1180, 820)), (3, (844, 390)), (4, (390, 844)), (5, (390, 844)), (6, (1180, 820)), (7, (390, 844)), (8, (390, 844)), (9, (390, 844)), (10, (390, 844)))},
                 **{f"paint{l}": games(b, file, "paint", l, (390, 844)) for l in range(1, 7)},
+                "hero1": games(b, file, "hero", 1, (390, 844)), "hero3": games(b, file, "hero", 3, (844, 390)), "hero8": games(b, file, "hero", 8, (1180, 820)), "hero-slow": hero_slow(b, file), "hero-teach": hero_teach(b, file),
                 "maze1": games(b, file, "maze", 1, (390, 844)), "maze9": games(b, file, "maze", 9, (1180, 820)),
                 **{f"song{l}": games(b, file, "song", l, (390, 844)) for l in range(1, 7)},
                 **{f"house-{k}": house(b, file, k, s) for k, s in (("hungry", (390, 844)), ("thirsty", (390, 844)), ("bored", (1180, 820)), ("potty", (1180, 820)), ("dirty", (390, 844)), ("sleepy", (844, 390)), ("bake", (390, 844)))},

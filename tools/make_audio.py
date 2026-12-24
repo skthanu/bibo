@@ -106,6 +106,7 @@ def main():
         if not x["id"].startswith("food-"):  # sữa đã có trong bài học
             jobs += [(x["id"], x["en"].capitalize() + ".", .82), (x["id"] + "-say", x["say"], .88)]
     jobs += [("ball-" + c, f"Throw me the {c} ball!", .9) for c in more["balls"]]
+    jobs += [("power-" + c, f"{c.capitalize()} power!", .95) for c in more["balls"]]
     for s in more["songs"]:
         jobs += [(f"song-{s['id']}-{i}", x.get("say", x["text"].replace("·", "")), .85) for i, x in enumerate(s["lines"])]
     opts = ort.SessionOptions()
