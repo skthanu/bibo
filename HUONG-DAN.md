@@ -1,6 +1,6 @@
 # Bi Bô: bé học tiếng Anh
 
-Web cho bé 3–7 tuổi chưa biết đọc. Có 11 chủ đề, 22 bài, 89 từ, tất cả bằng hình và tiếng.
+Web cho bé 3–7 tuổi. Phần cơ bản cho bé chưa biết đọc: 11 chủ đề, 22 bài, 89 từ, tất cả bằng hình và tiếng. Phần **Lớp học** cho bé đã đọc được từ và nói thành câu: 7 chủ đề, 91 từ, 13 dạng bài, 18 bài thuyết trình.
 
 ## Mở lên chơi
 
@@ -21,6 +21,10 @@ Khi đó có thể "Thêm vào màn hình chính" và chơi được cả lúc m
 - **Học**: gặp từ, nghe rồi tìm, trò nhỏ, nói theo, mở quà.
 - **Trò chơi** (tám trò, đều có cấp độ): Siêu nhân (xem dưới), Nghé chạy (bấm một trong ba ô tròn dưới chân Bô, chạm thẳng vào hình, hoặc vuốt; sai liền mấy lần thì bàn tay chỉ giúp), Mê cung, Bán hàng, Tìm đêm, Tô màu, Tô chữ (A–Z rồi a–z), Đàn hát (6 bài). Đàn hát có hai cách chơi: từng câu, đàn chờ bé bấm đúng nốt; và cả bài, Bô hát chậm, bóng rơi xuống phím nào thì bé bấm phím đó. Xong một câu là chuyển sang cả bài được.
 - **Siêu nhân**: bé chọn màu áo, Bô biến hình và đấu ba quái vật, con cuối là trùm. Nghe từ tiếng Anh, chạm đúng hình thì Bô mới tung chiêu (punch, kick, spin around, jump); quái vật choáng thì chạm thật nhanh, nó ném bùn thì chạm cục bùn để đỡ, trùm thì chạm liên tục để nạp siêu năng lượng. Không có thua; quái vật thua thì cười và làm bạn. Từ cấp 3 hỏi cả câu và có bốn hình. Thú cưng của bé (tối đa ba con) mặc áo siêu nhân đứng cùng đội. Số quái vật, tốc độ ném bùn, quái vật mới chỉnh ở `js/hero.js`.
+- **Lớp học** (ngôi trường bên phải làng): bài khó hơn, theo kiểu bài bé làm ở lớp. Bảy chủ đề: Christmas, At the Beach, At the Zoo, Weather and Clothes, My Birthday, Jobs, My Day. Mỗi chủ đề có:
+  - **13 dạng bài**: thẻ từ, đố vui, nối từ với hình, lật thẻ, chữ còn thiếu, ghép chữ, tìm chữ ẩn, sơ đồ tư duy, câu cá chữ, xếp thành câu, cờ ba ô, đoán từ, leo tháp đố vui. Mỗi dạng ba cấp, chơi lại là lên cấp; làm đúng nhiều thì được ba sao.
+  - **Tập thuyết trình**: nghe cả bài, nói theo từng câu, điền từ còn thiếu, rồi lên sân khấu tự nói chỉ nhìn hình gợi ý (quên thì chạm con mắt). App không chấm phát âm; bố mẹ bật ghi âm thì bé nghe lại được giọng mình, bản ghi không lưu và không gửi đi đâu.
+  - Làm xong bài đầu tiên thì hành trình mỗi ngày tự chuyển sang bài của Lớp học và các trò chơi hỏi từ khó trước. Tắt ở góc Bố mẹ, mục "Bài nâng cao trong hành trình".
 - **Chuyện**: 6 chuyện tương tác có sẵn, thêm chuyện do AI soạn.
 
 Nút **Quay lại** (mũi tên đỏ) có ở mọi màn. Trong bài học và trong chuyện, nó lùi một bước; ở chỗ khác, nó về màn trước. Nút Back của điện thoại làm y như vậy.
@@ -54,6 +58,8 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 | `js/journey.js` | Hành trình hôm nay, phòng trò chơi |
 | `js/kids.js` | Hồ sơ từng bé |
 | `js/games.js`, `js/hands.js`, `js/stories.js` | Chạy, bán hàng, tìm đêm; tô chữ, tô màu, mê cung, đàn hát; đọc chuyện |
+| `js/class-data.js` | Từ, câu hỏi, bài thuyết trình của Lớp học |
+| `js/class.js`, `js/class-games.js`, `js/class-talk.js` | Lớp học: chọn chủ đề và tính sao; 13 dạng bài; tập thuyết trình |
 | `js/hero.js` | Trò siêu nhân và các quái vật |
 | `js/ai.js` | Kết nối OpenRouter, lọc câu trả lời |
 | `js/app.js`, `js/parents.js` | Nối các màn hình, góc bố mẹ |
@@ -62,10 +68,10 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 
 ## Sửa và đưa bản mới lên
 
-1. Từ mới: thêm dòng vào `js/data.js`, tên hình vào `tools/pictures.json`, chạy `python tools/get_pictures.py`. Chuyện mới: thêm vào `js/story-data.js`.
+1. Từ mới: thêm dòng vào `js/data.js`, tên hình vào `tools/pictures.json`, chạy `python tools/get_pictures.py`. Chuyện mới: thêm vào `js/story-data.js`. Chủ đề Lớp học: thêm vào `js/class-data.js`, tên hình vào `tools/pictures-class.json`; hình không có sẵn thì vẽ trong `tools/draw_pictures.py`.
 2. Tạo tiếng: `python tools/make_audio.py <thư mục giọng đọc>` (cách tải giọng ghi ở đầu file). Đổi bài hát thì chạy `python tools/make_songs.py <thư mục giọng đọc> <mã bài>` trước. Đổi lời dặn tiếng Việt thì chạy `python tools/make_vi.py <file giọng>` trước.
 3. Tăng số `CACHE` trong `sw.js` và số `?v=` trong `index.html`.
-4. Kiểm thử: `python tests/play_all.py`, `python tests/play_games.py`, `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy) và `python tests/letters.py` (tô 52 chữ trên nhân Safari của iPad, viết liền tay).
+4. Kiểm thử: `python tests/play_all.py`, `python tests/play_games.py`, `python tests/play_class.py` (chơi hết Lớp học), `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy) và `python tests/letters.py` (tô 52 chữ trên nhân Safari của iPad, viết liền tay).
 5. Đẩy lên GitHub, trang tự cập nhật sau khoảng một phút.
 
 ## Nguồn

@@ -1,26 +1,29 @@
 // Lưu toàn bộ ứng dụng vào máy để bé chơi được khi mất mạng.
 // Mỗi lần đổi hình, tiếng hoặc từ vựng: tăng số ở CACHE để máy của bé tải bản mới.
 self.window = self;
-importScripts("js/data.js", "js/extra-data.js");
+importScripts("js/data.js", "js/extra-data.js", "js/class-data.js");
 
-const CACHE = "bibo-10";
-const D = self.BIBO_DATA, X = self.BIBO_EXTRA;
+const CACHE = "bibo-11";
+const D = self.BIBO_DATA, X = self.BIBO_EXTRA, U = self.BIBO_CLASS.units;
 const words = D.topics.flatMap(t => t.lessons.flat());
 const FILES = [
-  "./", "index.html", "manifest.webmanifest", "css/style.css",
-  ...["data", "extra-data", "story-data", "shapes", "progress", "pet", "sound", "ui", "guide", "kids", "play", "village", "house", "market", "rice", "games", "hero", "hands", "stories", "journey", "ai", "parents", "app"].map(f => `js/${f}.js`),
+  "./", "index.html", "manifest.webmanifest", "css/style.css", "css/class.css",
+  ...["data", "extra-data", "class-data", "story-data", "shapes", "progress", "pet", "sound", "ui", "guide", "kids", "play", "village", "house", "market", "rice", "games", "class", "class-games", "class-talk", "hero", "hands", "stories", "journey", "ai", "parents", "app"].map(f => `js/${f}.js`),
   ...["grandstander", "andika", "andika-bold"].map(f => `fonts/${f}.woff2`),
-  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay", "games", "pencil", "paint", "maze", "song", "market", "meadow", "point"].map(f => `img/ui-${f}.webp`),
+  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay", "games", "pencil", "paint", "maze", "song", "market", "meadow", "point", "school", "cards", "quiz", "connect", "memory", "missing", "spell", "search", "mindmap", "fish", "sentence", "threerow", "guess", "million", "talk", "monster", "stage", "ear", "eye", "speech"].map(f => `img/ui-${f}.webp`),
   ...["bed", "toilet", "bath", "soap", "sponge", "lamp", "bubbles", "paper", "bowl", "plant", "window", "mirror", "zzz", "pan"].map(f => `img/pet-${f}.webp`),
   "img/icon-192.png",
-  ...new Set([...words, ...X.treasures, ...X.market, ...X.drinks].map(w => w.id).concat(X.letters.map(l => l.pic), X.songs.flatMap(s => s.cast)).map(id => `img/${id}.webp`)),
+  ...new Set([...words, ...X.treasures, ...X.market, ...X.drinks].map(w => w.id).concat(X.letters.map(l => l.pic), X.songs.flatMap(s => s.cast), U.flatMap(u => [...u.words.map(w => w.id), ...u.talks.flatMap(t => [t.p, ...t.lines.flatMap(l => l.p)])])).map(id => `img/${id}.webp`)),
 ];
 
-// Tiếng được tải gộp trong audio/pack.json (base64) rồi bung ra từng file. Không tải lẻ từng mp3,
+// Tiếng được tải gộp trong audio/pack.json và audio/pack-class.json (base64) rồi bung ra từng file. Không tải lẻ từng mp3,
 // vì trình tải như IDM sẽ chặn lại, bật hàng trăm hộp tải và trả về file rỗng.
 async function unpackAudio(cache) {
-  const res = await fetch("audio/pack.json", { cache: "no-cache" });
-  if (res.status !== 200) throw new Error("Không tải được audio/pack.json");
+  await Promise.all(["pack", "pack-class"].map(name => unpack(cache, name)));
+}
+async function unpack(cache, file) {
+  const res = await fetch(`audio/${file}.json`, { cache: "no-cache" });
+  if (res.status !== 200) throw new Error(`Không tải được audio/${file}.json`);
   for (const [name, b64] of Object.entries(await res.json())) {
     const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
     await cache.put(`audio/${name}.mp3`, new Response(bytes, { headers: { "Content-Type": "audio/mpeg", "Content-Length": String(bytes.length) } }));

@@ -4,12 +4,12 @@
 // trả lời sai thì lùi bậc và mai hỏi lại. Đây là cách ôn ngắt quãng, giúp nhớ lâu.
 (function (root) {
   const GAPS = [0, 1, 2, 4, 8, 16, 30]; // số ngày chờ ở mỗi bậc
-  const DEFAULTS = { limit: 20, vi: true, record: false, slow: false, music: true };
+  const DEFAULTS = { limit: 20, vi: true, record: false, slow: false, music: true, hard: null };
 
   const dayOf = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
 
   const fresh = () => ({ v: 1, words: {}, lessons: {}, days: {}, extra: {}, settings: { ...DEFAULTS },
-    rice: 20, items: [], own: {}, worn: {}, scarf: "red", home: null, land: null, goal: null, suit: null, levels: {}, read: {}, sung: {}, aiStories: [],
+    rice: 20, items: [], own: {}, worn: {}, scarf: "red", home: null, land: null, goal: null, suit: null, levels: {}, cls: {}, read: {}, sung: {}, aiStories: [],
     need: null, wish: null, needAt: 0, needs: 0, love: 0, // Bô đang cần gì, thèm món gì, lúc nào lại cần, đã cần mấy lần, đã được chăm mấy lần
     pets: [], pet: null, petAt: 0, told: {}, // các mức no, khát… của Bô (xem pet.js), tính lúc nào, đã dặn bé những gì
     trip: null, trips: 0, won: [] }); // hành trình hôm nay, số hành trình đã xong, kho báu đã có

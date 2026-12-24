@@ -12,6 +12,8 @@
 
   for (const t of root.BIBO_EXTRA.drinks) if (!wordOf[t.id]) { wordOf[t.id] = t; topicOf[t.id] = { id: "drink" }; }
 
+  Object.assign(wordOf, root.Class.wordOf); Object.assign(topicOf, root.Class.unitOf); // từ của Lớp học nâng cao
+
   const Kids = root.Kids;
   let kid = Kids.current().id; // bé đang chơi; mọi thứ lưu vào ngăn của bé này
   let state = P.restore(Kids.read(kid));
@@ -34,7 +36,7 @@
   addEventListener("contextmenu", e => { if (e.target.closest("button, img")) e.preventDefault(); });
 
   // iPad có lúc vẫn kéo cả trang khi bé đang rê ngón tay trong trò chơi, làm đứt nét.
-  document.addEventListener("touchmove", e => { if (e.cancelable && e.target.closest && e.target.closest(".letter, .maze-board, .track-view, .pad, .coach, .hero-game, .night-game, .room-stage, .prop, .piece, .bar-key")) e.preventDefault(); }, { passive: false });
+  document.addEventListener("touchmove", e => { if (e.cancelable && e.target.closest && e.target.closest(".letter, .maze-board, .track-view, .pad, .coach, .hero-game, .night-game, .room-stage, .prop, .piece, .bar-key, .letters-board, .fish-sea")) e.preventDefault(); }, { passive: false });
 
   // place: màn "chỗ đứng" (làng, bậc thang, phòng trò chơi…) mà nút Quay lại có thể đưa bé về. Màn không có place là một lượt chơi.
   function show(el, { play = false, place = null, tune = place ? "village" : null } = {}) {
@@ -100,7 +102,8 @@
   }
 
   /* ---------- Làng và những gì các trò chơi cần ---------- */
-  const allWords = DATA.topics.flatMap(t => t.lessons.flat());
+  const allWords = DATA.topics.flatMap(t => t.lessons.flat()), classWords = Object.values(root.Class.wordOf);
+  const known = w => w.id in state.words;
   const game = {
     get state() { return state; },
     get kid() { return kid; },
@@ -108,13 +111,14 @@
     petName: kind => root.BIBO_EXTRA.pets.find(p => p.id === "mate-" + kind).en,
     dress: () => { root.UI.look = root.Village.lookOf(state); }, dropping: null,
     show, save, today, topicOf, wordOf,
-    knownWords: () => allWords.filter(w => w.id in state.words),
+    knownWords: () => [...classWords, ...allWords].filter(known), classroom: () => root.Class.open(game), classNext: () => root.Class.next(game),
     dueCount: () => P.dueWords(state, today()).filter(id => wordOf[id]).length,
     isDue: id => id in state.words && state.words[id].due <= today(),
     // Từ bé đã biết trong các chủ đề cần; thiếu thì mượn thêm từ đầu chủ đề. Không để hai từ trùng chữ (orange).
     pool(min, topics, skip = []) {
       const mine = allWords.filter(w => (!topics || topics.includes(topicOf[w.id].id)) && !skip.includes(topicOf[w.id].id));
-      const list = shuffle(mine.filter(w => w.id in state.words));
+      // Bé đã sang bài nâng cao thì các trò chơi hỏi từ nâng cao trước, từ cơ bản sau.
+      const extra = topics ? [] : shuffle(classWords.filter(known)), list = state.settings.hard ? [...extra, ...shuffle(mine.filter(known))] : shuffle([...extra, ...mine.filter(known)]);
       for (const w of mine) if (list.length < min && !list.includes(w)) list.push(w);
       const seen = new Set();
       return list.filter(w => !seen.has(w.en) && seen.add(w.en));
@@ -150,7 +154,8 @@
   function village() { root.UI.look = root.Village.lookOf(state); root.Village.open(game); }
 
   // Hết một ván: nhận lúa, có thể lên cấp.
-  function win({ game: name, rice, up, again, color }) {
+  // stars: số sao của một bài trong Lớp học.
+  function win({ game: name, rice, up, again, color, stars }) {
     const tired = game.tired();
     const before = state.rice;
     state.rice += rice;
@@ -159,6 +164,7 @@
     const care = carer(), shop = root.Market.goalReady(game) || !care.need;
     show(h("div.finish", { style: tint(color) },
       h("div.confetti", { "aria-hidden": "true" }, confetti()),
+      stars ? root.Class.stars(stars) : null,
       h("div.prize", {}, pic("ui-rice"), h("b", {}, "+" + rice)),
       root.Market.goalBar(game, before),
       calf("happy"),
@@ -205,6 +211,7 @@
       h("header.bar", {},
         root.UI.nav(game, false), h("span.gap"),
         due > 0 && h("button.tool", { onclick: () => { fx("tap"); startReview(); }, "aria-label": `Ôn tập ${due} từ` }, pic("ui-basket"), h("b", {}, due)),
+        h("button.tool", { onclick: () => { fx("tap"); game.classroom(); }, "aria-label": "Lớp học nâng cao" }, pic("ui-school")),
         h("button.tool", { onclick: () => { fx("tap"); book(); }, "aria-label": "Sổ sticker" }, pic("ui-book"))),
       h("div.top-sky", { "aria-hidden": "true" }, pic("nature-sun"), pic("nature-cloud"), pic("nature-cloud")),
       h("main.field", {}, terraces)), { place: { id: "map", open: map } });
@@ -327,7 +334,7 @@
 
   /* ---------- Sổ sticker ---------- */
   function book() {
-    const known = DATA.topics.flatMap(t => t.lessons.flat()).filter(w => w.id in state.words).length;
+    const known = game.knownWords().length, pages = [...DATA.topics, ...root.Class.UNITS.filter(u => u.words.some(w => w.id in state.words))];
     show(h("div.book", {},
       h("header.head", {}, root.UI.nav(game),
         h("p.count", {}, pic("ui-star"), h("b", {}, known))),
@@ -335,7 +342,7 @@
         const got = state.won.includes(t.id);
         return h("button.sticker" + (got ? "" : ".empty"), { "aria-label": got ? t.en : "Kho báu chưa tìm thấy", onclick: () => { fx("tap"); got ? talk(t.id, 300, t.id + "-say") : talk("line-notyet"); } }, pic(t.id));
       }))),
-      DATA.topics.map(t => h("section.page", { style: tint(t.color) },
+      pages.map(t => h("section.page", { style: tint(t.color) },
         h("h2", { lang: "en" }, t.en),
         h("div.stickers", {}, t.lessons.flat().map(w => {
           const got = w.id in state.words;

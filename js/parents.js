@@ -86,6 +86,14 @@
       hard.length > 0 && h("section", {}, h("h2", {}, "Từ bé hay nhầm"),
         h("ul.phrases", {}, hard.map(id => h("li", {}, pic(id), h("span", {}, h("b", { lang: "en" }, wordOf[id].en), h("small", {}, `${wordOf[id].vi}, nhầm ${state.words[id].miss} lần`)), listen(id, wordOf[id].en))))),
 
+      h("section", {}, h("h2", {}, "Lớp học nâng cao"),
+        h("p", {}, "Bảy chủ đề cho bé đã đọc được từ và nói được câu. Mỗi chủ đề có 13 dạng bài và 2 đến 4 bài thuyết trình. Giáng sinh và Bãi biển theo sát bài bé học ở lớp."),
+        h("ul.topics", {}, root.Class.UNITS.map(u => {
+          const log = state.cls[u.id] || {}, all = root.Class.STATIONS.length, done = root.Class.doneIn({ state }, u), spoke = u.talks.filter((_, i) => (log["talk" + i] || {}).step >= 4).length;
+          return h("li", { style: { ...tint(u.color), "--met": done / all, "--firm": root.Class.starsIn({ state }, u) / all / 3 } },
+            h("span", {}, u.vi), h("span.meter", { "aria-hidden": "true" }), h("span", {}, `${done}/${all} bài` + (spoke ? `, ${spoke} thuyết trình` : "")));
+        }))),
+
       h("section", {}, h("h2", {}, "Theo chủ đề"),
         h("ul.topics", {}, data.topics.map(t => {
           const ws = t.lessons.flat(), met = ws.filter(w => w.id in state.words).length, firm = ws.filter(w => (state.words[w.id] || {}).box >= 4).length;
@@ -95,8 +103,9 @@
 
       h("section", {}, h("h2", {}, many ? `Cài đặt cho ${name}` : "Cài đặt"),
         h("label.setting", {}, h("span", {}, h("b", {}, "Thời gian chơi mỗi ngày"), h("small", {}, "Hết giờ, nghé Bô đi ngủ. Bài đang học dở vẫn được học xong.")), limit),
-        toggle("record", "Thu giọng bé rồi phát lại", "Bé nghe lại giọng mình ở phần nói theo, và trong nhà Bô có micro để Bô nhại lại lời bé. Giọng thu không được lưu hay gửi đi đâu.",
+        toggle("record", "Thu giọng bé rồi phát lại", "Bé nghe lại giọng mình ở phần nói theo và sau khi thuyết trình, và trong nhà Bô có micro để Bô nhại lại lời bé. Giọng thu không được lưu hay gửi đi đâu.",
           !root.Sound.canRecord() && "Trình duyệt này không thu được giọng. Bé vẫn nói theo bình thường."),
+        toggle("hard", "Bài nâng cao trong hành trình", "Hành trình mỗi ngày dùng bài của Lớp học, các trò chơi hỏi từ khó trước. Tự bật khi bé làm xong bài đầu tiên ở Lớp học."),
         toggle("vi", "Hiện nghĩa tiếng Việt", "Chữ nhỏ dưới từ mới, để người lớn đi cùng bé."),
         toggle("music", "Nhạc nền", "Nhạc nhẹ ở làng và trong trò chơi, tự nhỏ lại khi có tiếng đọc."),
         toggle("slow", "Đọc chậm hơn", "Dành cho bé mới làm quen."),

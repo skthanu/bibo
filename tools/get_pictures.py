@@ -117,7 +117,7 @@ def flock(chick, n):
 
 def main():
     (ROOT / "img").mkdir(exist_ok=True)
-    pictures = {**json.loads((ROOT / "tools/pictures.json").read_text("utf-8")), **EXTRA}
+    pictures = {**json.loads((ROOT / "tools/pictures.json").read_text("utf-8")), **json.loads((ROOT / "tools/pictures-class.json").read_text("utf-8")), **EXTRA}
     chick = None
     for word, name in pictures.items():
         if ONLY and word not in ONLY:

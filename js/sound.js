@@ -68,7 +68,7 @@
     for (const p of parts) {
       if (typeof p === "number") await wait(p);
       else if (p.say) await speak(p.say);
-      else await playUrl(p.startsWith("blob:") ? p : `audio/${p}.mp3`, p.startsWith("blob:") ? 1 : rate);
+      else await playUrl(p.startsWith("blob:") ? p : `audio/${p}.mp3`, p.startsWith("blob:") ? 1 : rate, p.startsWith("blob:") ? 180000 : 9000);
       if (mine !== turn) return false;
     }
     return true;
@@ -124,10 +124,20 @@
     boom: () => { hiss(1.1, 1100, 60, .6, .01); tone(120, 0, .8, "sine", .45, 32); },
     whoosh: () => hiss(.3, 500, 2600, .16, .1),
     zap: () => { tone(220, 0, 1.1, "sawtooth", .08, 1400); tone(110, 0, 1.1, "square", .05, 700); hiss(1.1, 900, 3800, .16, .2); },
+    clap: () => { for (let i = 0; i < 46; i++) clack(i * .045 + Math.random() * .05, .2 * Math.min(1, (46 - i) / 14)); },
     shield: () => { tone(988, 0, .35, "triangle", .2); tone(1480, .03, .4, "sine", .1); },
     morph: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .06, .3, "sawtooth", .05)),
     star: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .11, .4, "triangle", .15)),
   };
+
+  // Một tiếng vỗ tay.
+  function clack(at, vol) {
+    const n = Math.floor(ctx.sampleRate * .05), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = buf; f.type = "bandpass"; f.frequency.value = 900 + Math.random() * 900; f.Q.value = .8; g.gain.value = vol;
+    s.connect(f).connect(g).connect(ctx.destination); s.start(ctx.currentTime + at);
+  }
 
   // Tiếng xì, trầm dần (nước xả, gió, tiếng đấm, tiếng nổ).
   function hiss(len, from = 2600, to = 260, vol = .22, rise = .15) {
@@ -189,22 +199,21 @@
     if (ctx && ctx.state === "suspended") ctx.resume();
   }
 
-  // Thu giọng bé rồi trả về địa chỉ tạm trong bộ nhớ. Không lưu, không gửi đi đâu.
-  async function record(ms) {
-    const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+  // Thu giọng bé, stop() trả về địa chỉ tạm trong bộ nhớ. Không lưu, không gửi đi đâu.
+  async function recorder() {
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: true }), off = () => mic.getTracks().forEach(t => t.stop());
     try {
       const rec = new MediaRecorder(mic), bits = [];
+      let over = null;
       rec.ondataavailable = e => bits.push(e.data);
       const stopped = new Promise(r => { rec.onstop = r; });
       rec.start();
-      await wait(ms);
-      rec.stop();
-      await stopped;
-      return URL.createObjectURL(new Blob(bits, { type: rec.mimeType }));
-    } finally { mic.getTracks().forEach(t => t.stop()); }
+      return { stop: () => over || (over = (async () => { try { if (rec.state !== "inactive") rec.stop(); await stopped; return URL.createObjectURL(new Blob(bits, { type: rec.mimeType })); } finally { off(); } })()) };
+    } catch (e) { off(); throw e; }
   }
+  async function record(ms) { const r = await recorder(); await wait(ms); return r.stop(); }
 
   const canRecord = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && root.MediaRecorder);
 
-  root.Sound = { talk, stop, sing, squeak, fx, unlock, record, canRecord, wait, englishVoice, music, note, setMusic: on => { allowed = on; }, setSlow: on => { rate = on ? .8 : 1; } };
+  root.Sound = { talk, stop, sing, squeak, fx, unlock, record, recorder, canRecord, wait, englishVoice, music, note, setMusic: on => { allowed = on; }, setSlow: on => { rate = on ? .8 : 1; } };
 })(window);

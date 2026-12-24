@@ -9,6 +9,7 @@
   // Mỗi từ dùng để làm gì trong làng.
   function useOf(id, topicOf) {
     const t = topicOf[id].id;
+    if (topicOf[id].isClass) return topicOf[id].words.some(w => w.id === id && w.prop) ? "place" : null; // việc làm, thời tiết thì không đặt vào làng được
     if (t === "food" || t === "fruits") return "feed";
     if (t === "colors") return "scarf";
     if (id === "clothes-hat" || id === "clothes-glasses") return "wear";
@@ -35,6 +36,7 @@
     hero.style.setProperty("--grow", size);
     const bubble = h("button.wish", { "aria-label": "Xem Bô cần gì", hidden: true, onclick: () => { fx("tap"); app.house(); } });
     const place = s.land ? s.land.slice(5) : "", house = h("button.cottage", { "aria-label": "Vào nhà Bô", onclick: () => { fx("tap"); app.house(); } }, pic(s.home || "ui-home"), h("small", {}, "Nhà Bô"));
+    const school = h("button.cottage.school" + (Object.keys(s.cls).length ? "" : ".beckon"), { "aria-label": "Vào lớp học", onclick: () => { fx("tap"); app.classroom(); } }, pic("ui-school"), h("small", {}, "Lớp học"));
     const kids = root.Kids.all().length > 1, me = root.Kids.all().find(k => k.id === app.kid);
     const dockBtn = (id, label, go, extra) => h("button.dock-btn", { onclick: () => { fx("tap"); go(); } }, h("span", {}, pic(id), extra), h("small", {}, label));
     const poor = s.rice < root.Pet.PRICE.food, earn = h("b.earns", {}, "+", pic("ui-rice")); // hết lúa: chỉ cho bé chỗ kiếm lúa
@@ -52,7 +54,7 @@
     const ctx = app.show(h("div.village." + time + (place ? ".at-" + place : ""), {},
       h("div.heaven", { "aria-hidden": "true" }, pic(time === "late" ? "nature-moon" : "nature-sun", ".orb"), pic("nature-cloud", ".c1"), pic("nature-cloud", ".c2")),
       h("div.hill.h1"), h("div.hill.h2"), h("div.hill.h3"),
-      place && h("div.scenery", { "aria-hidden": "true" }, SCENERY[place].map(id => pic(id))), house, land, hero, bubble, !s.told.house && h("span.show-way", { "aria-hidden": "true" }, pic("ui-point")),
+      place && h("div.scenery", { "aria-hidden": "true" }, SCENERY[place].map(id => pic(id))), house, school, land, hero, bubble, !s.told.house && h("span.show-way", { "aria-hidden": "true" }, pic("ui-point")),
       h("header.bar", {}, kids ? h("button.brand.me", { "aria-label": `${me.name} đang chơi. Đổi bé`, onclick: () => { fx("tap"); app.who(); } }, pic(me.pic), h("span", {}, me.name)) : h("span.brand", {}, "Bi Bô"),
         h("button.purse", { "aria-label": poor ? "Lúa của bé. Xem cách kiếm thêm" : "Lúa của bé. Đi chợ", onclick: () => { fx("tap"); poor ? app.rice() : app.market(); } }, pic("ui-rice"), purse, poor && h("i.plus", {}, "+")),
         h("button.tool", { onclick: () => { fx("tap"); app.book(); }, "aria-label": "Sổ sticker" }, pic("ui-book")),

@@ -17,8 +17,9 @@
   const WIDE = [[11, 70], [31, 46], [51, 70], [70, 44], [89, 66]], TALL = [[27, 85], [70, 70], [30, 54], [70, 38], [36, 21]];
 
   function plan(state, today) {
-    if (!state.trip || state.trip.day !== today)
-      state.trip = { day: today, done: 0, seen: 0, stops: ["lesson", BRAINY[today % 5], HANDY[today % 3], "story", "chest"] };
+    const hard = !!state.settings.hard; // đã học nâng cao: hai chặng là bài của Lớp học
+    if (!state.trip || state.trip.day !== today || (!state.trip.done && !!state.trip.hard !== hard))
+      state.trip = { day: today, done: 0, seen: 0, hard, stops: hard ? ["class", BRAINY[today % 5], "class", "story", "chest"] : ["lesson", BRAINY[today % 5], HANDY[today % 3], "story", "chest"] };
     return state.trip;
   }
 
@@ -36,14 +37,15 @@
   function open(app) {
     const trip = plan(app.state, app.today()), all = trip.stops.length, spot = i => ({ "--wx": WIDE[i][0], "--wy": WIDE[i][1], "--tx": TALL[i][0], "--ty": TALL[i][1] });
     app.save();
-    const face = s => s === "lesson" ? "ui-learn" : s === "story" ? "ui-story" : s === "chest" ? "ui-gift" : GAMES.find(g => g.id === s).pic;
-    const label = s => s === "lesson" ? "Bài học" : s === "story" ? "Chuyện" : s === "chest" ? "Kho báu" : GAMES.find(g => g.id === s).vi;
+    const face = s => s === "class" ? "ui-school" : s === "lesson" ? "ui-learn" : s === "story" ? "ui-story" : s === "chest" ? "ui-gift" : GAMES.find(g => g.id === s).pic;
+    const label = s => s === "class" ? "Lớp học" : s === "lesson" ? "Bài học" : s === "story" ? "Chuyện" : s === "chest" ? "Kho báu" : GAMES.find(g => g.id === s).vi;
     const enter = k => {
       const s = trip.stops[k];
       if (k > trip.done) { fx("wrong"); talk("line-notyet"); return; }
       fx("tap");
       app.follow(k);
       if (s === "lesson") app.lesson();
+      else if (s === "class") app.classNext();
       else if (s === "story") app.tale();
       else if (s === "chest") chest(app, trip.done >= all);
       else app.play(s);

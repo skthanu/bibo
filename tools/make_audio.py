@@ -3,8 +3,8 @@
 Cần:  pip install kokoro-onnx soundfile   và ffmpeg
 Tải kokoro-v1.0.onnx + voices-v1.0.bin tại
 https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
-Chạy: python tools/make_audio.py <thư mục chứa 2 file trên> [--all | mã-từ ...]
-Mặc định chỉ tạo file còn thiếu.
+Chạy: python tools/make_audio.py <thư mục chứa 2 file trên> [--all | mã-từ ...] [--part 1/3]
+Mặc định chỉ tạo file còn thiếu. --part: chỉ làm một phần và không đóng gói, để chạy vài cửa sổ cùng lúc; xong chạy lại một lần để đóng gói.
 """
 import base64, json, re, subprocess, sys
 from pathlib import Path
@@ -75,9 +75,29 @@ def level(x):
     return x * (.97 / peak) if peak > .97 else x
 
 
+slug = lambda s: re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
+
+
+def class_jobs():
+    """Lớp học nâng cao (js/class-data.js) và tên 26 chữ cái."""
+    jobs = [("abc-" + c, "Eigh." if c == "a" else c.upper() + ".", .85) for c in "abcdefghijklmnopqrstuvwxyz"]
+    for u in load("class-data.js")["units"]:
+        jobs.append(("unit-" + u["id"], u["en"] + "!", .92))
+        jobs += [(f"group-{u['id']}-{i}", g + ".", .9) for i, g in enumerate(u["groups"])]
+        for w in u["words"]:
+            jobs += [(w["id"], w["en"][0].upper() + w["en"][1:] + ".", .82), (w["id"] + "-say", w["say"], .88), (w["id"] + "-ask", w["ask"], .9)]
+        for i, t in enumerate(u["talks"]):
+            jobs += [(f"talk-{u['id']}-{i}-{k}", x["t"], .86) for k, x in enumerate(t["lines"]) if "me" not in x]
+        for i, q in enumerate(u["quiz"]):
+            jobs.append((f"quiz-{u['id']}-{i}", q["q"], .88))
+            jobs += [("opt-" + slug(o), o[0].upper() + o[1:] + ("" if o[-1] in "!?." else "."), .88) for o in [q["a"], *q["x"]]]
+    return list({j[0]: j for j in jobs}.values())
+
+
 def main():
     model = Path(sys.argv[1])
-    only = [a for a in sys.argv[2:] if a != "--all"]
+    part = sys.argv[sys.argv.index("--part") + 1] if "--part" in sys.argv else None
+    only = [a for a in sys.argv[2:] if a not in ("--all", "--part", part)]
     data = load("data.js")
     jobs = [(f"line-{k}", v, 1.0) for k, v in data["lines"].items()]
     for t in data["topics"]:
@@ -109,12 +129,18 @@ def main():
     jobs += [("power-" + c, f"{c.capitalize()} power!", .95) for c in more["balls"]]
     for s in more["songs"]:
         jobs += [(f"song-{s['id']}-{i}", x.get("say", x["text"].replace("·", "")), .85) for i, x in enumerate(s["lines"])]
+    extra = class_jobs()
+    small = {j[0] for j in extra}  # lớp học có nhiều câu nên nén nhỏ hơn, đóng gói riêng
+    everything = jobs + extra
+    if part:
+        k, n = map(int, part.split("/"))
+        everything = everything[k - 1::n]
     opts = ort.SessionOptions()
-    opts.intra_op_num_threads = 6  # để chạy được vài nhóm từ cùng lúc
+    opts.intra_op_num_threads = 4 if part else 6  # để chạy được vài nhóm từ cùng lúc
     tts = Kokoro.from_session(ort.InferenceSession(str(model / "kokoro-v1.0.onnx"), opts, providers=["CPUExecutionProvider"]),
                               str(model / "voices-v1.0.bin"))
     made = 0
-    for name, text, speed in jobs:
+    for name, text, speed in everything:
         out = ROOT / "audio" / f"{name}.mp3"
         if only and not any(name == o or name.startswith(o + "-") for o in only):
             continue
@@ -123,8 +149,10 @@ def main():
         x, sr = read(tts, text, speed)
         x = level(trim(x, sr))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-",
-                        "-b:a", "64k", str(out)], input=x.astype("<f4").tobytes(), check=True)
+                        "-b:a", "48k" if name in small else "64k", str(out)], input=x.astype("<f4").tobytes(), check=True)
         made += 1
+    if part:
+        return print(made, "file tiếng đã tạo")
     # Gói chung cho chế độ ngoại tuyến (xem sw.js).
     pack = {name: base64.b64encode((ROOT / "audio" / f"{name}.mp3").read_bytes()).decode() for name, _, _ in jobs}
     # Bài hát do make_songs.py tạo.
@@ -132,7 +160,9 @@ def main():
     # Lời dặn tiếng Việt do make_vi.py tạo.
     pack |= {f"vi-{k}": base64.b64encode((ROOT / "audio" / f"vi-{k}.mp3").read_bytes()).decode() for k in more["guide"]}
     (ROOT / "audio/pack.json").write_text(json.dumps(pack), "utf-8")
-    print(made, "file tiếng đã tạo,", len(pack), "file trong gói")
+    lesson = {name: base64.b64encode((ROOT / "audio" / f"{name}.mp3").read_bytes()).decode() for name in small}
+    (ROOT / "audio/pack-class.json").write_text(json.dumps(lesson), "utf-8")
+    print(made, "file tiếng đã tạo,", len(pack), "+", len(lesson), "file trong hai gói")
 
 
 if __name__ == "__main__":

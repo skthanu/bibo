@@ -117,7 +117,7 @@ async def hero_teach(browser, url):
             said += [c[0]] if c[0] not in said else []
             await pg.mouse.click(c[1], c[2])
         else:
-            await pg.evaluate("""() => { const p = CTX.probe && CTX.probe(); if (!p) return; const el = p.phase === 'suit' ? document.querySelector('.suit') : p.want ? document.querySelector(`.orb[aria-label="${p.want}"]`) : null; if (el) return el.click();
+            await pg.evaluate("""() => { const p = CTX.probe && CTX.probe(); if (!p || document.querySelector('.coach')) return; const el = p.phase === 'suit' ? document.querySelector('.suit') : p.want ? document.querySelector(`.orb[aria-label="${p.want}"]`) : null; if (el) return el.click();
                 const b = { mash: '.foe', charge: '.charge', block: '.mudball' }[p.phase], e = b && document.querySelector(b); if (e) { const r = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); } }""")
         await pg.wait_for_timeout(40)
     told = await pg.evaluate("Object.keys(JSON.parse(localStorage.bibo).told).filter(k => k.startsWith('hero')).length")
