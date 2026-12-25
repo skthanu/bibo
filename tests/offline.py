@@ -38,6 +38,7 @@ async def main():
         await c.set_offline(True)
         pg.on("requestfailed", lambda r: "ERR_ABORTED" in (r.failure or "") or bad.append(r.url))
         pg.on("pageerror", lambda e: bad.append(str(e)))
+        await pg.evaluate("""() => { const s = Progress.fresh(); s.cls.beach = { quiz: { s: 1, n: 1 } }; localStorage.bibo = JSON.stringify(s); localStorage['bibo-kids'] = JSON.stringify({ kids: [{ id: 1, name: 'Bé 1', pic: 'animals-cat', age: 5 }], last: 1, fixed: null }); }""")
         await pg.reload()
         await pg.evaluate("document.querySelector('.welcome').click()")
         await pg.wait_for_timeout(800)

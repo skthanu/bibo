@@ -16,11 +16,15 @@
   // Vị trí từng chặng, % màn hình: khi cầm ngang và khi cầm dọc.
   const WIDE = [[11, 70], [31, 46], [51, 70], [70, 44], [89, 66]], TALL = [[27, 85], [70, 70], [30, 54], [70, 38], [36, 21]];
 
-  function plan(state, today) {
-    const hard = !!state.settings.hard; // đã học nâng cao: hai chặng là bài của Lớp học
-    if (!state.trip || state.trip.day !== today || (!state.trip.done && !!state.trip.hard !== hard))
-      state.trip = { day: today, done: 0, seen: 0, hard, stops: hard ? ["class", BRAINY[today % 5], "class", "story", "chest"] : ["lesson", BRAINY[today % 5], HANDY[today % 3], "story", "chest"] };
-    return state.trip;
+  // Chặng đầu luôn là bài mới (hoặc ôn). Các chặng sau chỉ lấy trò và chuyện mà học xong bài đó là hiểu được hết.
+  function plan(app) {
+    const s = app.state, today = app.today(), hard = app.hard, more = !!app.nextLesson(); // hard: đã học nâng cao, có thêm bài của Lớp học
+    const tale = s.aiStories.length > 0 || root.BIBO_STORIES.some(x => app.readySoon("story-" + x.id));
+    const fits = stop => ["lesson", "class", "chest"].includes(stop) || (stop === "story" ? tale : app.readySoon(stop)), t = s.trip;
+    if (t && t.day === today && t.stops.every(fits) && (t.done > 0 || (!!t.hard === hard && t.age === app.age))) return t;
+    const turn = list => { const can = list.filter(fits); return can.length ? [can[today % can.length]] : []; };
+    s.trip = { day: today, done: 0, seen: 0, hard, age: app.age, stops: [hard && !more ? "class" : "lesson", ...turn(BRAINY), ...(hard ? ["class"] : turn(HANDY)), ...(tale ? ["story"] : []), "chest"] };
+    return s.trip;
   }
 
   // Đường cong mềm đi qua các chặng, bắt đầu từ ngoài màn hình.
@@ -35,7 +39,7 @@
   }
 
   function open(app) {
-    const trip = plan(app.state, app.today()), all = trip.stops.length, spot = i => ({ "--wx": WIDE[i][0], "--wy": WIDE[i][1], "--tx": TALL[i][0], "--ty": TALL[i][1] });
+    const trip = plan(app), all = trip.stops.length, spot = i => ({ "--wx": WIDE[i][0], "--wy": WIDE[i][1], "--tx": TALL[i][0], "--ty": TALL[i][1] });
     app.save();
     const face = s => s === "class" ? "ui-school" : s === "lesson" ? "ui-learn" : s === "story" ? "ui-story" : s === "chest" ? "ui-gift" : GAMES.find(g => g.id === s).pic;
     const label = s => s === "class" ? "Lớp học" : s === "lesson" ? "Bài học" : s === "story" ? "Chuyện" : s === "chest" ? "Kho báu" : GAMES.find(g => g.id === s).vi;
@@ -53,8 +57,8 @@
     const now = Math.min(trip.done, all - 1), walker = h("div.trip-walker", { style: spot(Math.min(trip.seen, all - 1)), "aria-hidden": "true" }, calf(trip.done >= all ? "happy" : ""));
     const ctx = app.show(h("div.trip.theme-" + app.today() % 4, {},
       h("div.trip-sky", { "aria-hidden": "true" }, pic("nature-sun"), pic("nature-cloud"), pic("nature-cloud")), h("div.trip-land"),
-      h("div.road.wide", { "aria-hidden": "true", html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${road(WIDE, [-8, 84])}</svg>` }),
-      h("div.road.tall", { "aria-hidden": "true", html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${road(TALL, [60, 104])}</svg>` }),
+      h("div.road.wide", { "aria-hidden": "true", html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${road(WIDE.slice(0, all), [-8, 84])}</svg>` }),
+      h("div.road.tall", { "aria-hidden": "true", html: `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${road(TALL.slice(0, all), [60, 104])}</svg>` }),
       trip.stops.map((s, k) => h("button.stop" + (k < trip.done ? ".done" : k === trip.done ? ".now" : ".later") + (s === "chest" ? ".chest" : ""),
         { style: spot(k), "aria-label": label(s) + (k < trip.done ? ", đã xong" : ""), onclick: () => enter(k) }, h("span", {}, pic(face(s))), k < trip.done && pic("ui-star", ".badge"))),
       walker, h("header.head.game-head", {}, nav(app), h("span.gap"), h("span.purse", {}, pic("ui-rice"), h("b", {}, app.state.rice)))),
@@ -95,8 +99,8 @@
 
   function arcade(app) {
     app.show(h("div.arcade", {}, h("header.head", {}, nav(app, false), h("h1", { lang: "en" }, "Games"), h("span.gap"), h("span.purse", {}, pic("ui-rice"), h("b", {}, app.state.rice))),
-      h("div.tiles", {}, GAMES.map(g => h("button.tile", { style: tint(g.color), "aria-label": g.vi, onclick: () => { fx("tap"); g.id === "song" ? app.songs() : app.play(g.id); } },
-        pic(g.pic), h("b", { lang: "en" }, g.en), h("small", {}, g.vi), h("span.level", { "aria-label": `Cấp ${app.level(g.id)}` }, pic("ui-flag"), h("b", {}, app.level(g.id))))))),
+      h("div.tiles", {}, GAMES.map(g => [g, app.ready(g.id)]).sort((a, b) => b[1] - a[1]).map(([g, ok]) => h("button.tile" + (ok ? "" : ".shut"), { style: tint(g.color), "aria-label": g.vi + (ok ? "" : ", chưa mở"), onclick: () => { if (!ok) return app.locked(g.id); fx("tap"); g.id === "song" ? app.songs() : app.play(g.id); } },
+        pic(g.pic), h("b", { lang: "en" }, g.en), h("small", {}, g.vi), ok ? h("span.level", { "aria-label": `Cấp ${app.level(g.id)}` }, pic("ui-flag"), h("b", {}, app.level(g.id))) : app.lock(g.id))))),
     { play: true, place: { id: "arcade", open: () => arcade(app) } });
     talk("line-arcade");
   }

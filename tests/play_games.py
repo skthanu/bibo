@@ -14,7 +14,9 @@ const raf = window.requestAnimationFrame; let c0 = performance.now(), fake = c0;
 window.requestAnimationFrame = f => raf(() => { const n = performance.now(); fake += Math.min((n - c0) * 5, 50); c0 = n; f(fake); });
 """
 SEED = """(extra) => { const s = Progress.fresh(), d = Progress.dayOf(new Date());
- for (const t of BIBO_DATA.topics) { s.lessons[t.id + '-0'] = d - 1; t.lessons[0].forEach(w => Progress.learn(s, w.id, d - 1)); }
+ // Bé 5–6 tuổi đã học bài đầu của mọi chủ đề và đủ từ để chăm Bô, làm bánh.
+ for (const k of extra.road || [...BIBO_DATA.topics.map(t => t.id + '-0'), 'care-1', 'care-2', 'body-1', 'food-1']) { s.lessons[k] = d - 1; Path.LESSONS[k].words.forEach(w => Progress.learn(s, w.id, d - 1)); }
+ if (!localStorage['bibo-kids']) localStorage['bibo-kids'] = JSON.stringify({ kids: [{ id: 1, name: 'Bé 1', pic: 'animals-cat', age: extra.years || 5 }], last: 1, fixed: null });
  s.rice = 200; s.settings.limit = 0; s.told = Object.fromEntries('house run shop night trace paint maze song whole find pairs bubbles shadows pets petgoal hero herosuit heromash heroblock herosuper'.split(' ').map(k => [k, 1])); Object.assign(s, extra); localStorage.bibo = JSON.stringify(s); }"""
 bad = []
 
@@ -30,12 +32,14 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-async def fresh(browser, url, extra=None, size=(1180, 820)):
+async def fresh(browser, url, extra=None, size=(1180, 820), script=None):
     ctx = await browser.new_context(viewport=dict(width=size[0], height=size[1]), service_workers="block")
     pg = await ctx.new_page()
     pg.errs = []
     pg.on("pageerror", lambda e: pg.errs.append(str(e)))
     await pg.add_init_script(FAST)
+    if script:
+        await pg.add_init_script(script)
     # Giữ lại màn đang chạy để máy hỏi được "đáp án" qua probe().
     await pg.add_init_script("document.addEventListener('DOMContentLoaded', () => { const v = Village.open; Village.open = g => { window.G = g; const show = g.show; g.show = (...a) => (window.CTX = show(...a)); Village.open = v; return v(g); }; }, true)")
     await pg.goto(url)
@@ -45,11 +49,8 @@ async def fresh(browser, url, extra=None, size=(1180, 820)):
     return pg
 
 
-async def games(browser, url, name, levels, size):
-    pg = await fresh(browser, url, {"levels": {name: levels}}, size)
-    before = await pg.evaluate("JSON.parse(localStorage.bibo).rice")
-    await pg.evaluate("n => G.play(n)", name)
-    await pg.evaluate("""name => { window.T = setInterval(() => {
+# Máy tự chơi: 60 ms nhìn một lần, hỏi "đáp án" của màn đang chạy rồi chạm đúng chỗ.
+BOT = """name => { window.T = setInterval(() => {
         const p = CTX.probe && CTX.probe(); if (!p) return;
         if (name === 'run' && p.want != null) p.steer(p.want);
         if (name === 'shop' && p.need.length) { const b = [...document.querySelectorAll('.good')].find(b => b.word.en === p.need[0]); if (b) b.click(); }
@@ -63,7 +64,14 @@ async def games(browser, url, name, levels, size):
           const q = { mash: '.foe', charge: '.charge', block: '.mudball' }[p.phase], b = q && document.querySelector(q); if (b) { const r = b.getBoundingClientRect(); at(b, 'pointerdown', r.x + r.width / 2, r.y + r.height / 2); } }
         if (name === 'maze' && p.step != null) CTX.go(p.step);
         if (name === 'song' && p.next != null) at(document.querySelectorAll('.bar-key')[p.next], 'pointerdown', 0, 0);
-      }, 60) }""", name)
+      }, 60) }"""
+
+
+async def games(browser, url, name, levels, size):
+    pg = await fresh(browser, url, {"levels": {name: levels}}, size)
+    before = await pg.evaluate("JSON.parse(localStorage.bibo).rice")
+    await pg.evaluate("n => G.play(n)", name)
+    await pg.evaluate(BOT, name)
     try:
         await pg.wait_for_selector(".finish", timeout=50000)
     except Exception:
@@ -130,7 +138,7 @@ async def real_sound(browser, url):
     ctx = await browser.new_context()
     pg = await ctx.new_page()
     await pg.goto(url)
-    await pg.click(".welcome", force=True)
+    await pg.click(".welcome", force=True); await pg.click(".age-card >> nth=1")
     ms = await pg.evaluate("""async () => { const out = [];
         for (let i = 0; i < 4; i++) { Sound.talk('line-hello'); const t = performance.now(); await Sound.talk('line-yes'); out.push(Math.round(performance.now() - t)); }
         return out; }""")
@@ -175,7 +183,7 @@ async def back(browser, url):
     t2 = await pg.inner_text(".tale"); await pg.wait_for_selector(".page-box .go:not([hidden])"); await pg.click(".page-box .go"); await pg.wait_for_timeout(100); t3 = await pg.inner_text(".tale")
     check("quay lại: lật về trang chuyện trước rồi đọc tiếp được", t2 == t1 and t3 != t1)
     await tap(); await tap(); a = await where()
-    await pg.evaluate("G.village()"); await pg.evaluate("document.querySelector('.dock-btn').click()"); await pg.evaluate("document.querySelector('.lesson').click()")
+    await pg.evaluate("G.village()"); await pg.evaluate("document.querySelector('.dock-btn').click()"); await pg.evaluate("document.querySelector('.lesson.next').click()")
     seen = []
     for _ in range(2):
         await pg.go_back(); await pg.wait_for_timeout(80); seen.append(await where())
@@ -459,7 +467,7 @@ async def earn(browser, url):
     s = await st()
     check("lúa: chơi xong được đưa về đúng bữa ăn dở, ăn no thì tính một lần chăm", a == 1 and b and s["need"] != "hungry" and s["love"] == 1 and s["rice"] == 5 and not pg.errs, f"{a} {b} {s['need']} {s['love']} {s['rice']} {pg.errs}")
     # Vắng nhà ba ngày: Bô đói nhưng không cạn sạch, không có gì bị mất.
-    gone = await pg.evaluate("(() => { const s = Progress.fresh(); Pet.tick(s, 1e12, false); s.love = 30; Pet.tick(s, 1e12 + 3 * 864e5, false); return [Math.min(...Object.values(s.pet)), Pet.age(s)]; })()")
+    gone = await pg.evaluate("(() => { const s = Progress.fresh(), all = Object.keys(Pet.RATE); Pet.tick(s, all, 1e12, false); s.love = 30; Pet.tick(s, all, 1e12 + 3 * 864e5, false); return [Math.min(...Object.values(s.pet)), Pet.age(s)]; })()")
     check("nuôi: nghỉ mấy hôm thì Bô chỉ đói, không bé lại, không cạn sạch", 19 <= gone[0] <= 20 and gone[1] == 2, str(gone))
     await pg.context.close()
 
@@ -472,7 +480,15 @@ async def kids(browser, url):
     await pg.evaluate("G.parents()"); await pg.click("text=Thêm bé")
     await pg.keyboard.type("Tôm"); await pg.keyboard.press("Tab")
     await pg.click("text=Mở hồ sơ")
-    lead = await pg.inner_text(".lead")
+    await pg.click("text=Quay lại làng của bé"); asked = await pg.locator(".ask-age .age-card").count(); await pg.click(".age-card >> nth=0"); young = await pg.evaluate("[G.age, G.nextLesson(), document.querySelectorAll('.cottage.school').length]")
+    check("hồ sơ: bé mới được hỏi tuổi một lần; bé 3–4 tuổi không có Lớp học", asked == 2 and young == [3, "animals-0", 0], str(young))
+    await pg.evaluate("G.parents()"); lead = await pg.inner_text(".lead")
+    await pg.select_option("[data-kid='2'] .age-pick", "5"); old = await pg.evaluate("(G.village(), [G.age, document.querySelectorAll('.cottage.school').length, JSON.parse(localStorage['bibo-kids']).kids.map(k => k.age)])")
+    check("hồ sơ: đổi tuổi trong góc Bố mẹ", old == [5, 1, [5, 5]], str(old))
+    await pg.evaluate("G.parents(); document.querySelector('.path-box').open = true; document.querySelector('.path-list .now .plain').click()")
+    knew = await pg.evaluate("[Object.keys(G.state.lessons), Object.keys(G.state.words).length, G.nextLesson(), document.querySelectorAll('.path-list .done').length]")
+    check("hồ sơ: bấm Bé đã biết thì qua bài, mở bài sau", knew[0] == ["animals-0"] and knew[1] >= 4 and knew[2] == "fruits-0" and knew[3] == 1, str(knew))
+    await pg.evaluate("G.state.lessons = {}; G.state.words = {}")
     await pg.evaluate("G.village(); G.state.rice = 777; G.state.settings.limit = 10; G.heard('x', true); Progress.learn(G.state, 'animals-cat', 1); G.save()")
     two, one = await pg.evaluate("JSON.parse(localStorage['bibo-2'])"), await pg.evaluate("JSON.parse(localStorage.bibo)")
     f = json.loads(first)
@@ -499,7 +515,7 @@ async def whole_song(browser, url):
     pg = await ctx.new_page(); pg.errs = []
     pg.on("pageerror", lambda e: pg.errs.append(str(e)))
     await pg.add_init_script("window.AUDIOS = []; const A = Audio; window.Audio = function (...a) { const x = new A(...a); AUDIOS.push(x); return x; }; document.addEventListener('DOMContentLoaded', () => { const v = Village.open; Village.open = g => { window.G = g; const show = g.show; g.show = (...a) => (window.CTX = show(...a)); Village.open = v; return v(g); }; }, true)")
-    await pg.goto(url); await pg.click(".welcome", force=True)
+    await pg.goto(url); await pg.click(".welcome", force=True); await pg.click(".age-card >> nth=0")
     await pg.evaluate("""() => { const S = BIBO_EXTRA.songs.find(s => s.id === 'row'); window.LOG = []; window.SCORE = []; let t = 4 * S.beat;
         for (const l of S.lines) { l.notes.forEach((k, i) => { SCORE.push([t, k]); t += l.beats[i] * S.beat; }); t += (l.rest || 0) * S.beat; }
         void Games.song(G, S); let was = null;
@@ -603,4 +619,5 @@ async def main():
     print("HỎNG" if bad else "TẤT CẢ ĐẠT")
     sys.exit(bool(bad))
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

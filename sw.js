@@ -3,17 +3,17 @@
 self.window = self;
 importScripts("js/data.js", "js/extra-data.js", "js/class-data.js");
 
-const CACHE = "bibo-12";
+const CACHE = "bibo-13";
 const D = self.BIBO_DATA, X = self.BIBO_EXTRA, U = self.BIBO_CLASS.units;
 const words = D.topics.flatMap(t => t.lessons.flat());
 const FILES = [
   "./", "index.html", "manifest.webmanifest", "css/style.css", "css/class.css",
-  ...["data", "extra-data", "class-data", "story-data", "shapes", "progress", "pet", "sound", "ui", "guide", "kids", "play", "village", "house", "market", "rice", "games", "class", "class-games", "class-talk", "hero", "hands", "stories", "journey", "ai", "parents", "app"].map(f => `js/${f}.js`),
+  ...["data", "extra-data", "class-data", "story-data", "shapes", "progress", "pet", "sound", "ui", "guide", "kids", "path", "play", "village", "house", "market", "rice", "games", "class", "class-games", "class-talk", "hero", "hands", "stories", "journey", "ai", "parents", "app"].map(f => `js/${f}.js`),
   ...["grandstander", "andika", "andika-bold"].map(f => `fonts/${f}.woff2`),
-  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay", "games", "pencil", "paint", "maze", "song", "market", "meadow", "point", "school", "cards", "quiz", "connect", "memory", "missing", "spell", "search", "mindmap", "fish", "sentence", "threerow", "guess", "million", "talk", "monster", "stage", "ear", "eye", "speech"].map(f => `img/ui-${f}.webp`),
+  ...["star", "book", "basket", "home", "gift", "rice", "learn", "shop", "torch", "story", "flag", "heart", "replay", "games", "pencil", "paint", "maze", "song", "market", "meadow", "point", "school", "cards", "quiz", "connect", "memory", "missing", "spell", "search", "mindmap", "fish", "sentence", "threerow", "guess", "million", "talk", "monster", "stage", "ear", "eye", "speech", "lock"].map(f => `img/ui-${f}.webp`),
   ...["bed", "toilet", "bath", "soap", "sponge", "lamp", "bubbles", "paper", "bowl", "plant", "window", "mirror", "zzz", "pan"].map(f => `img/pet-${f}.webp`),
   "img/icon-192.png",
-  ...new Set([...words, ...X.treasures, ...X.market, ...X.drinks].map(w => w.id).concat(X.letters.map(l => l.pic), X.songs.flatMap(s => s.cast), U.flatMap(u => [...u.words.map(w => w.id), ...u.talks.flatMap(t => [t.p, ...t.lines.flatMap(l => l.p)])])).map(id => `img/${id}.webp`)),
+  ...new Set([...words, ...X.treasures, ...X.market].map(w => w.id).concat(X.letters.map(l => l.pic), X.songs.flatMap(s => s.cast), U.flatMap(u => [...u.words.map(w => w.id), ...u.talks.flatMap(t => [t.p, ...t.lines.flatMap(l => l.p)])])).map(id => `img/${id}.webp`)),
 ];
 
 // Tiếng được tải gộp trong audio/pack.json và audio/pack-class.json (base64) rồi bung ra từng file. Không tải lẻ từng mp3,

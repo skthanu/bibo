@@ -61,6 +61,26 @@ window.BIBO_DATA = {
   {"id": "fruits-pineapple", "en": "pineapple", "vi": "quả dứa", "say": "Yummy! It's a pineapple.", "ask": "Where's the pineapple?", "want": "I want a pineapple, please."}
  ]
 ]},
+{"id": "care", "en": "Care", "vi": "Chăm Bô", "color": "#5ED0C0", "lessons": [
+ [
+  {"id": "care-hungry", "en": "hungry", "vi": "đói bụng", "say": "I'm hungry!", "ask": "Who is hungry?"},
+  {"id": "care-thirsty", "en": "thirsty", "vi": "khát nước", "say": "I'm thirsty!", "ask": "Who is thirsty?"},
+  {"id": "drink-water", "en": "water", "vi": "nước", "say": "I want some water, please.", "ask": "Where's the water?"},
+  {"id": "drink-juice", "en": "juice", "vi": "nước ép", "say": "I want some juice, please.", "ask": "Where's the juice?"}
+ ],
+ [
+  {"id": "care-dirty", "en": "dirty", "vi": "bị bẩn", "say": "I'm so dirty!", "ask": "Who is dirty?"},
+  {"id": "care-clean", "en": "clean", "vi": "sạch sẽ", "say": "I'm all clean!", "ask": "Who is clean?"},
+  {"id": "pet-bath", "en": "bath", "vi": "bồn tắm", "say": "I need a bath!", "ask": "Where's the bath?"},
+  {"id": "pet-bubbles", "en": "bubbles", "vi": "bong bóng xà phòng", "say": "Look at the bubbles!", "ask": "Where are the bubbles?"}
+ ],
+ [
+  {"id": "care-sleepy", "en": "sleepy", "vi": "buồn ngủ", "say": "I'm sleepy!", "ask": "Who is sleepy?"},
+  {"id": "pet-bed", "en": "bed", "vi": "cái giường", "say": "I want to go to bed.", "ask": "Where's the bed?"},
+  {"id": "pet-toilet", "en": "toilet", "vi": "nhà vệ sinh", "say": "I need the toilet!", "ask": "Where's the toilet?"},
+  {"id": "pet-soap", "en": "soap", "vi": "xà phòng", "say": "Wash your hands with soap!", "ask": "Where's the soap?"}
+ ]
+]},
 {"id": "colors", "en": "Colors", "vi": "Màu sắc", "color": "#FFB43B", "lessons": [
  [
   {"id": "colors-red", "en": "red", "vi": "màu đỏ", "say": "A red heart!", "ask": "Can you find red?"},
@@ -130,6 +150,12 @@ window.BIBO_DATA = {
   {"id": "food-cookie", "en": "cookie", "vi": "bánh quy", "say": "I want a cookie, please.", "ask": "Where's the cookie?"},
   {"id": "food-candy", "en": "candy", "vi": "cái kẹo", "say": "I want some candy, please.", "ask": "Where's the candy?"},
   {"id": "food-icecream", "en": "ice cream", "vi": "cây kem", "say": "I want some ice cream, please.", "ask": "Where's the ice cream?"}
+ ],
+ [
+  {"id": "food-carrot", "en": "carrot", "vi": "củ cà rốt", "say": "I want a carrot, please.", "ask": "Where's the carrot?"},
+  {"id": "food-cheese", "en": "cheese", "vi": "phô mai", "say": "I want some cheese, please.", "ask": "Where's the cheese?"},
+  {"id": "food-noodles", "en": "noodles", "vi": "mì, phở", "say": "I want some noodles, please.", "ask": "Where are the noodles?"},
+  {"id": "drink-coconut", "en": "coconut", "vi": "quả dừa", "say": "I want a coconut, please.", "ask": "Where's the coconut?"}
  ]
 ]},
 {"id": "vehicles", "en": "Vehicles", "vi": "Xe cộ", "color": "#B3A6FF", "lessons": [
@@ -186,6 +212,18 @@ window.BIBO_DATA = {
   {"id": "toys-drum", "en": "drum", "vi": "cái trống", "say": "Let's play the drum!", "ask": "Where's the drum?"},
   {"id": "toys-teddy", "en": "teddy", "vi": "gấu bông", "say": "Let's play with the teddy!", "ask": "Where's the teddy?"},
   {"id": "toys-yo-yo", "en": "yo-yo", "vi": "cái yo-yo", "say": "Let's play with the yo-yo!", "ask": "Where's the yo-yo?"}
+ ]
+]},
+{"id": "abc", "en": "ABC words", "vi": "Từ theo chữ cái", "color": "#C9A0FF", "lessons": [
+ [
+  {"id": "letter-jeans", "en": "jeans", "vi": "quần bò", "say": "Put on your jeans!", "ask": "Where are the jeans?"},
+  {"id": "letter-queen", "en": "queen", "vi": "nữ hoàng", "say": "Look at the queen!", "ask": "Where's the queen?"},
+  {"id": "letter-umbrella", "en": "umbrella", "vi": "cái ô", "say": "Open the umbrella!", "ask": "Where's the umbrella?"}
+ ],
+ [
+  {"id": "letter-violin", "en": "violin", "vi": "đàn vi-ô-lông", "say": "Let's play the violin!", "ask": "Where's the violin?"},
+  {"id": "letter-fox", "en": "fox", "vi": "con cáo", "say": "It's a fox.", "ask": "Where's the fox?"},
+  {"id": "letter-zebra", "en": "zebra", "vi": "ngựa vằn", "say": "It's a zebra.", "ask": "Where's the zebra?"}
  ]
 ]}
 ]

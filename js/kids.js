@@ -1,4 +1,4 @@
-// Hồ sơ từng bé trên máy này. Mỗi bé một ngăn lưu riêng: từ đã học, lúa, làng, cài đặt không dính tới nhau.
+// Hồ sơ từng bé trên máy này: { id, name, pic, age }, age là 3 (bé 3–4 tuổi) hoặc 5 (bé 5–6 tuổi), chưa có thì app hỏi một lần. Mỗi bé một ngăn lưu riêng: từ đã học, lúa, làng, cài đặt không dính tới nhau.
 (function (root) {
   const LIST = "bibo-kids", MAX = 6;
   const PICS = ["animals-cat", "animals-rabbit", "treasure-lion", "treasure-unicorn", "treasure-dinosaur", "treasure-penguin", "animals-dog", "treasure-elephant", "treasure-monkey", "treasure-butterfly", "toys-robot", "toys-teddy"];
@@ -30,6 +30,7 @@
     fix(id) { data.fixed = id; if (id) data.last = id; save(); },
     add(name, pic) { const id = Math.max(0, ...data.kids.map(k => k.id), data.top || 0) + 1; data.top = id; data.kids.push({ id, name, pic }); save(); return id; },
     edit(id, name, pic) { Object.assign(find(id), { name, pic }); save(); },
+    setAge(id, age) { find(id).age = age; save(); },
     remove(id) { if (data.kids.length < 2) return; data.kids.splice(data.kids.indexOf(find(id)), 1); drop(slot(id)); if (data.fixed === id) data.fixed = null; if (data.last === id) data.last = data.kids[0].id; save(); },
     read: id => get(slot(id)), write: (id, text) => put(slot(id), text),
   };

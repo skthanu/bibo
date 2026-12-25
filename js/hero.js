@@ -57,10 +57,11 @@
   const GONE = {}; // bé đã rời màn chơi
 
   async function hero(app) {
-    const level = app.level("hero"), world = WORLDS[(level - 1) % WORLDS.length], LIVES = level < 3 ? [2, 2, 3] : level < 6 ? [2, 3, 3] : [3, 3, 4], ALL = LIVES.reduce((a, b) => a + b);
-    const CHOICES = level < 3 ? 3 : 4, full = level >= 3; // từ cấp 3: hỏi cả câu, bốn hình gần giống loại nhau
-    const pool = app.pool(CHOICES + 3, null, ["colors", "numbers"]).slice(0, 16), line = questions(app, pool, ALL), top = head(app, level);
-    let suit = SUITS[app.state.suit] ? app.state.suit : "red", me = fighter("bo", SUITS[suit]), foe = null, F = null;
+    const level = app.level("hero"), world = WORLDS[(level - 1) % WORLDS.length], little = app.little, LIVES = little ? [1, 2, 2] : level < 3 ? [2, 2, 3] : level < 6 ? [2, 3, 3] : [3, 3, 4], ALL = LIVES.reduce((a, b) => a + b);
+    const CHOICES = little ? (level < 3 ? 2 : 3) : level < 3 ? 3 : 4, full = !little && level >= 3; // từ cấp 3: hỏi cả câu, bốn hình gần giống loại nhau
+    const pool = app.pool(null, ["colors", "numbers"]).slice(0, 16), line = questions(app, pool, ALL), top = head(app, level);
+    const dress = Object.keys(SUITS).filter(c => app.knows("colors-" + c)); // chỉ những màu áo bé đã học
+    let suit = dress.includes(app.state.suit) ? app.state.suit : dress[0], me = fighter("bo", SUITS[suit]), foe = null, F = null;
     const team = app.state.pets.slice(0, 3).map(p => p.kind), crew = h("div.crew", { "aria-hidden": "true" }), hearts = h("div.foe-life"), foeSpot = h("div.foe-spot"), meSpot = h("div.me-spot", {}, me);
     const arena = h("div.arena", {},
       h("div.rays", { "aria-hidden": "true" }), h("div.sky-orb", { "aria-hidden": "true" }, pic(world.orb)),
@@ -126,7 +127,7 @@
     async function dressUp() {
       phase = "suit";
       ctx.root.classList.add("morphing");
-      const chosen = new Promise(go => deck.replaceChildren(...Object.entries(SUITS).map(([c, hex]) => h("button.suit", { "aria-label": c, style: { "--c": hex }, onclick: () => go(c) }, h("i")))));
+      const chosen = new Promise(go => deck.replaceChildren(...dress.map(c => [c, SUITS[c]]).map(([c, hex]) => h("button.suit", { "aria-label": c, style: { "--c": hex }, onclick: () => go(c) }, h("i")))));
       talk(200, "line-hero");
       root.Guide.first(app, ctx, "herosuit", () => phase === "suit" ? [{ vi: "herosuit", el: deck }] : [], () => talk("line-hero"));
       const c = await ok(chosen);
@@ -231,7 +232,7 @@
       await ok(over);
       phase = ""; onHit = tick = null;
       const b = box(foe);
-      if (n) { top.earn(n >= 6 ? 2 : 1); fx("punch"); shake(); pow(b.x, b.y - b.h * .25, n >= TAPS ? "WOW!" : "POW!"); await ok(talk("numbers-" + NUMBERS[n - 1])); }
+      if (n) { top.earn(n >= 6 ? 2 : 1); fx("punch"); shake(); pow(b.x, b.y - b.h * .25, n >= TAPS ? "WOW!" : "POW!"); await ok(talk(app.knows("numbers-" + NUMBERS[n - 1]) ? "numbers-" + NUMBERS[n - 1] : praise())); } // số nào chưa học thì chỉ khen
       tally.hidden = true; mood("");
     }
 
@@ -242,7 +243,7 @@
       for (let i = 0; i < count; i++) {
         mood("throw"); if (!i) talk("line-block");
         await ok(wait(i ? 350 : 650)); mood(""); fx("whoosh");
-        const time = Math.max(1.8, 3.9 - level * .25), a = box(foe), z = box(me), ball = h("button.mudball", { "aria-label": "Cục bùn" }, h("i")), from = [a.left + a.w * .1, a.y], to = [z.x + z.w * .1, z.y];
+        const time = Math.max(1.8, 3.9 - level * .25) + (little ? 1 : 0), a = box(foe), z = box(me), ball = h("button.mudball", { "aria-label": "Cục bùn" }, h("i")), from = [a.left + a.w * .1, a.y], to = [z.x + z.w * .1, z.y];
         let k = 0, x = 0, y = 0;
         const move = () => { x = from[0] + (to[0] - from[0]) * k; y = from[1] + (to[1] - from[1]) * k - Math.sin(k * Math.PI) * z.h * .32; ball.style.left = x + "px"; ball.style.top = y + "px"; };
         move(); ctx.root.append(ball); ctx.balls = 1;
@@ -315,7 +316,7 @@
           await ask(line[done]);
           if (last && F.boss) await power(); // cú cuối của trùm là siêu năng lượng
           if (last && F.boss) { done++; top.steps(done, ALL); lives(0, LIVES[i]); } else await strike(hp - 1, LIVES[i]);
-          if (!last) await ((LIVES[i] - hp + i) % 2 ? block(level < 3 ? 1 : level < 6 ? 2 : 3) : mash());
+          if (!last) await ((LIVES[i] - hp + i) % 2 ? block(little || level < 3 ? 1 : level < 6 ? 2 : 3) : mash());
         }
         await beaten();
       }
@@ -323,7 +324,7 @@
       const b = box(me); spark(b.x, b.y, 60, Object.values(SUITS), 1.4);
       await ok(talk(200, "line-saved")); await ok(wait(300));
     } catch (e) { if (e !== GONE) throw e; return; }
-    app.win({ game: "hero", rice: top.total(), up: clean >= ALL - 2, again: () => hero(app), color: world.ground });
+    app.win({ game: "hero", rice: top.total(), up: clean >= ALL - (little ? 1 : 2), again: () => hero(app), color: world.ground });
   }
   const NUMBERS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 

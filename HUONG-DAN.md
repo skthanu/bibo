@@ -1,12 +1,20 @@
 # Bi Bô: bé học tiếng Anh
 
-Web cho bé 3–7 tuổi. Phần cơ bản cho bé chưa biết đọc: 11 chủ đề, 22 bài, 89 từ, tất cả bằng hình và tiếng. Phần **Lớp học** cho bé đã đọc được từ và nói thành câu: 7 chủ đề, 91 từ, 13 dạng bài, 18 bài thuyết trình.
+Web cho bé 3–7 tuổi. Chia hai nhóm tuổi: bé 3–4 tuổi học 25 bài, bé 5–6 tuổi học 28 bài (13 chủ đề, 111 từ), tất cả bằng hình và tiếng. Phần **Lớp học** cho bé đã đọc được từ và nói thành câu: 7 chủ đề, 91 từ, 13 dạng bài, 18 bài thuyết trình.
 
 ## Mở lên chơi
 
 Bấm đúp `index.html`. Chạy trên Chrome, Edge, Safari, không cần cài gì và không cần mạng.
 Muốn chơi trên điện thoại hoặc máy tính bảng thì đưa cả thư mục lên một nơi chứa web tĩnh có https.
 Khi đó có thể "Thêm vào màn hình chính" và chơi được cả lúc mất mạng.
+
+## Học trước, chơi sau
+
+- **Hai lộ trình theo tuổi.** Mỗi bé được hỏi tuổi một lần, đổi lại ở góc Bố mẹ. Bé 3–4 tuổi: bài ngắn, 2–3 hình để chọn, trò chơi chậm và ngắn, không có Lớp học. Bé 5–6 tuổi: 4 hình để chọn, thêm phần đọc chữ rồi tìm hình, trò chơi nhanh hơn, Lớp học mở sau 6 bài đầu.
+- **Học lần lượt.** Trên ruộng bậc thang mỗi bậc là một bài; chỉ mở bài đã học và bài kế tiếp. Hình tròn nhỏ cạnh tên bài là những thứ bài đó mở ra.
+- **Trò chơi, chuyện, việc chăm Bô chỉ mở khi bé đã học đủ từ**, và chỉ hỏi từ đã học. Còn khóa thì ghi "Bài mấy" mới mở. Bô chỉ đòi món ăn, đồ uống bé đã học; tắm, vệ sinh, ngủ, chơi bóng cũng vậy. Đàn hát luôn mở vì chỉ cần bấm phím sáng.
+- **"Đã học" nghĩa là** học xong cả bài dạy từ đó (từ của Lớp học: xem hết bộ thẻ từ). Bé biết sẵn rồi thì vào góc Bố mẹ, mục "Lộ trình học", bấm "Bé đã biết".
+- Thứ tự bài và luật mở nằm hết ở `js/path.js`.
 
 ## Trong app có gì
 
@@ -18,14 +26,14 @@ Khi đó có thể "Thêm vào màn hình chính" và chơi được cả lúc m
 - **Kiếm lúa** (chạm ô lúa có dấu +, hoặc tự hiện khi hết lúa): chỉ cho bé bốn cách kiếm lúa và lúa dùng để làm gì, có lời dặn tiếng Việt. Kiếm xong thì đưa bé về đúng chỗ đang chăm dở.
 - **Chợ** (thanh dưới, hoặc chạm vào ô đếm lúa): nơi tiêu lúa. Có đồ cho làng (từ bé đã học), đồ cho Bô mặc, nhà mới, vùng đất mới. Món chưa đủ lúa thì thành món để dành, thanh màu cam cho thấy còn thiếu bao nhiêu.
 - **Nút đỏ ở giữa** (hành trình hôm nay): dẫn bé đi 5 chặng: bài học, một trò chơi, một trò làm bằng tay, một chuyện, rồi mở rương kho báu. Mỗi ngày một hành trình mới, mỗi rương một kho báu chưa có (15 món, xem ở đầu sổ sticker).
-- **Học**: gặp từ, nghe rồi tìm, trò nhỏ, nói theo, mở quà.
-- **Trò chơi** (tám trò, đều có cấp độ): Siêu nhân (xem dưới), Nghé chạy (bấm một trong ba ô tròn dưới chân Bô, chạm thẳng vào hình, hoặc vuốt; sai liền mấy lần thì bàn tay chỉ giúp), Mê cung, Bán hàng, Tìm đêm, Tô màu, Tô chữ (A–Z rồi a–z), Đàn hát (6 bài). Đàn hát có hai cách chơi: từng câu, đàn chờ bé bấm đúng nốt; và cả bài, Bô hát chậm, bóng rơi xuống phím nào thì bé bấm phím đó. Xong một câu là chuyển sang cả bài được.
+- **Học**: gặp từ, nghe rồi tìm, trò nhỏ, đọc chữ (bé 5–6 tuổi), nói theo, mở quà và xem vừa mở được trò gì.
+- **Trò chơi** (tám trò, đều có cấp độ): Siêu nhân (xem dưới), Nghé chạy (bấm một trong ba ô tròn dưới chân Bô, chạm thẳng vào hình, hoặc vuốt; sai liền mấy lần thì bàn tay chỉ giúp), Mê cung, Bán hàng, Tìm đêm, Tô màu, Tô chữ (chữ cái của những từ đã học; tô chữ hoa rồi mới tới chữ thường), Đàn hát (6 bài). Đàn hát có hai cách chơi: từng câu, đàn chờ bé bấm đúng nốt; và cả bài, Bô hát chậm, bóng rơi xuống phím nào thì bé bấm phím đó. Xong một câu là chuyển sang cả bài được.
 - **Siêu nhân**: bé chọn màu áo, Bô biến hình và đấu ba quái vật, con cuối là trùm. Nghe từ tiếng Anh, chạm đúng hình thì Bô mới tung chiêu (punch, kick, spin around, jump); quái vật choáng thì chạm thật nhanh, nó ném bùn thì chạm cục bùn để đỡ, trùm thì chạm liên tục để nạp siêu năng lượng. Không có thua; quái vật thua thì cười và làm bạn. Từ cấp 3 hỏi cả câu và có bốn hình. Thú cưng của bé (tối đa ba con) mặc áo siêu nhân đứng cùng đội. Số quái vật, tốc độ ném bùn, quái vật mới chỉnh ở `js/hero.js`.
 - **Lớp học** (ngôi trường bên phải làng): bài khó hơn, theo kiểu bài bé làm ở lớp. Bảy chủ đề: Christmas, At the Beach, At the Zoo, Weather and Clothes, My Birthday, Jobs, My Day. Mỗi chủ đề có:
-  - **13 dạng bài**: thẻ từ, đố vui, nối từ với hình, lật thẻ, chữ còn thiếu, ghép chữ, tìm chữ ẩn, sơ đồ tư duy, câu cá chữ, xếp thành câu, cờ ba ô, đoán từ, leo tháp đố vui. Mỗi dạng ba cấp, chơi lại là lên cấp; làm đúng nhiều thì được ba sao.
+  - **13 dạng bài** (học thẻ từ trước, nghe thuyết trình rồi mới tới bài hỏi cả câu): thẻ từ, đố vui, nối từ với hình, lật thẻ, chữ còn thiếu, ghép chữ, tìm chữ ẩn, sơ đồ tư duy, câu cá chữ, xếp thành câu, cờ ba ô, đoán từ, leo tháp đố vui. Mỗi dạng ba cấp, chơi lại là lên cấp; làm đúng nhiều thì được ba sao.
   - **Tập thuyết trình**: nghe cả bài, nói theo từng câu, điền từ còn thiếu, rồi lên sân khấu tự nói chỉ nhìn hình gợi ý (quên thì chạm con mắt). App không chấm phát âm; bố mẹ bật ghi âm thì bé nghe lại được giọng mình, bản ghi không lưu và không gửi đi đâu.
   - Làm xong bài đầu tiên thì hành trình mỗi ngày tự chuyển sang bài của Lớp học và các trò chơi hỏi từ khó trước. Tắt ở góc Bố mẹ, mục "Bài nâng cao trong hành trình".
-- **Chuyện**: 6 chuyện tương tác có sẵn, thêm chuyện do AI soạn.
+- **Chuyện**: 9 chuyện tương tác có sẵn (3 chuyện dễ cho những bài đầu), thêm chuyện do AI soạn.
 
 Nút **Quay lại** (mũi tên đỏ) có ở mọi màn. Trong bài học và trong chuyện, nó lùi một bước; ở chỗ khác, nó về màn trước. Nút Back của điện thoại làm y như vậy.
 
@@ -49,6 +57,7 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 |---|---|
 | `js/data.js`, `js/story-data.js` | Từ vựng và chuyện có sẵn |
 | `js/extra-data.js` | Chữ cái, kho báu, hàng ở chợ, bài hát, tên đồ để tô màu |
+| `js/path.js` | Lộ trình bài học của hai độ tuổi, luật "học trước, chơi sau" |
 | `js/shapes.js` | Nét chữ và tranh tô màu |
 | `js/progress.js` | Lịch ôn, giới hạn giờ chơi, dữ liệu được lưu |
 | `js/play.js` | Các hoạt động trong bài học |
@@ -68,10 +77,10 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 
 ## Sửa và đưa bản mới lên
 
-1. Từ mới: thêm dòng vào `js/data.js`, tên hình vào `tools/pictures.json`, chạy `python tools/get_pictures.py`. Chuyện mới: thêm vào `js/story-data.js`. Chủ đề Lớp học: thêm vào `js/class-data.js`, tên hình vào `tools/pictures-class.json`; hình không có sẵn thì vẽ trong `tools/draw_pictures.py`.
+1. Từ mới: thêm dòng vào `js/data.js` (bài mới thì thêm mã bài vào lộ trình trong `js/path.js`), tên hình vào `tools/pictures.json`, chạy `python tools/get_pictures.py`. Chuyện mới: thêm vào `js/story-data.js`. Chủ đề Lớp học: thêm vào `js/class-data.js`, tên hình vào `tools/pictures-class.json`; hình không có sẵn thì vẽ trong `tools/draw_pictures.py`.
 2. Tạo tiếng: `python tools/make_audio.py <thư mục giọng đọc>` (cách tải giọng ghi ở đầu file). Đổi bài hát thì chạy `python tools/make_songs.py <thư mục giọng đọc> <mã bài>` trước. Đổi lời dặn tiếng Việt thì chạy `python tools/make_vi.py <file giọng>` trước.
 3. Tăng số `CACHE` trong `sw.js` và số `?v=` trong `index.html`.
-4. Kiểm thử: `python tests/play_all.py`, `python tests/play_games.py`, `python tests/play_class.py` (chơi hết Lớp học), `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy) `python tests/offline.py` (tải về máy rồi ngắt mạng chơi thử; thêm địa chỉ trang để thử bản trên mạng) và `python tests/letters.py` (tô 52 chữ trên nhân Safari của iPad, viết liền tay).
+4. Kiểm thử: `python tests/play_all.py` (học hết bài của hai độ tuổi), `python tests/learned.py` (soát không chỗ nào hỏi từ chưa học), `python tests/play_games.py`, `python tests/play_class.py` (chơi hết Lớp học), `python tests/look.py` (soi hình bị mất, nút tràn ở 4 cỡ máy) `python tests/offline.py` (tải về máy rồi ngắt mạng chơi thử; thêm địa chỉ trang để thử bản trên mạng) và `python tests/letters.py` (tô 52 chữ trên nhân Safari của iPad, viết liền tay).
 5. Đẩy lên GitHub, trang tự cập nhật sau khoảng một phút.
 
 ## Nguồn

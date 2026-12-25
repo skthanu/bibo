@@ -36,12 +36,13 @@
   }
 
   /* 2. Nghe rồi tìm. Sai thì được nghe tên hình vừa chạm, rồi hỏi lại. */
-  function find(ctx, w, options, { count = true } = {}) {
+  // clip, text: hỏi bằng câu khác, ví dụ "I want an apple, please." count: có tính vào lịch ôn không.
+  function find(ctx, w, options, { count = true, clip = w.id + "-ask", text = w.ask } = {}) {
     return new Promise(done => {
       let tries = 0, over = false, idle;
       const ask = (...before) => {
         clearTimeout(idle);
-        talk(...before, w.id + "-ask").then(ok => {
+        talk(...before, clip).then(ok => {
           if (ok && !over && ctx.alive) idle = setTimeout(() => { if (ctx.alive && !over) ask(); }, 9000);
         });
       };
@@ -69,11 +70,42 @@
         b.word = o;
         return b;
       });
-      stage(ctx, w.ask, h("div.plates.n" + buttons.length, {}, buttons));
+      stage(ctx, text, h("div.plates.n" + buttons.length, {}, buttons));
       ctx.again = () => { if (!over) ask(); };
       ask(300);
       const right = buttons.find(b => b.word === w);
-      root.Guide.first(ctx.app, ctx, "find", () => over ? [] : [{ vi: "find", say: ["vi-find", 200, w.id + "-ask"], el: right, act: () => right.click() }]);
+      root.Guide.first(ctx.app, ctx, "find", () => over ? [] : [{ vi: "find", say: ["vi-find", 200, clip], el: right, act: () => right.click() }]);
+    });
+  }
+
+  /* 2b. Đọc rồi tìm (bé 5–6 tuổi): chỉ hiện chữ, bé tự đọc rồi chạm hình. Để yên một lúc hoặc chọn nhầm thì Bô đọc giúp. */
+  function read(ctx, w, options) {
+    return new Promise(done => {
+      let tries = 0, over = false, idle;
+      const nudge = () => { clearTimeout(idle); idle = setTimeout(() => { if (ctx.alive && !over) help(); }, 6000); };
+      const help = (...before) => { nudge(); talk(...before, w.id); };
+      const buttons = shuffle(options).map(o => {
+        const b = plate(o, { onclick: async () => {
+          if (over) return;
+          tries++;
+          if (o !== w) {
+            fx("wrong"); pulse(b, "shake");
+            if (tries >= 2) buttons.find(x => x.word === w).classList.add("hint");
+            help(o.id, 350);
+            return;
+          }
+          over = true; clearTimeout(idle); fx("right");
+          for (const x of buttons) x.classList.add(x === b ? "chosen" : "gone");
+          ctx.cheer();
+          await talk(250, w.id, 250, praise());
+          if (ctx.alive) done();
+        } });
+        b.word = o;
+        return b;
+      });
+      stage(ctx, "", h("p.word", { lang: "en" }, w.en), h("div.plates.reading.n" + buttons.length, {}, buttons));
+      ctx.again = () => { if (!over) help(); };
+      nudge(); talk(200, "line-readit");
     });
   }
 
@@ -121,7 +153,7 @@
   /* 3b. Chọc bong bóng: chỉ chọc hình đúng với từ nghe được. */
   function bubbles(ctx, words) {
     return new Promise(done => {
-      const targets = shuffle(words).slice(0, 3), sky = h("div.sky");
+      const targets = shuffle(words).slice(0, ctx.app.little ? 2 : 3), sky = h("div.sky");
       const seeds = h("div.seeds");
       let round = 0, popped = 0, lane = 0, sinceTarget = 9, timer; // quả đầu tiên luôn là hình đúng
       const target = () => targets[round];
@@ -273,5 +305,5 @@
     await talk(150, praise(), 250);
   }
 
-  root.Play = { meet, find, pairs, bubbles, shadows, speak };
+  root.Play = { meet, find, read, pairs, bubbles, shadows, speak };
 })(window);

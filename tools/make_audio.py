@@ -122,9 +122,6 @@ def main():
         jobs += [(x["id"], x["en"].capitalize() + ".", .82), (x["id"] + "-say", x["say"], .92)]
     jobs += [(x["id"], x["say"], .92) for x in more["market"] + more["pets"]]
     jobs += [("put-" + i, f"Put in the {names[i]}.", .92) for i in more["bake"]]
-    for x in more["drinks"]:
-        if not x["id"].startswith("food-"):  # sữa đã có trong bài học
-            jobs += [(x["id"], x["en"].capitalize() + ".", .82), (x["id"] + "-say", x["say"], .88)]
     jobs += [("ball-" + c, f"Throw me the {c} ball!", .9) for c in more["balls"]]
     jobs += [("power-" + c, f"{c.capitalize()} power!", .95) for c in more["balls"]]
     for s in more["songs"]:

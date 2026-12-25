@@ -38,7 +38,7 @@ window.BIBO_EXTRA = {
  "love": "I love you!",
  "talktome": "Talk to me!",
  "thirsty": "I'm thirsty!",
- "bored": "I'm bored. Let's play ball!",
+ "bored": "Let's play ball!",
  "more": "More, please!",
  "full": "I'm full! No more, thank you!",
  "fun": "Yay! That was so much fun!",
@@ -83,6 +83,16 @@ window.BIBO_EXTRA = {
  "yourname": "Hello! What's your name?"
 },
 "guide": {
+ "age": "Bé mấy tuổi rồi? Bố mẹ chọn giúp bé nhé!",
+ "locked": "Bé học thêm bài mới để mở trò này nhé!",
+ "lockstory": "Bé học thêm bài mới để nghe chuyện này nhé!",
+ "lockcare": "Bé học thêm bài mới để biết chăm Bô việc này nhé!",
+ "locklesson": "Bé học bài có Bô đang đứng trước nhé!",
+ "nocare": "Bô đang vui lắm! Bé học thêm bài mới để biết cách chăm Bô nhé!",
+ "opened": "Giỏi quá! Bé vừa mở được trò mới!",
+ "opencare": "Giỏi quá! Bé biết thêm cách chăm Bô rồi!",
+ "cardsfirst": "Bé học thẻ từ trước, rồi mình chơi bài này nhé!",
+ "talkfirst": "Bé nghe Bô thuyết trình trước, rồi mình chơi bài này nhé!",
  "care": "Bô còn bé lắm! Bé chăm Bô mỗi ngày để Bô lớn nhé!",
  "bars": "Vòng tròn nào sắp cạn là Bô đang cần cái đó.",
  "rice": "Đây là lúa. Lúa dùng để mua đồ ăn, nước uống và xà phòng cho Bô.",
@@ -143,12 +153,7 @@ window.BIBO_EXTRA = {
  {"id": "mate-panda", "en": "panda", "vi": "gấu trúc con", "price": 150, "say": "A baby panda!"},
  {"id": "mate-dragon", "en": "dragon", "vi": "rồng con", "price": 250, "say": "Wow! A baby dragon!"}
 ],
-"drinks": [
- {"id": "food-milk", "en": "milk", "vi": "sữa", "say": "I want some milk, please."},
- {"id": "drink-water", "en": "water", "vi": "nước", "say": "I want some water, please."},
- {"id": "drink-juice", "en": "juice", "vi": "nước ép", "say": "I want some juice, please."},
- {"id": "drink-coconut", "en": "coconut", "vi": "quả dừa", "say": "I want a coconut, please."}
-],
+"drinks": ["food-milk", "drink-water", "drink-juice", "drink-coconut"],
 "balls": {"red": "#e8353f", "blue": "#2f6bff", "yellow": "#ffc61a", "green": "#1fa35b", "orange": "#ff7a2f", "purple": "#8a3ffc"},
 "letters": [
  {"ch": "A", "pic": "fruits-apple", "en": "apple", "text": "A is for apple!", "say": "Eigh is for apple!"},

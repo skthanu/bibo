@@ -3,7 +3,7 @@
   const { h, pic, shuffle, calf, icon, shade } = root.UI;
   const { talk, fx, wait, note } = root.Sound;
   const { head, questions, praise, rehit } = root.Games.tools;
-  const EXTRA = root.BIBO_EXTRA, Shapes = root.Shapes;
+  const EXTRA = root.BIBO_EXTRA, Shapes = root.Shapes, Path = root.Path;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const svg = (box, inner, cls) => h("div." + cls, { html: `<svg viewBox="${box}">${inner}</svg>` });
   const callBtn = (text, again) => h("button.call", { onclick: again }, h("span.icon-box", {}, icon("speaker")), h("span", { lang: "en" }, text));
@@ -48,9 +48,18 @@
     });
   }
 
-  const GROUPS = ["ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXYZ"];
+  // Chỉ tô chữ cái của những từ bé đã học (A của apple…). Chữ ít tô nhất đứng trước, nên từ vừa học là có ngay chữ mới.
+  // Chữ thường mở ra khi bé đã tô chữ hoa của nó; bé 3–4 tuổi chỉ tô chữ hoa. state.traced: đã tô mỗi chữ mấy lần.
+  function letters(app) {
+    const n = app.little ? 3 : 5, times = ch => app.state.traced[ch] || 0, list = [];
+    for (const L of EXTRA.letters) if (app.knows(L.pic)) {
+      list.push({ L, ch: L.ch });
+      if (!app.little && times(L.ch)) list.push({ L, ch: L.ch.toLowerCase() });
+    }
+    return list.sort((a, b) => times(a.ch) - times(b.ch)).slice(0, n);
+  }
   async function trace(app) {
-    const level = app.level("trace"), small = Math.floor((level - 1) / 5) % 2 === 1, group = [...GROUPS[(level - 1) % 5]];
+    const level = app.level("trace"), group = letters(app);
     const top = head(app, level), board = h("div.board"), side = h("div.trace-side");
     let ask = () => talk("line-trace"), cur = null;
     const call = callBtn("", () => ask());
@@ -60,7 +69,7 @@
     top.steps(0, group.length);
     await talk("line-trace", 200);
     for (let n = 0; n < group.length && ctx.alive; n++) {
-      const L = EXTRA.letters.find(x => x.ch === group[n]), ch = small ? L.ch.toLowerCase() : L.ch, strokes = Shapes[small ? "LOWER" : "UPPER"][ch];
+      const { L, ch } = group[n], strokes = (Shapes.UPPER[ch] || Shapes.LOWER[ch]);
       const color = root.Village.SCARF[["red", "blue", "green", "orange", "purple", "red"][n]];
       const view = svg("-4 -4 108 160", '<path class="rule" d="M-4 10H104M-4 110H104"/><path class="rule mid" d="M-4 50H104"/>' + strokes.map(d => `<path class="bed" d="${d}"/>`).join("") + strokes.map(d => `<path class="ink" d="${d}" stroke="${color}"/>`).join("") + '<path class="lane"/><g class="dot"><circle r="8.5"/><path d="M-3 -4L3 0L-3 4"/></g>', "letter");
       board.replaceChildren(view); side.replaceChildren();
@@ -94,6 +103,7 @@
       lane.remove(); dot.remove();
       view.classList.add("done");
       fx("right"); top.earn(3); top.steps(n + 1, group.length);
+      app.state.traced[ch] = (app.state.traced[ch] || 0) + 1; app.save();
       side.replaceChildren(h("button.prize-pic", { "aria-label": L.en, onclick: () => ask() }, pic(L.pic)));
       await talk(250, "letter-" + L.ch.toLowerCase(), 350, praise());
       if (!ctx.alive) return;
@@ -103,9 +113,11 @@
   }
 
   /* ================= Tô màu ================= */
+  const NATURAL = { "nature-sun": "#ffc61a", "nature-star": "#ffc61a", "nature-cloud": "#ffffff", "nature-tree": "#1fa35b", "nature-leaf": "#1fa35b", "nature-flower": "#ff93bc", "food-cake": "#ffc2dc" }, EASEL = ["#ff9a5c", "#7dbbff", "#ffd533", "#c9a0ff", "#8fd14f"];
   async function paint(app) {
-    const level = app.level("paint"), S = Shapes.SCENES[(level - 1) % Shapes.SCENES.length];
-    const inks = ["red", "blue", "yellow", "green", "orange", "purple", "black"].slice(0, clamp(3 + level, 4, 7));
+    // Chỉ dùng tranh có từ 3 đồ vật bé đã học. Đồ chưa học được tô sẵn làm nền, không hỏi tới; lọ màu cũng chỉ gồm màu đã học.
+    const known = app.learned(), level = app.level("paint"), fit = Shapes.SCENES.filter(s => Path.paintable(known, s).length >= 3), S = fit[(level - 1) % fit.length], mine = new Set(Path.paintable(known, S));
+    const inks = ["red", "blue", "yellow", "green", "orange", "purple", "black"].filter(c => app.knows("colors-" + c)).slice(0, app.little ? clamp(2 + level, 3, 5) : clamp(3 + level, 4, 7));
     const top = head(app, level), pots = h("div.pots"), go = h("button.go.game-go", { "aria-label": "Xong tranh", hidden: true }, icon("next"));
     let ask = null, onPaint = null, brush = null, want = null;
     const call = callBtn("", () => ask && ask());
@@ -113,7 +125,8 @@
     const ctx = app.show(h("div.game.paint", {}, top.bar, call, sheet, pots, go), { play: true, tune: "play" });
     ctx.probe = () => ({ want, free: !go.hidden });
     call.hidden = true;
-    const things = [...sheet.querySelectorAll(".thing")];
+    const all = [...sheet.querySelectorAll(".thing")], things = all.filter(g => mine.has(g.dataset.id));
+    all.forEach((g, i) => { if (!things.includes(g)) { g.style.setProperty("--fill", NATURAL[g.dataset.id] || EASEL[i % EASEL.length]); g.classList.add("wet", "backdrop"); } });
     const buttons = inks.map(c => {
       const b = h("button.pot", { "aria-label": c, style: { "--p": root.Village.SCARF[c], "--pd": shade(root.Village.SCARF[c], -.25) }, onclick: () => {
         brush = c; buttons.forEach(x => { x.classList.toggle("on", x === b); x.classList.remove("hint"); }); fx("tap"); talk("colors-" + c);
@@ -165,7 +178,7 @@
     go.hidden = false;
     talk("line-free");
     await new Promise(r => go.addEventListener("click", r, { once: true }));
-    if (ctx.alive) app.win({ game: "paint", rice: top.total(), up: clean >= 4, again: () => paint(app), color: "#FF93BC" });
+    if (ctx.alive) app.win({ game: "paint", rice: top.total(), up: clean >= order.length - 1, again: () => paint(app), color: "#FF93BC" });
   }
 
   /* ================= Mê cung ================= */
@@ -190,16 +203,16 @@
   }
 
   async function maze(app) {
-    const level = app.level("maze"), MAPS = 2, FIND = 3, tall = innerHeight > innerWidth;
-    const short = clamp(3 + Math.ceil(level / 2), 4, 7), long = short + (short < 6 ? 2 : 3), cols = tall ? short : long, rows = tall ? long : short;
-    const things = level >= 4 ? 5 : 4;
+    const level = app.level("maze"), little = app.little, MAPS = 2, FIND = little ? 2 : 3, tall = innerHeight > innerWidth;
+    const short = little ? clamp(2 + Math.ceil(level / 2), 3, 5) : clamp(3 + Math.ceil(level / 2), 4, 7), long = short + (short < 6 ? 2 : 3), cols = tall ? short : long, rows = tall ? long : short;
+    const things = little ? 3 : level >= 4 ? 5 : 4;
     const top = head(app, level), field = h("div.maze-field"), call = callBtn("", () => ask && ask());
     let ask = null, at = 0, open = null, want = null, items = [], clean = 0, done = 0;
     const ctx = app.show(h("div.game.maze", {}, top.bar, call, field), { play: true, tune: "play" });
     ctx.probe = () => { const it = want && items.find(i => i.w === want); return it ? { step: route(open, at, it.cell)[0] } : {}; };
     call.hidden = true;
     top.steps(0, MAPS * FIND);
-    const pool = app.pool(things * MAPS, null, ["numbers", "colors"]), line = questions(app, pool, pool.length);
+    const pool = app.pool(null, ["numbers", "colors"]), line = questions(app, pool, pool.length);
     await talk("line-maze", 200);
     for (let m = 0; m < MAPS && ctx.alive; m++) {
       let ends = [];
@@ -287,7 +300,7 @@
       }
       await wait(300);
     }
-    if (ctx.alive) app.win({ game: "maze", rice: top.total(), up: clean >= 5, again: () => maze(app), color: "#8FD14F" });
+    if (ctx.alive) app.win({ game: "maze", rice: top.total(), up: clean >= MAPS * FIND - 1, again: () => maze(app), color: "#8FD14F" });
   }
 
   /* ================= Đàn hát ================= */

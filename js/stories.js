@@ -4,11 +4,12 @@
   const { talk, fx, wait, stop } = root.Sound;
 
   function shelf(app) {
-    const all = [...app.state.aiStories.slice().reverse(), ...root.BIBO_STORIES];
+    // Chuyện nào còn từ bé chưa học thì khóa lại, nằm cuối kệ. Chuyện bố mẹ nhờ AI soạn chỉ dùng từ đã học nên luôn mở.
+    const ok = s => s.ai || app.ready("story-" + s.id), all = [...app.state.aiStories.slice().reverse(), ...root.BIBO_STORIES.filter(ok), ...root.BIBO_STORIES.filter(s => !ok(s))];
     app.show(h("div.library", {},
       h("header.head", {}, nav(app, false), h("h1", { lang: "en" }, "Stories")),
-      h("div.covers", {}, all.map(s => h("button.cover." + s.bg, { "aria-label": s.vi, onclick: () => { fx("tap"); play(app, s); } },
-        h("span.cover-art", {}, s.scenes[0].cast.slice(0, 2).map(id => pic(id))), app.state.read[s.id] && pic("ui-star", ".badge"),
+      h("div.covers", {}, all.map(s => h("button.cover." + s.bg + (ok(s) ? "" : ".shut"), { "aria-label": s.vi + (ok(s) ? "" : ", chưa mở"), onclick: () => { if (!ok(s)) return app.locked("story-" + s.id); fx("tap"); play(app, s); } },
+        h("span.cover-art", {}, s.scenes[0].cast.slice(0, 2).map(id => pic(id))), ok(s) ? app.state.read[s.id] && pic("ui-star", ".badge") : app.lock("story-" + s.id),
         h("b", { lang: "en" }, s.title), h("small", {}, s.vi))))), { play: true, place: { id: "shelf", open: () => shelf(app) } });
     talk("line-storytime");
   }

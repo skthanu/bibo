@@ -9,7 +9,7 @@
   const dayOf = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
 
   const fresh = () => ({ v: 1, words: {}, lessons: {}, days: {}, extra: {}, settings: { ...DEFAULTS },
-    rice: 20, items: [], own: {}, worn: {}, scarf: "red", home: null, land: null, goal: null, suit: null, levels: {}, cls: {}, read: {}, sung: {}, aiStories: [],
+    rice: 20, items: [], own: {}, worn: {}, scarf: "red", home: null, land: null, goal: null, suit: null, levels: {}, cls: {}, read: {}, sung: {}, traced: {}, aiStories: [],
     need: null, wish: null, needAt: 0, needs: 0, love: 0, // Bô đang cần gì, thèm món gì, lúc nào lại cần, đã cần mấy lần, đã được chăm mấy lần
     pets: [], pet: null, petAt: 0, told: {}, // các mức no, khát… của Bô (xem pet.js), tính lúc nào, đã dặn bé những gì
     trip: null, trips: 0, won: [] }); // hành trình hôm nay, số hành trình đã xong, kho báu đã có
@@ -52,11 +52,8 @@
     .filter(id => s.words[id].miss >= 2 && s.words[id].box <= 3)
     .sort((a, b) => s.words[b].miss - s.words[a].miss);
 
-  function nextLesson(s, data) {
-    for (const t of data.topics)
-      for (let i = 0; i < t.lessons.length; i++) if (!(`${t.id}-${i}` in s.lessons)) return `${t.id}-${i}`;
-    return null;
-  }
+  // road: thứ tự bài của độ tuổi (xem path.js)
+  const nextLesson = (s, road) => road.find(key => !(key in s.lessons)) || null;
 
   function addSeconds(s, n, today) {
     s.days[today] = (s.days[today] || 0) + n;

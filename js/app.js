@@ -2,15 +2,13 @@
 (function (root) {
   const { h, pic, tint, shuffle, calf, icon, shade } = root.UI;
   const { talk, fx, stop, unlock, wait } = root.Sound;
-  const P = root.Progress, Play = root.Play, DATA = root.BIBO_DATA;
+  const P = root.Progress, Play = root.Play, DATA = root.BIBO_DATA, Path = root.Path;
   const app = document.getElementById("app");
 
   const topicOf = {}, wordOf = {};
   for (const t of DATA.topics) for (const w of t.lessons.flat()) { topicOf[w.id] = t; wordOf[w.id] = w; }
 
   for (const t of root.BIBO_EXTRA.treasures) { wordOf[t.id] = t; topicOf[t.id] = { id: "treasure" }; }
-
-  for (const t of root.BIBO_EXTRA.drinks) if (!wordOf[t.id]) { wordOf[t.id] = t; topicOf[t.id] = { id: "drink" }; }
 
   Object.assign(wordOf, root.Class.wordOf); Object.assign(topicOf, root.Class.unitOf); // từ của Lớp học nâng cao
 
@@ -79,7 +77,17 @@
       h("span.start", {}, icon("next"))));
   }
 
+  // Mỗi bé được hỏi tuổi một lần; bố mẹ đổi lại trong góc Bố mẹ.
+  function askAge() {
+    const k = Kids.all().find(x => x.id === kid);
+    show(h("div.who.ask-age", {}, h("h1", {}, `${k.name} mấy tuổi rồi?`), h("p", {}, "Bố mẹ chọn giúp bé, để Bô đưa bài vừa sức."),
+      h("div.age-cards", {}, Path.AGES.map(a => h("button.age-card", { "aria-label": a.name, onclick: () => { fx("star"); Kids.setAge(kid, a.age); enter(); } }, pic(a.pic), h("b", {}, a.name), h("small", {}, a.note)))),
+      h("p", {}, h("small", {}, "Đổi lại lúc nào cũng được trong góc Bố mẹ. Những gì bé đã học vẫn giữ nguyên."))));
+    talk("vi-age");
+  }
+
   function enter() {
+    if (!Kids.all().find(k => k.id === kid).age) return askAge();
     const away = state.petAt && Date.now() - state.petAt > 6 * 3600000; // vắng nhà lâu: Bô nhớ bé
     village(); talk("line-hello", 200, away ? "line-sad" : "line-village");
   }
@@ -103,23 +111,54 @@
 
   /* ---------- Làng và những gì các trò chơi cần ---------- */
   const allWords = DATA.topics.flatMap(t => t.lessons.flat()), classWords = Object.values(root.Class.wordOf);
-  const known = w => w.id in state.words;
+  // Học trước, chơi sau: chỉ tính là đã biết khi bé học xong cả bài dạy từ đó. Từ của Lớp học thì tính khi xem hết bộ thẻ từ.
+  const known = w => w.id in state.words && (w.id in Path.lessonOf ? Path.lessonOf[w.id] in state.lessons : !topicOf[w.id].isClass || root.Class.taught(state, topicOf[w.id]));
+  const learned = () => new Set([...allWords, ...classWords].filter(known).map(w => w.id));
+  const age = () => Kids.all().find(k => k.id === kid).age || 5;
+  const nextLesson = () => P.nextLesson(state, Path.road(age()));
+  const due = () => P.dueWords(state, today()).filter(id => wordOf[id] && known(wordOf[id]));
+  const classOpen = () => age() > 3 && (Path.road(5).filter(key => key in state.lessons).length >= Path.CLASS_AFTER || Object.keys(state.cls).length > 0);
+  // Những thứ mở được bằng cách học: trò chơi, việc chăm Bô, chuyện, Lớp học.
+  const features = () => [...Object.keys(Path.RULES), ...(age() > 3 ? ["class"] : [])];
+  function feature(id) {
+    const care = root.House.VIEWS[id], play = root.Journey.GAMES.find(g => g.id === id), tale = root.BIBO_STORIES.find(s => "story-" + s.id === id);
+    if (care) return { icon: care.icon, vi: care.vi, care: true, go: () => game.house(id) };
+    if (play) return { icon: play.pic, vi: play.vi, go: () => id === "song" ? game.songs() : game.play(id) };
+    if (tale) return { icon: tale.scenes[0].cast[0], vi: tale.vi, story: true, go: () => root.Stories.play(game, tale) };
+    return id === "bake" ? { icon: "food-cake", vi: "Làm bánh", care: true, go: () => game.house("food") } : { icon: "ui-school", vi: "Lớp học", go: () => game.classroom() };
+  }
   const game = {
     get state() { return state; },
     get kid() { return kid; },
+    get age() { return age(); },
+    get little() { return age() === 3; }, // bé 3–4 tuổi: ít hình để chọn hơn, ván ngắn hơn, không có phần đọc chữ
+    get hard() { return age() > 3 && !!state.settings.hard; },
+    knows: id => !!wordOf[id] && known(wordOf[id]), learned, nextLesson, feature,
+    ready: id => id === "class" ? classOpen() : Path.ready(learned(), id),
+    // Xong bài kế tiếp thì món này đã mở chưa (hành trình luôn bắt đầu bằng một bài học).
+    readySoon(id) { const key = nextLesson(); return Path.ready(new Set([...learned(), ...(key ? Path.LESSONS[key].words.map(w => w.id) : [])]), id); },
+    // Ổ khóa ghi số bài phải học tới; bé chạm vào thì Bô bảo học bài mới rồi dẫn tới ruộng bậc thang.
+    lock(id) {
+      const road = Path.road(age()), key = id === "class" ? road[Path.CLASS_AFTER - 1] : Path.opensAt(learned(), id, road.filter(k => !(k in state.lessons)));
+      return h("span.shut-tag", {}, pic("ui-lock"), key && h("b", {}, "Bài " + (road.indexOf(key) + 1)));
+    },
+    async locked(id) {
+      const c = ctx, f = feature(id);
+      fx("wrong");
+      if (await talk(f.story ? "vi-lockstory" : f.care ? "vi-lockcare" : "vi-locked", 200) && c.alive) map();
+    },
     who: () => who(true), house: (view, who) => root.House.open(game, view, who), rice: owing => root.Rice.open(game, owing), owing: null, market: tab => root.Market.open(game, tab), songs: () => root.Games.songbook(game),
     petName: kind => root.BIBO_EXTRA.pets.find(p => p.id === "mate-" + kind).en,
     dress: () => { root.UI.look = root.Village.lookOf(state); }, dropping: null,
     show, save, today, topicOf, wordOf,
     knownWords: () => [...classWords, ...allWords].filter(known), classroom: () => root.Class.open(game), classNext: () => root.Class.next(game),
-    dueCount: () => P.dueWords(state, today()).filter(id => wordOf[id]).length,
+    dueCount: () => due().length,
     isDue: id => id in state.words && state.words[id].due <= today(),
-    // Từ bé đã biết trong các chủ đề cần; thiếu thì mượn thêm từ đầu chủ đề. Không để hai từ trùng chữ (orange).
-    pool(min, topics, skip = []) {
-      const mine = allWords.filter(w => (!topics || topics.includes(topicOf[w.id].id)) && !skip.includes(topicOf[w.id].id));
+    // Từ để chơi: chỉ lấy từ bé đã học xong, không bao giờ mượn từ mới. Không để hai từ trùng chữ (orange).
+    pool(topics, skip = []) {
+      const mine = allWords.filter(w => known(w) && (!topics || topics.includes(topicOf[w.id].id)) && !skip.includes(topicOf[w.id].id));
       // Bé đã sang bài nâng cao thì các trò chơi hỏi từ nâng cao trước, từ cơ bản sau.
-      const extra = topics ? [] : shuffle(classWords.filter(known)), list = state.settings.hard ? [...extra, ...shuffle(mine.filter(known))] : shuffle([...extra, ...mine.filter(known)]);
-      for (const w of mine) if (list.length < min && !list.includes(w)) list.push(w);
+      const extra = topics || game.little ? [] : shuffle(classWords.filter(known)), list = game.hard ? [...extra, ...shuffle(mine)] : shuffle([...extra, ...mine]);
       const seen = new Set();
       return list.filter(w => !seen.has(w.en) && seen.add(w.en));
     },
@@ -127,7 +166,7 @@
     heard(id, right) { if (id in state.words) { P.answer(state, id, right, today()); save(); } },
     level: name => state.levels[name] || 1,
     tired: () => P.isTired(state, today()),
-    play(name) { if (game.tired()) return sleepy(); root.Games[name](game); },
+    play(name) { if (game.tired()) return sleepy(); if (!game.ready(name)) return game.locked(name); root.Games[name](game); },
     place(id) {
       const it = { w: id, x: Math.round(12 + Math.random() * 76), y: Math.round(52 + Math.random() * 28) };
       state.items.push(it); save();
@@ -139,19 +178,19 @@
     follow(k) { step = k; },
     arrived() { if (step !== null) { state.trip.done = Math.max(state.trip.done, step + 1); step = null; } save(); },
     lesson() { // bài kế tiếp; học hết rồi thì ôn, không có gì để ôn thì chọn một bài cũ
-      const key = P.nextLesson(state, DATA), t = key ? DATA.topics.find(x => x.id === key.split("-")[0]) : shuffle(DATA.topics)[0];
+      const key = nextLesson();
       if (!key && game.dueCount()) return startReview();
-      startLesson(t, key ? +key.split("-")[1] : Math.floor(Math.random() * t.lessons.length));
+      startLesson(key || shuffle(Path.road(age()))[0]);
     },
     tale() { // chuyện chưa đọc, hoặc đọc lâu nhất rồi
-      const all = [...state.aiStories, ...root.BIBO_STORIES];
+      const all = [...state.aiStories, ...root.BIBO_STORIES.filter(s => game.ready("story-" + s.id))];
       root.Stories.play(game, all.sort((a, b) => (state.read[a.id] || 0) - (state.read[b.id] || 0))[0]);
     },
     village: () => village(), map: () => map(), book: () => book(), stories: () => root.Stories.shelf(game),
     sleepy: () => sleepy(), parents: () => parents(), win: result => win(result),
   };
 
-  function village() { root.UI.look = root.Village.lookOf(state); root.Village.open(game); }
+  function village() { if (!Kids.all().find(k => k.id === kid).age) return askAge(); root.UI.look = root.Village.lookOf(state); root.Village.open(game); }
 
   // Hết một ván: nhận lúa, có thể lên cấp.
   // stars: số sao của một bài trong Lớp học.
@@ -190,28 +229,33 @@
     "M0 44C120 14 260 16 420 40S760 60 1000 20V100H0Z",
   ];
 
+  // Mỗi bậc là một bài, học lần lượt từ dưới lên. Cạnh tên bài là những thứ bài đó mở ra: trò chơi, việc chăm Bô, chuyện.
   function map() {
-    const next = P.nextLesson(state, DATA), due = P.dueWords(state, today()).length;
+    const next = nextLesson(), waiting = due().length, road = Path.road(age()), gifts = Path.rewards(age());
+    if (!game.little) gifts[road[Path.CLASS_AFTER - 1]].push("class");
+    const steps = [...road, ...Object.keys(state.lessons).filter(key => key in Path.LESSONS && !road.includes(key))]; // bài đã học ngoài lộ trình (bé đổi nhóm tuổi) vẫn mở lại được
     let here = null;
-    const terraces = DATA.topics.map((t, ti) => {
-      const lessons = t.lessons.map((words, i) => {
-        const key = `${t.id}-${i}`, isNext = key === next, done = key in state.lessons;
-        const b = h("button.lesson" + (isNext ? ".next" : "") + (done ? ".done" : ""),
-          { onclick: () => { fx("tap"); startLesson(t, i); }, "aria-label": `${t.vi}, bài ${i + 1}${done ? ", đã học" : ""}` },
-          pic(words[0].id), done && pic("ui-star", ".badge"));
-        const spot = h("div.spot", {}, isNext && calf(), b);
-        if (isNext) here = spot;
-        return spot;
-      });
-      return h("section.terrace" + (ti % 2 ? ".odd" : ""), { style: { ...tint(t.color), "z-index": 50 - ti } },
-        h("div.crest", { "aria-hidden": "true", html: `<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><path class="bank" d="${CREST[ti % 3]}"/><path class="field" d="${CREST[ti % 3]}" transform="translate(0 13)"/></svg>` }),
-        h("div.soil", {}, h("h2", {}, h("span", { lang: "en" }, t.en), h("small", {}, t.vi)), h("div.spots", {}, lessons)));
+    const terraces = steps.map((key, n) => {
+      const { t, words } = Path.LESSONS[key], isNext = key === next, done = key in state.lessons, open = done || isNext;
+      const b = h("button.lesson" + (isNext ? ".next" : "") + (done ? ".done" : "") + (open ? "" : ".shut"),
+        { "data-key": key, "aria-label": `Bài ${n + 1}, ${t.vi}${done ? ", đã học" : open ? "" : ", chưa mở"}`, onclick: () => {
+          if (open) { fx("tap"); return startLesson(key); }
+          fx("wrong"); talk("vi-locklesson");
+          if (here) { here.scrollIntoView({ block: "center", behavior: "smooth" }); const go = here.querySelector(".lesson"); go.classList.remove("bounce"); void go.offsetWidth; go.classList.add("bounce"); }
+        } },
+        pic(words[0].id), done ? pic("ui-star", ".badge") : !open && pic("ui-lock", ".badge"));
+      const spot = h("div.spot", {}, isNext && calf(), b);
+      if (isNext) here = spot;
+      const opens = (gifts[key] || []).map(id => { const f = feature(id); return h("span" + (game.ready(id) ? ".on" : ""), { "aria-label": f.vi }, pic(f.icon)); });
+      return h("section.terrace" + (n % 2 ? ".odd" : ""), { style: { ...tint(t.color), "z-index": 50 - n } },
+        h("div.crest", { "aria-hidden": "true", html: `<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><path class="bank" d="${CREST[n % 3]}"/><path class="field" d="${CREST[n % 3]}" transform="translate(0 13)"/></svg>` }),
+        h("div.soil", {}, h("h2", {}, h("span", { lang: "en" }, t.en), h("small", {}, `Bài ${n + 1}: ${t.vi}`), opens.length > 0 && h("span.opens", {}, opens)), h("div.spots", {}, spot)));
     }).reverse();
     show(h("div.home", {},
       h("header.bar", {},
         root.UI.nav(game, false), h("span.gap"),
-        due > 0 && h("button.tool", { onclick: () => { fx("tap"); startReview(); }, "aria-label": `Ôn tập ${due} từ` }, pic("ui-basket"), h("b", {}, due)),
-        h("button.tool", { onclick: () => { fx("tap"); game.classroom(); }, "aria-label": "Lớp học nâng cao" }, pic("ui-school")),
+        waiting > 0 && h("button.tool", { onclick: () => { fx("tap"); startReview(); }, "aria-label": `Ôn tập ${waiting} từ` }, pic("ui-basket"), h("b", {}, waiting)),
+        classOpen() && h("button.tool", { onclick: () => { fx("tap"); game.classroom(); }, "aria-label": "Lớp học nâng cao" }, pic("ui-school")),
         h("button.tool", { onclick: () => { fx("tap"); book(); }, "aria-label": "Sổ sticker" }, pic("ui-book"))),
       h("div.top-sky", { "aria-hidden": "true" }, pic("nature-sun"), pic("nature-cloud"), pic("nature-cloud")),
       h("main.field", {}, terraces)), { place: { id: "map", open: map } });
@@ -220,47 +264,53 @@
   }
 
   /* ---------- Bài học ---------- */
-  const sameTopic = w => topicOf[w.id].lessons.flat().filter(x => x !== w);
-
-  // Chọn hình để hỏi: ưu tiên những từ bé đã gặp.
+  // Hình để chọn: chỉ dùng từ bé đã học, ưu tiên từ cùng chủ đề. from: chỉ lấy trong những từ này (đang ở giữa bài).
   function options(w, n, from) {
-    const pool = shuffle(from || sameTopic(w)).filter(x => x !== w);
-    if (!from) pool.sort((a, b) => (b.id in state.words) - (a.id in state.words));
+    const near = x => topicOf[x.id] === topicOf[w.id], pool = shuffle(from || [...allWords, ...classWords].filter(known)).filter(x => x.en !== w.en);
+    if (!from) pool.sort((a, b) => near(b) - near(a));
     return [w, ...pool.slice(0, n - 1)];
   }
 
   function gameFor(ti, i, t) {
     const g = ["shadows", "bubbles", "pairs"][(ti * 2 + i) % 3];
-    // Trái tim các màu và đàn gà có bóng khó phân biệt, nên chơi lật cặp.
-    return g === "shadows" && (t.id === "colors" || t.id === "numbers") ? "pairs" : g;
+    // Trái tim các màu, đàn gà và các mặt của Bô có bóng khó phân biệt, nên chơi lật cặp.
+    return g === "shadows" && ["colors", "numbers", "care"].includes(t.id) ? "pairs" : g;
   }
 
-  function startLesson(t, i) {
+  // Bé 3–4 tuổi: 2 đến 3 hình để chọn, bài ngắn. Bé 5–6 tuổi: đủ 4 hình, thêm phần đọc chữ rồi tìm hình.
+  function startLesson(key) {
     if (P.isTired(state, today())) return sleepy();
-    const words = t.lessons[i], steps = [], met = [];
+    const { t, i, words } = Path.LESSONS[key], steps = [], met = [], little = game.little;
     for (let k = 0; k < words.length; k += 2) {
       const duo = words.slice(k, k + 2);
       for (const w of duo) { met.push(w); steps.push(c => { P.learn(state, w.id, today()); return Play.meet(c, w); }); }
       const seen = [...met];
-      for (const w of shuffle(duo)) steps.push(c => Play.find(c, w, options(w, Math.min(4, seen.length), seen)));
+      for (const w of shuffle(duo)) steps.push(c => Play.find(c, w, options(w, Math.min(little ? (k ? 3 : 2) : 4, seen.length), seen)));
     }
-    const game = gameFor(DATA.topics.indexOf(t), i, t);
-    steps.push(c => Play[game](c, shuffle(words).slice(0, 4)));
-    for (const w of shuffle(words).slice(0, 3)) steps.push(c => Play.speak(c, w));
-    // Xen 2 từ cũ đã tới hạn ôn.
-    const old = P.dueWords(state, today()).filter(id => wordOf[id] && !words.includes(wordOf[id])).slice(0, 2);
-    for (const id of old) steps.push(c => Play.find(c, wordOf[id], options(wordOf[id], 4)));
-    run(t.color, steps, words, () => { state.lessons[`${t.id}-${i}`] = today(); });
+    // Câu xin món ("I want an apple, please.") phải nghe quen trong bài, vì Bô và khách mua hàng sẽ nói câu đó.
+    for (const w of shuffle(words.filter(w => w.want)).slice(0, 2)) steps.push(c => Play.find(c, w, options(w, little ? 2 : 4, words), { count: false, clip: w.id + "-want", text: w.want }));
+    const mini = gameFor(DATA.topics.indexOf(t), i, t);
+    steps.push(c => Play[mini](c, shuffle(words).slice(0, little ? 3 : 4)));
+    if (!little) for (const w of shuffle(words).slice(0, 2)) steps.push(c => Play.read(c, w, options(w, 4, words)));
+    for (const w of shuffle(words).slice(0, little ? 2 : 3)) steps.push(c => Play.speak(c, w));
+    // Xen vài từ cũ đã tới hạn ôn.
+    const old = due().filter(id => !words.includes(wordOf[id])).slice(0, little ? 1 : 2);
+    for (const id of old) steps.push(c => Play.find(c, wordOf[id], options(wordOf[id], little ? 3 : 4)));
+    run(t.color, steps, words, () => { // xong bài: xem bài này vừa mở thêm được gì
+      const had = features().filter(game.ready);
+      state.lessons[key] = today();
+      return features().filter(id => game.ready(id) && !had.includes(id));
+    });
   }
 
   function startReview() {
     if (P.isTired(state, today())) return sleepy();
-    const words = P.dueWords(state, today()).map(id => wordOf[id]).filter(Boolean).slice(0, 8);
+    const words = due().map(id => wordOf[id]).slice(0, game.little ? 6 : 8);
     if (!words.length) return village();
-    const steps = words.map(w => c => Play.find(c, w, options(w, 4)));
+    const steps = words.map(w => c => Play.find(c, w, options(w, game.little ? 3 : 4)));
     if (words.length >= 3) steps.splice(4, 0, c => Play.pairs(c, words.slice(0, 4)));
     steps.push(c => Play.speak(c, words[0]));
-    run(topicOf[words[0].id].color, steps, words, () => {}, "line-review");
+    run(topicOf[words[0].id].color, steps, words, () => [], "line-review");
   }
 
   async function run(color, steps, words, onDone, opening) {
@@ -296,13 +346,13 @@
       await wait(250);
       if (!c.alive) return;
     }
-    onDone();
+    const opened = onDone();
     save();
-    finish(color, words);
+    finish(color, words, opened);
   }
 
   // Xong bài: mở quà. Trong quà là một thứ vừa học, mang về làng được.
-  function finish(color, words) {
+  function finish(color, words, opened) {
     const tired = game.tired(), useful = words.filter(w => root.Village.useOf(w.id, topicOf) === "place");
     const present = useful.length ? shuffle(useful)[0] : null;
     let taps = 0;
@@ -321,11 +371,12 @@
       box.classList.add("opened");
       box.parentNode.append(h("div.confetti", { "aria-hidden": "true" }, confetti()));
       go.hidden = false;
-      const home = care.back ? [300, "vi-enough"] : [];
+      const home = [...(opened.length ? [300, opened.some(id => feature(id).care) ? "vi-opencare" : "vi-opened"] : []), ...(care.back ? [300, "vi-enough"] : [])];
+      if (opened.length) won.replaceWith(h("div.unlocked", {}, h("p", {}, "Mở được rồi!"), opened.slice(0, 3).map((id, i) => { const f = feature(id); return h("button.new-card", { "aria-label": f.vi, style: { "--i": i }, onclick: () => { fx("star"); tired ? sleepy() : f.go(); } }, pic(f.icon), h("b", {}, f.vi)); })));
       present ? talk(300, present.id, 250, present.id + "-say", ...home) : talk(300, "line-finish", ...home);
     } }, pic("ui-gift"));
-    show(h("div.finish", { style: tint(color) },
-      h("div.won", {}, words.slice(0, 8).map((w, i) => h("button.sticker", { "aria-label": w.en, style: { "--i": i }, onclick: () => { fx("tap"); talk(w.id); } }, pic(w.id)))),
+    const won = h("div.won", {}, words.slice(0, 8).map((w, i) => h("button.sticker", { "aria-label": w.en, style: { "--i": i }, onclick: () => { fx("tap"); talk(w.id); } }, pic(w.id))));
+    show(h("div.finish", { style: tint(color) }, won,
       box, h("div.prize.small", {}, pic("ui-rice"), h("b", {}, "+20")),
       h("div.ground", { "aria-hidden": "true" }), h("div.after", {}, go)), { play: true });
     fx("star");
@@ -334,10 +385,10 @@
 
   /* ---------- Sổ sticker ---------- */
   function book() {
-    const known = game.knownWords().length, pages = [...DATA.topics, ...root.Class.UNITS.filter(u => u.words.some(w => w.id in state.words))];
+    const count = game.knownWords().length, pages = [...DATA.topics, ...root.Class.UNITS.filter(u => u.words.some(w => w.id in state.words))];
     show(h("div.book", {},
       h("header.head", {}, root.UI.nav(game),
-        h("p.count", {}, pic("ui-star"), h("b", {}, known))),
+        h("p.count", {}, pic("ui-star"), h("b", {}, count))),
       h("section.page.treasures", { style: tint("#FFB43B") }, h("h2", { lang: "en" }, "Treasures"), h("div.stickers", {}, root.BIBO_EXTRA.treasures.map(t => {
         const got = state.won.includes(t.id);
         return h("button.sticker" + (got ? "" : ".empty"), { "aria-label": got ? t.en : "Kho báu chưa tìm thấy", onclick: () => { fx("tap"); got ? talk(t.id, 300, t.id + "-say") : talk("line-notyet"); } }, pic(t.id));
@@ -368,7 +419,7 @@
 
   function parents(idea) {
     show(root.Parents.page({
-      state, data: DATA, today: today(), topicOf, wordOf, back, game, idea, kid,
+      state, data: DATA, today: today(), topicOf, wordOf, back, game, idea, kid, age: age(),
       open: id => { switchKid(id); trail = [{ id: "village", open: () => village() }]; parents(); },
       changed: () => { save(); settle(); },
       reset: () => { const { settings, aiStories } = state; state = P.fresh(); Object.assign(state, { settings, aiStories }); save(); settle(); parents(); },

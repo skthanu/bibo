@@ -4,7 +4,7 @@
 (function (root) {
   const { h, pic, mate, nav, shuffle } = root.UI;
   const { talk, fx, wait, note, stop } = root.Sound;
-  const EXTRA = root.BIBO_EXTRA, Pet = root.Pet, PRICE = Pet.PRICE, REST = 15000; // chăm xong thì một lát sau Bô mới đòi việc khác
+  const EXTRA = root.BIBO_EXTRA, Pet = root.Pet, Path = root.Path, PRICE = Pet.PRICE, REST = 15000; // chăm xong thì một lát sau Bô mới đòi việc khác
   // bar: mức nào trong pet.js; mỗi mức có một góc riêng trong nhà.
   const NEEDS = {
     hungry: { bar: "food", face: "hungry", icon: "pet-pan", line: "line-hungry" },
@@ -25,14 +25,20 @@
 
   const whose = (app, who) => app.state.pets.find(p => p.kind === who) || app.state;
 
+  // Bô chỉ đòi những việc mà bé đã học từ để hiểu và làm (luật mở ở path.js); việc chưa học thì vòng tròn khóa lại, không vơi.
+  const openBars = app => { const has = app.learned(); return Object.keys(VIEWS).filter(k => Path.ready(has, k)); };
+
   /* ----- Bô (hoặc thú cưng) đang cần gì ----- */
   function need(app, m = app.state) {
-    Pet.tick(m);
+    const open = openBars(app);
+    Pet.tick(m, open);
+    if (m.need && !(NEEDS[m.need] && open.includes(NEEDS[m.need].bar) && (m.need !== "bake" || app.ready("bake")))) { m.need = m.wish = null; }
+    if (picky(m.need) && !app.knows(m.wish)) wish(app, m); // món bản cũ đòi mà bé chưa học
     if (!m.need && Date.now() >= m.needAt) {
       const low = Pet.lowest(m);
       if (low) {
         m.need = Object.keys(NEEDS).find(k => NEEDS[k].bar === low); m.needs++;
-        if (low === "food" && m.needs % 5 === 4 && app.state.rice >= PRICE.bake) m.need = "bake"; // thỉnh thoảng thèm bánh
+        if (low === "food" && m.needs % 5 === 4 && app.state.rice >= PRICE.bake && app.ready("bake")) m.need = "bake"; // thỉnh thoảng thèm bánh
         wish(app, m);
         app.save();
       }
@@ -44,10 +50,11 @@
     for (const m of [app.state, ...app.state.pets]) { const n = need(app, m); if (n) return { who: m.kind, need: n }; }
     return null;
   }
-  const foods = app => app.pool(6, ["food", "fruits"]).filter(w => w.id !== "food-milk").slice(0, 6);
+  const foods = app => app.pool(["food", "fruits"]).filter(w => Path.FOODS.includes(w.id)).slice(0, app.little ? 4 : 6);
+  const drinks = app => Path.DRINKS.filter(app.knows).map(id => app.wordOf[id]);
   function wish(app, m) {
-    const list = m.need === "hungry" ? foods(app) : m.need === "thirsty" ? EXTRA.drinks : null;
-    m.wish = list ? pick(list.filter(w => w.id !== m.wish)).id : null;
+    const list = m.need === "hungry" ? foods(app) : m.need === "thirsty" ? drinks(app) : null;
+    m.wish = list ? pick(list.filter(w => w.id !== m.wish || list.length < 2)).id : null;
   }
   const order = (app, id) => app.wordOf[id].want ? id + "-want" : id + "-say";
   const picky = kind => kind === "hungry" || kind === "thirsty";
@@ -55,15 +62,16 @@
 
   function open(app, view, who) {
     const s = app.state, m = whose(app, who), kind = m.kind || "bo", label = m.kind ? app.petName(m.kind) : "Nghé Bô", n0 = need(app, m);
-    view = VIEWS[view] ? view : n0 ? n0.bar : "food";
-    const room = VIEWS[view].room;
+    const can = openBars(app);
+    view = can.includes(view) ? view : n0 ? n0.bar : can[0] || null; // null: bé chưa học cách chăm việc nào
+    const room = view ? VIEWS[view].room : "yard";
     let busy = false, face = "", shown = n0 && n0.kind;
     const hero = h("button.pet.hero", { "aria-label": label, onclick: () => tickle() });
     const stage = h("div.room-stage"), panel = h("div.room-panel"), purse = h("b", {}, s.rice), grown = h("span.growth");
     const micOk = s.settings.record && root.Sound.canRecord();
     const mic = micOk && h("button.tool.mic", { "aria-label": "Nói cho Bô nhại lại", onclick: () => parrot() }, pic("ui-mic"));
     // Sáu vòng tròn: vơi tới đâu thấy tới đó, chạm vào là đi tới chỗ chăm.
-    const gauges = Object.keys(VIEWS).map(k => h("button.gauge" + (k === view ? ".on" : ""), { "data-bar": k, "aria-label": VIEWS[k].vi, onclick: () => { if (busy || k === view) return; fx("tap"); open(app, k, who); } }, h("span", {}, pic(VIEWS[k].icon))));
+    const gauges = Object.keys(VIEWS).map(k => h("button.gauge" + (k === view ? ".on" : "") + (can.includes(k) ? "" : ".shut"), { "data-bar": k, "aria-label": VIEWS[k].vi + (can.includes(k) ? "" : ", chưa mở"), onclick: () => { if (busy || k === view) return; if (!can.includes(k)) return app.locked(k); fx("tap"); open(app, k, who); } }, h("span", {}, pic(VIEWS[k].icon)), !can.includes(k) && pic("ui-lock", ".gauge-lock")));
     const bars = h("nav.gauges", {}, gauges);
     const money = h("button.purse", { "aria-label": "Lúa của bé. Xem cách kiếm thêm", onclick: () => { fx("tap"); app.rice(); } }, pic("ui-rice"), purse, h("i.plus", {}, "+"));
     const el = h("div.house." + room, {}, furniture(room), h("header.head.game-head", {}, nav(app), grown, h("span.gap"), mic, money), stage, panel, bars);
@@ -78,7 +86,7 @@
 
     function mood(f) { face = f; hero.replaceChildren(mate(kind, f, Pet.age(m))); hero.style.setProperty("--grow", Pet.SIZE[Pet.age(m)]); }
     function draw() {
-      for (const g of gauges) { const v = m.pet[g.dataset.bar]; g.style.setProperty("--p", Math.round(v)); g.classList.toggle("low", v < Pet.LOW); g.classList.toggle("empty", v < 25); }
+      for (const g of gauges) { const v = m.pet[g.dataset.bar]; if (v == null) continue; g.style.setProperty("--p", Math.round(v)); g.classList.toggle("low", v < Pet.LOW); g.classList.toggle("empty", v < 25); }
       for (const b of faces) b.classList.toggle("wants", b.mine !== m && !!need(app, b.mine));
       const a = Pet.age(m), p = Pet.growth(m);
       grown.setAttribute("aria-label", p == null ? `Cấp ${a + 1}, đã lớn hẳn` : `Cấp ${a + 1}. Chăm thêm ${Pet.agesOf(m)[a + 1] - m.love} lần nữa là lên cấp`);
@@ -169,7 +177,9 @@
       return new Promise(ok => { ctx.choose = (id, b) => { if (id === right) { ctx.choose = null; ctx.ask = null; ok(b); return; } fx("wrong"); if (b) again(b, "shake"); return id; }; });
     }
 
-    function home() { ({ food: () => kitchen(foods(app), "hungry"), drink: () => kitchen(EXTRA.drinks, "thirsty"), potty: bathroom, clean: bathroom, sleep: bedroom, fun: yard })[view](); }
+    function home() { ({ food: () => kitchen(foods(app), "hungry"), drink: () => kitchen(drinks(app), "thirsty"), potty: bathroom, clean: bathroom, sleep: bedroom, fun: yard, null: school })[view](); }
+    // Chưa chăm được việc nào: Bô đang vui, một nút dẫn bé đi học.
+    function school() { panel.replaceChildren(h("button.do-it.beckon", { "aria-label": "Học bài mới", onclick: () => { fx("tap"); app.map(); } }, pic("ui-learn"))); }
     const cost = n => h("span", {}, pic("ui-rice"), n);
 
     /* ----- Bếp: đồ ăn hoặc đồ uống ----- */
@@ -177,7 +187,7 @@
       const n = need(app, m), mine = n && n.kind === kind, price = PRICE[view];
       list = [...list];
       if (mine && !list.some(w => w.id === m.wish)) { if (app.wordOf[m.wish]) list[0] = app.wordOf[m.wish]; else m.wish = list[0].id; }
-      const cake = view === "food" && h("button.do-it" + (n && n.kind === "bake" ? ".beckon" : ""), { "aria-label": "Làm bánh", onclick: () => { if (!busy && afford(PRICE.bake, cake)) bake(); } }, pic("pet-bowl"), cost(PRICE.bake));
+      const cake = view === "food" && app.ready("bake") && h("button.do-it" + (n && n.kind === "bake" ? ".beckon" : ""), { "aria-label": "Làm bánh", onclick: () => { if (!busy && afford(PRICE.bake, cake)) bake(); } }, pic("pet-bowl"), cost(PRICE.bake));
       panel.replaceChildren(...[cake, h("div.fridge." + view, {}, shuffle(list).map(w => { const b = h("button.ware", { "aria-label": w.en, onclick: () => feed(w, b, kind, price) }, pic(w.id), cost(price)); return b; }))].filter(Boolean));
       if (n && n.bar === view && !el.querySelector(".coach")) sayNeed(app, n, m);
     }
@@ -211,11 +221,11 @@
       pay(PRICE.bake);
       const bowl = h("button.bowl", { "aria-label": "Cái bát" }, pic("pet-bowl")), pantry = h("div.fridge");
       mood("happy"); el.classList.add("cooking"); stage.append(bowl);
-      const all = shuffle(EXTRA.bake);
+      const all = shuffle(EXTRA.bake.filter(app.knows));
       const jars = all.slice(0, 6).map(id => { const b = h("button.ware", { "aria-label": app.wordOf[id].en, onclick: () => { if (!ctx.choose) return; const wrong = ctx.choose(id, b); if (wrong) talk(id, 250, "put-" + ctx.ask.want); } }, pic(id)); return b; });
       pantry.append(...jars); panel.replaceChildren(pantry);
       await talk("line-bake", 200);
-      for (const id of shuffle(all.slice(0, 6)).slice(0, 3)) {
+      for (const id of shuffle(all.slice(0, 6)).slice(0, app.little ? 2 : 3)) {
         if (!ctx.alive) return;
         const b = await listenFor(id, () => talk("put-" + id));
         if (!ctx.alive) return;
@@ -305,7 +315,7 @@
       panel.replaceChildren();
       el.classList.add("in-bath"); mood("");
       if (m.kind) SPOTS.ear = root.UI.MATES[kind].ear;
-      const spots = Object.entries(SPOTS).map(([k, [x, y]]) => { const b = h("span.mud", { "data-part": k, style: { left: 50 + (x - 50) * g + "%", top: 100 - (100 - y) * g + "%" } }); b.spot = k; return b; }); // không đặt tên là part: trình duyệt đã dùng tên đó
+      const parts = Object.keys(SPOTS).filter(k => app.knows("body-" + k)), spots = Object.entries(SPOTS).filter(([k]) => parts.includes(k)).map(([k, [x, y]]) => { const b = h("span.mud", { "data-part": k, style: { left: 50 + (x - 50) * g + "%", top: 100 - (100 - y) * g + "%" } }); b.spot = k; return b; }); // không đặt tên là part: trình duyệt đã dùng tên đó
       hero.append(...spots);
       const sponge = h("span.sponge", {}, pic("pet-sponge")); stage.append(sponge);
       let cur = null, down = false, rubs = 0, slip = 0;
@@ -315,7 +325,7 @@
         if (!down || !cur) return;
         const b = spots.find(q => { const z = q.getBoundingClientRect(), m = z.width * .45; return !q.gone && e.clientX > z.left - m && e.clientX < z.right + m && e.clientY > z.top - m && e.clientY < z.bottom + m; });
         if (!b) return;
-        if (b.spot !== cur.part) { if (Date.now() - slip > 1800) { slip = Date.now(); fx("wrong"); again(b, "shake"); talk({ ear: "body-ear", nose: "body-nose", hand: "body-hand", foot: "body-foot" }[b.spot], 250, "line-wash" + cur.part); } return; }
+        if (b.spot !== cur.part) { if (Date.now() - slip > 1800) { slip = Date.now(); fx("wrong"); again(b, "shake"); talk("body-" + b.spot, 250, "line-wash" + cur.part); } return; }
         rubs++;
         b.style.opacity = Math.max(.15, 1 - rubs / 9);
         if (rubs % 3 === 0) { foam(50 + (SPOTS[b.spot][0] - 50) * g, 100 - (100 - SPOTS[b.spot][1]) * g); fx("pop"); }
@@ -324,7 +334,7 @@
       stage.onpointermove = rub;
       stage.onpointerdown = e => { down = true; rub(e); };
       stage.onpointerup = stage.onpointercancel = () => { down = false; };
-      for (const k of shuffle(Object.keys(SPOTS))) {
+      for (const k of shuffle(parts)) {
         rubs = 0;
         ctx.ask = { part: k };
         await new Promise(ok => { cur = { part: k, ok }; talk("line-wash" + k); });
@@ -378,7 +388,7 @@
       if (mine) sayNeed(app, n, m);
     }
     async function play() {
-      const before = m.pet.fun, colors = shuffle(Object.keys(EXTRA.balls)).slice(0, 4);
+      const before = m.pet.fun, colors = shuffle(Object.keys(EXTRA.balls).filter(c => app.knows("colors-" + c))).slice(0, app.little ? 3 : 4);
       busy = true; fx("tap"); mood("happy");
       const row = colors.map(c => { const b = h("button.do-it.throw", { "aria-label": c, onclick: () => { if (!ctx.choose) return; const want = ctx.ask.want; if (ctx.choose(c, b)) { app.heard("colors-" + want, false); again(hero, "no"); talk("colors-" + c, 250, "ball-" + want); } } }, ball(c)); return b; });
       panel.replaceChildren(...row);
@@ -401,8 +411,8 @@
 
     // Lần đầu vào nhà: chỉ cho bé cách nuôi Bô và lúa để làm gì. Thú cưng mới về thì chào bé.
     const hello = m.kind ? !m.met && [{ el: hero, say: ["line-newpet", 250, "vi-petnew"], vi: "petnew" }]
-      : !s.told.house && [{ el: grown, say: ["line-baby", 250, "vi-care"], vi: "care" }, { el: bars, vi: "bars" }, { el: money, vi: "rice" }, room === "kitchen" && { el: panel, vi: "feed" }];
-    if (!n0) talk("line-house");
+      : view && !s.told.house && [{ el: grown, say: ["line-baby", 250, "vi-care"], vi: "care" }, { el: bars, vi: "bars" }, { el: money, vi: "rice" }, room === "kitchen" && { el: panel, vi: "feed" }];
+    if (!n0) talk("line-house", ...(view ? [] : [250, "vi-nocare"]));
     home();
     if (hello) {
       busy = true;
@@ -421,5 +431,5 @@
     return h("div.decor", { "aria-hidden": "true" }, h("div.floor"), set.map(([id, c]) => pic(id, "." + c)));
   }
 
-  root.House = { open, need, needy, whose, sayNeed, NEEDS, VIEWS };
+  root.House = { open, need, needy, openBars, whose, sayNeed, NEEDS, VIEWS };
 })(window);

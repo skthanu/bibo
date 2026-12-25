@@ -41,8 +41,8 @@
   ];
 
   function run(app) {
-    const level = app.level("run"), theme = THEMES[(level - 1) % THEMES.length], GATES = level <= 2 ? 7 : 10;
-    const pool = app.pool(4).slice(0, 14), line = questions(app, pool, GATES);
+    const level = app.level("run"), theme = THEMES[(level - 1) % THEMES.length], little = app.little, GATES = little ? 5 : level <= 2 ? 7 : 10;
+    const pool = app.pool().slice(0, 14), line = questions(app, pool, GATES);
     const top = head(app, level), canvas = h("canvas.track-view", { "aria-label": "Đường chạy: chạm vào hình hoặc vào làn đường để nghé chạy tới" });
     const word = h("button.call", { onclick: () => call() }, h("span.icon-box", {}, icon("speaker")), h("span", { lang: "en" }, ""));
     // Ba ô tròn dưới chân Bô: chạm ô nào thì Bô chạy sang làn đó. Ô có mũi tên là chỗ chạm được, ô vàng là chỗ Bô đang đứng.
@@ -125,7 +125,7 @@
       if (over) return;
       over = true;
       fx("star");
-      const up = good >= GATES - 2;
+      const up = good >= GATES - (little ? 1 : 2);
       await wait(900);
       if (ctx.alive) app.win({ game: "run", rice: top.total(), up, again: () => run(app), color: theme.ground });
     }
@@ -139,7 +139,7 @@
       if (document.hidden) return;
       t += dt;
       stun = Math.max(0, stun - dt); jump = Math.max(0, jump - dt * 1.9);
-      const v = Math.min(.18 + level * .024, .42) + speedUp, move = ctx.teaching ? 0 : dt * v * (stun ? .35 : over ? .5 : 1);
+      const v = (little ? Math.min(.14 + level * .012, .26) : Math.min(.18 + level * .024, .42)) + speedUp, move = ctx.teaching ? 0 : dt * v * (stun ? .35 : over ? .5 : 1);
       dist += move;
       x += clamp(lane - x, -dt * 7, dt * 7);
       for (const o of objs) o.z -= move;
@@ -256,9 +256,9 @@
   const GUESTS = ["animals-cat", "animals-dog", "animals-cow", "animals-pig", "animals-duck", "animals-chicken", "animals-rabbit", "family-grandma", "family-grandpa", "family-baby", "toys-robot", "toys-teddy"];
 
   async function shop(app) {
-    const level = app.level("shop"), COUNT = 6;
-    const goods = app.pool(4, ["food", "fruits"]).slice(0, clamp(3 + level, 4, 8));
-    const most = level >= 6 ? 3 : level >= 3 ? 2 : 1; // cấp cao: khách gọi nhiều món, bé phải nhớ
+    const level = app.level("shop"), little = app.little, COUNT = little ? 4 : 6;
+    const goods = app.pool(["food", "fruits"]).slice(0, little ? clamp(2 + level, 3, 5) : clamp(3 + level, 4, 8));
+    const most = little ? 1 : level >= 6 ? 3 : level >= 3 ? 2 : 1; // cấp cao: khách gọi nhiều món, bé phải nhớ
     const top = head(app, level), seat = h("div.seat"), counter = h("div.counter"), shelf = h("div.shelf");
     const repeat = h("button.call", { "aria-label": "Nghe lại", onclick: () => ask && ask() }, h("span.icon-box", {}, icon("speaker")));
     const ctx = app.show(h("div.game.shop", {}, top.bar, h("div.awning", { "aria-hidden": "true" }), h("div.hall", {}, seat, repeat), counter, shelf), { play: true, tune: "play" });
@@ -316,19 +316,19 @@
       guest.classList.add("bye");
       await wait(450);
     }
-    if (ctx.alive) app.win({ game: "shop", rice: top.total(), up: perfect >= 5, again: () => shop(app), color: "#FF93BC" });
+    if (ctx.alive) app.win({ game: "shop", rice: top.total(), up: perfect >= COUNT - 1, again: () => shop(app), color: "#FF93BC" });
   }
 
   /* ================= Trốn tìm trong đêm ================= */
   async function night(app) {
-    const level = app.level("night"), ROUNDS = 6;
+    const level = app.level("night"), little = app.little, ROUNDS = little ? 4 : 6;
     const seen = new Set();
-    const pool = app.pool(6, null, ["numbers", "colors"]).filter(w => !seen.has(w.en) && seen.add(w.en));
-    const hidden = questions(app, pool, Math.min(pool.length, 7 + level, 12)).filter((w, i, a) => a.indexOf(w) === i);
+    const pool = app.pool(null, ["numbers", "colors"]).filter(w => !seen.has(w.en) && seen.add(w.en));
+    const hidden = questions(app, pool, Math.min(pool.length, little ? Math.min(5 + level, 8) : Math.min(7 + level, 12))).filter((w, i, a) => a.indexOf(w) === i);
     const top = head(app, level), field = h("div.dark-field"), dark = h("div.dark", { "aria-hidden": "true" });
     const caption = h("button.call", { onclick: () => ask && ask() }, h("span.icon-box", {}, icon("speaker")), h("span", { lang: "en" }, ""));
     const ctx = app.show(h("div.game.night-game", {}, field, dark, top.bar, caption), { play: true, tune: "village" });
-    const el = ctx.root, reach = clamp(30 - level * 1.6, 16, 30); // bán kính đèn, % cạnh ngắn
+    const el = ctx.root, reach = little ? clamp(35 - level, 26, 34) : clamp(30 - level * 1.6, 16, 30); // bán kính đèn, % cạnh ngắn
     let ask = null, onTap = null, lx = innerWidth / 2, ly = innerHeight / 2;
     el.style.setProperty("--r", reach + "vmin");
     const cols = innerWidth > innerHeight ? 4 : 3, rows = Math.ceil(12 / cols), roof = innerHeight < 480 ? 36 : 19; // chừa chỗ cho ô chữ ở trên
@@ -386,7 +386,7 @@
       top.steps(k + 1, targets.length);
       await talk(w.id, 150, praise());
     }
-    if (ctx.alive) app.win({ game: "night", rice: top.total(), up: clean >= 5, again: () => night(app), color: "#7DBBFF" });
+    if (ctx.alive) app.win({ game: "night", rice: top.total(), up: clean >= ROUNDS - 1, again: () => night(app), color: "#7DBBFF" });
   }
 
   root.Games = { run, shop, night, tools: { head, questions, praise, rehit } };

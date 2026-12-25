@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><meta charset="utf-8"><title>Kiểm thử nhịp ôn tập</title>
 <body style="font:16px/1.6 sans-serif;padding:1rem"><h1>Kiểm thử nhịp ôn tập</h1><ol id="out"></ol>
-<script src="../js/data.js"></script><script src="../js/progress.js"></script><script src="../js/story-data.js"></script><script src="../js/ai.js"></script>
+<script src="../js/data.js"></script><script src="../js/extra-data.js"></script><script src="../js/shapes.js"></script><script src="../js/progress.js"></script><script src="../js/pet.js"></script><script src="../js/story-data.js"></script><script src="../js/path.js"></script><script src="../js/ai.js"></script>
 <script>
 const P = Progress, D = BIBO_DATA, results = [];
 function test(name, fn) { let err = ""; try { fn(); } catch (e) { err = e.message; } results.push({ name, err }); }
@@ -23,8 +23,33 @@ test("Sai thì lùi một bậc, mai hỏi lại, không xuống dưới bậc 1
 test("Học lại bài cũ không làm mất tiến độ", () => { const s = P.fresh(); P.learn(s, "a", 0); P.answer(s, "a", true, 1); P.learn(s, "a", 2); eq(s.words.a.box, 2); });
 test("Từ yếu được ôn trước", () => { const s = P.fresh(); s.words = { a: { box: 4, due: 1 }, b: { box: 1, due: 3 }, c: { box: 1, due: 2 } }; eq(P.dueWords(s, 5), ["c", "b", "a"]); });
 test("Bài kế tiếp đi theo thứ tự, hết bài thì null", () => {
-  const s = P.fresh(); eq(P.nextLesson(s, D), "animals-0"); s.lessons["animals-0"] = 1; eq(P.nextLesson(s, D), "animals-1");
-  D.topics.forEach(t => t.lessons.forEach((_, i) => { s.lessons[`${t.id}-${i}`] = 1; })); eq(P.nextLesson(s, D), null);
+  for (const { age } of Path.AGES) {
+    const s = P.fresh(), road = Path.road(age); eq(P.nextLesson(s, road), "animals-0"); s.lessons["animals-0"] = 1; eq(P.nextLesson(s, road), road[1]);
+    road.forEach(key => { s.lessons[key] = 1; }); eq(P.nextLesson(s, road), null);
+  }
+});
+test("Lộ trình: bài nào cũng có thật, không lặp; bé 5–6 tuổi học hết các bài", () => {
+  for (const { age } of Path.AGES) { const road = Path.road(age); eq(new Set(road).size, road.length); eq(road.filter(k => !Path.LESSONS[k]), []); }
+  eq(Path.road(5).slice().sort(), Object.keys(Path.LESSONS).sort());
+  const ids = Object.values(Path.LESSONS).flatMap(l => l.words.map(w => w.id)); eq(new Set(ids).size, ids.length);
+});
+test("Mới học bài 1: chưa chăm Bô, chưa bán hàng; học hết lộ trình thì mở hết", () => {
+  for (const { age } of Path.AGES) {
+    const has = new Set(Path.LESSONS["animals-0"].words.map(w => w.id));
+    eq(["food", "drink", "clean", "potty", "sleep", "fun", "bake", "shop", "maze", "night", "hero", "paint"].filter(id => Path.ready(has, id)), []);
+    const all = new Set(Path.road(age).flatMap(k => Path.LESSONS[k].words.map(w => w.id)));
+    eq(Object.keys(Path.RULES).filter(id => !Path.ready(all, id)), []);
+  }
+});
+test("Mỗi món mở đúng ở bài mà ổ khóa ghi", () => {
+  for (const { age } of Path.AGES) {
+    const gifts = Path.rewards(age), road = Path.road(age);
+    for (const key of road) for (const id of gifts[key]) eq([id, Path.opensAt(new Set(), id, road)], [id, key]);
+  }
+});
+test("Việc chưa học thì Bô không vơi, không đòi; vừa học xong thì Bô cần ngay", () => {
+  const s = P.fresh(); Pet.tick(s, [], 1e12, false); Pet.tick(s, [], 1e12 + 9e8, false); eq([Object.values(s.pet).every(v => v === null), Pet.lowest(s)], [true, null]);
+  Pet.tick(s, ["clean"], 1e12 + 9e8, false); eq(Pet.lowest(s), "clean");
 });
 test("Hết giờ chơi, cho thêm 10 phút, qua ngày thì tính lại", () => {
   const s = P.fresh(); P.addSeconds(s, 20 * 60 - 5, 9); eq(P.isTired(s, 9), false); P.addSeconds(s, 305, 9); eq(P.isTired(s, 9), true);

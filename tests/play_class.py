@@ -9,7 +9,8 @@ sys.stdout.reconfigure(encoding="utf-8")
 ROOT = Path(__file__).resolve().parent.parent
 FAST = re.search(r'FAST = """(.*?)"""', (ROOT / "tests/play_all.py").read_text("utf-8"), re.S)[1]
 HOOK = "document.addEventListener('DOMContentLoaded', () => { const v = Village.open; Village.open = g => { window.G = g; const show = g.show; g.show = (...a) => (window.CTX = show(...a)); Village.open = v; return v(g); }; }, true)"
-SEED = """([cls, told]) => { const s = Progress.fresh(); s.cls = cls; s.settings.limit = 0; s.needAt = 9e15; s.pets = [Pet.adopt('puppy')];
+SEED = """([cls, told]) => { const s = Progress.fresh(); s.cls = cls; for (const k of Path.road(5).slice(0, Path.CLASS_AFTER)) { s.lessons[k] = 1; Path.LESSONS[k].words.forEach(w => Progress.learn(s, w.id, 1)); }
+ localStorage['bibo-kids'] = JSON.stringify({ kids: [{ id: 1, name: 'Bé 1', pic: 'animals-cat', age: 5 }], last: 1, fixed: null }); s.settings.limit = 0; s.needAt = 9e15; s.pets = [Pet.adopt('puppy')];
  const t = 'house pets petgoal'.split(' '); if (told) t.push(...Object.keys(BIBO_EXTRA.guide).map(k => 'c-' + k)); s.told = Object.fromEntries(t.map(k => [k, 1])); localStorage.bibo = JSON.stringify(s); }"""
 # clumsy: thỉnh thoảng chạm bừa một chỗ sai để thử đường "nhầm rồi làm lại".
 BOT = """clumsy => { let n = 0; window.GUIDES = new Set(); window.SLIPS = 0;
@@ -84,21 +85,34 @@ async def main():
 
         async def joined():
             pg = await fresh({"christmas": {"cards": {"s": 3, "n": 1}}}, True, SIZES[0])
-            stops = await pg.evaluate("() => { G.state.settings.hard = true; BIBO_CLASS.units[0].words.forEach(w => Progress.learn(G.state, w.id, 0)); G.trip(); return G.state.trip.stops; }")
-            check("hành trình nâng cao có hai chặng lớp học", stops.count("class") == 2 and stops[-1] == "chest", str(stops))
+            one = await pg.evaluate("() => { G.state.settings.hard = true; BIBO_CLASS.units[0].words.forEach(w => Progress.learn(G.state, w.id, 0)); G.trip(); return G.state.trip.stops; }")
+            stops = await pg.evaluate("() => { G.state.trip = null; Path.road(5).forEach(k => { G.state.lessons[k] = 1; Path.LESSONS[k].words.forEach(w => Progress.learn(G.state, w.id, 1)); }); G.trip(); return G.state.trip.stops; }")
+            check("hành trình nâng cao: còn bài cơ bản thì một bài và một chặng lớp học, học hết rồi thì hai chặng lớp học", one[0] == "lesson" and one.count("class") == 1 and stops.count("class") == 2 and stops[-1] == "chest", f"{one} {stops}")
             await pg.evaluate("document.querySelector('.stop.now').click()")
-            await pg.wait_for_selector(".cls-quiz")
+            await pg.wait_for_selector(".cls")
             await pg.evaluate(BOT, False)
             await finish(pg, "trip")
             await pg.evaluate("document.querySelector('.finish .go').click()")
             check("xong bài thì về lại hành trình và qua chặng", await pg.evaluate("!!document.querySelector('.trip') && G.state.trip.done === 1"))
-            got = await pg.evaluate("() => { const hard = G.pool(4).slice(0, 10).every(w => Class.wordOf[w.id]); G.state.settings.hard = false; G.state.trip = null; G.trip(); const easy = G.state.trip.stops[0]; const pool = G.pool(4, ['food', 'fruits']); return [hard, easy, pool.some(w => Class.wordOf[w.id])]; }")
+            got = await pg.evaluate("() => { const hard = G.pool().slice(0, 10).every(w => Class.wordOf[w.id]); G.state.settings.hard = false; G.state.trip = null; G.trip(); const easy = G.state.trip.stops[0]; const pool = G.pool(['food', 'fruits']); return [hard, easy, pool.some(w => Class.wordOf[w.id])]; }")
             check("trò chơi hỏi từ khó trước; tắt đi thì về bài cơ bản; cửa hàng vẫn chỉ bán đồ ăn", got == [True, "lesson", False], str(got))
             uses = await pg.evaluate("['christmas-sleigh', 'beach-go-swimming', 'weather-rainy', 'zoo-lion'].map(id => Village.useOf(id, G.topicOf))")
             check("đồ vật đặt được vào làng, việc làm và thời tiết thì không", uses == ["place", None, None, "place"], str(uses))
             for js, sel in (("G.book()", ".page:last-child .sticker"), ("G.market()", ".ware"), ("G.parents()", ".parents .topics"), ("G.classroom()", ".unit"), ("Class.unit(G, Class.UNITS[0])", ".station")):
                 await pg.evaluate(js)
                 check("mở được " + js, await pg.locator(sel).count() > 0 and not pg.errs, str(pg.errs))
+            await pg.close()
+
+        async def gated():
+            """Thẻ từ trước, nghe thuyết trình rồi mới tới bài hỏi cả câu; bài đã từng làm thì luôn mở."""
+            pg = await fresh({}, True, SIZES[1])
+            see = "() => { const u = Class.UNITS[0]; Class.unit(G, u); return [[...document.querySelectorAll('.station')].filter(b => !b.matches('.shut')).length, [...document.querySelectorAll('.speech')].filter(b => !b.matches('.shut')).length, JSON.stringify(Class.nextIn(G, u).talk ?? Class.nextIn(G, u).id)]; }"
+            a = await pg.evaluate(see); await pg.evaluate("document.querySelector('.station:nth-child(3)').click(); document.querySelector('.speech').click()"); stay = await pg.locator(".unit-page").count()
+            await pg.evaluate("() => { const u = Class.UNITS[0]; u.words.forEach(w => Progress.learn(G.state, w.id, 0)); G.state.cls[u.id] = { cards: { s: 3, n: 1 } }; }"); b1 = await pg.evaluate(see)
+            await pg.evaluate("() => { const u = Class.UNITS[0]; for (const s of Class.STATIONS) if (!Class.waits(G, u, s.id)) G.state.cls[u.id][s.id] = { s: 1, n: 1 }; }"); c = await pg.evaluate(see)
+            await pg.evaluate("() => { const u = Class.UNITS[0]; u.talks.forEach((_, i) => { G.state.cls[u.id]['talk' + i] = { step: 1 }; }); }"); d = await pg.evaluate(see)
+            talks = await pg.evaluate("Class.UNITS[0].talks.length")
+            check("lớp học: từng bước một, chưa học từ thì chưa hỏi, chưa nghe thuyết trình thì chưa hỏi câu", a[:2] == [1, 0] and stay == 1 and b1[:2] == [9, talks] and c[2] == "0" and d[0] == 13 and not pg.errs, f"{a} {stay} {b1} {c} {d} {pg.errs}")
             await pg.close()
 
         page = await fresh({}, True, SIZES[0])
@@ -112,7 +126,7 @@ async def main():
           await Promise.all([...seen].map(id => new Promise(ok => { const i = new Image(); i.onload = ok; i.onerror = () => { out.push('hình ' + id); ok(); }; i.src = 'img/' + id + '.webp'; }))); return out; }""")
         check("nội dung lớp học đầy đủ, đủ hình", not odd, str(odd))
         await page.close()
-        jobs = [joined()]
+        jobs = [joined(), gated()]
         for a, sid in enumerate(ids):
             for c, (u, _) in enumerate(units):
                 jobs.append(station(sid, u, 0, SIZES[(a + c) % 4], clumsy=c % 3 == 2))

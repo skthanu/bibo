@@ -24,9 +24,9 @@
     input.focus();
   }
 
-  function page({ state, data, today, topicOf, wordOf, back, changed, reset, game, idea, kid, open }) {
+  function page({ age, state, data, today, topicOf, wordOf, back, changed, reset, game, idea, kid, open }) {
     const name = root.Kids.all().find(k => k.id === kid).name, many = root.Kids.all().length > 1;
-    const P = root.Progress, all = data.topics.flatMap(t => t.lessons.flat()).map(w => w.id), known = all.filter(id => id in state.words);
+    const P = root.Progress, all = data.topics.flatMap(t => t.lessons.flat()).map(w => w.id), known = all.filter(id => id in state.words && root.Path.lessonOf[id] in state.lessons);
     const minutes = Math.round((state.days[today] || 0) / 60);
     const week = Array.from({ length: 7 }, (_, i) => Math.round((state.days[today - 6 + i] || 0) / 60));
     const sum = week.reduce((x, y) => x + y, 0);
@@ -73,7 +73,7 @@
       h("header", {}, h("button.plain", { onclick: back }, "Quay lại làng của bé"), h("h1", {}, "Góc bố mẹ")),
       h("p.lead", {}, known.length
         ? `${name} đã gặp ${known.length} trên ${all.length} từ. Hôm nay chơi ${minutes} phút, 7 ngày qua ${sum} phút.`
-        : `${name} chưa học bài nào. Mỗi bài có 4–5 từ và dài vài phút, bắt đầu ở bậc thang dưới cùng.`),
+        : `${name} chưa học bài nào. Mỗi bài có vài từ và dài vài phút, bắt đầu ở bậc thang dưới cùng.`),
 
       family({ kid, open }),
 
@@ -86,13 +86,16 @@
       hard.length > 0 && h("section", {}, h("h2", {}, "Từ bé hay nhầm"),
         h("ul.phrases", {}, hard.map(id => h("li", {}, pic(id), h("span", {}, h("b", { lang: "en" }, wordOf[id].en), h("small", {}, `${wordOf[id].vi}, nhầm ${state.words[id].miss} lần`)), listen(id, wordOf[id].en))))),
 
-      h("section", {}, h("h2", {}, "Lớp học nâng cao"),
+      age > 3 && h("section", {}, h("h2", {}, "Lớp học nâng cao"),
+        h("p", {}, `Mở sau ${root.Path.CLASS_AFTER} bài đầu của lộ trình. Trong mỗi chủ đề, bé học thẻ từ trước, nghe Bô thuyết trình rồi mới làm các bài hỏi cả câu.`),
         h("p", {}, "Bảy chủ đề cho bé đã đọc được từ và nói được câu. Mỗi chủ đề có 13 dạng bài và 2 đến 4 bài thuyết trình. Giáng sinh và Bãi biển theo sát bài bé học ở lớp."),
         h("ul.topics", {}, root.Class.UNITS.map(u => {
           const log = state.cls[u.id] || {}, all = root.Class.STATIONS.length, done = root.Class.doneIn({ state }, u), spoke = u.talks.filter((_, i) => (log["talk" + i] || {}).step >= 4).length;
           return h("li", { style: { ...tint(u.color), "--met": done / all, "--firm": root.Class.starsIn({ state }, u) / all / 3 } },
             h("span", {}, u.vi), h("span.meter", { "aria-hidden": "true" }), h("span", {}, `${done}/${all} bài` + (spoke ? `, ${spoke} thuyết trình` : "")));
         }))),
+
+      lessons({ age, state, today, changed, game }),
 
       h("section", {}, h("h2", {}, "Theo chủ đề"),
         h("ul.topics", {}, data.topics.map(t => {
@@ -105,7 +108,7 @@
         h("label.setting", {}, h("span", {}, h("b", {}, "Thời gian chơi mỗi ngày"), h("small", {}, "Hết giờ, nghé Bô đi ngủ. Bài đang học dở vẫn được học xong.")), limit),
         toggle("record", "Thu giọng bé rồi phát lại", "Bé nghe lại giọng mình ở phần nói theo và sau khi thuyết trình, và trong nhà Bô có micro để Bô nhại lại lời bé. Giọng thu không được lưu hay gửi đi đâu.",
           !root.Sound.canRecord() && "Trình duyệt này không thu được giọng. Bé vẫn nói theo bình thường."),
-        toggle("hard", "Bài nâng cao trong hành trình", "Hành trình mỗi ngày dùng bài của Lớp học, các trò chơi hỏi từ khó trước. Tự bật khi bé làm xong bài đầu tiên ở Lớp học."),
+        age > 3 && toggle("hard", "Bài nâng cao trong hành trình", "Hành trình mỗi ngày dùng bài của Lớp học, các trò chơi hỏi từ khó trước. Tự bật khi bé làm xong bài đầu tiên ở Lớp học."),
         toggle("vi", "Hiện nghĩa tiếng Việt", "Chữ nhỏ dưới từ mới, để người lớn đi cùng bé."),
         toggle("music", "Nhạc nền", "Nhạc nhẹ ở làng và trong trò chơi, tự nhỏ lại khi có tiếng đọc."),
         toggle("slow", "Đọc chậm hơn", "Dành cho bé mới làm quen."),
@@ -113,10 +116,28 @@
 
       h("section", {}, h("h2", {}, "Bé học thế nào"),
         h("p", {}, "Mỗi từ mới được hỏi lại ngay trong bài, rồi sau 1, 2, 4, 8, 16 và 30 ngày. Khi có từ tới hạn, chiếc giỏ hiện ở góc trên ruộng bậc thang. Bé chọn sai thì được nghe tên hình vừa chọn và thử lại, không bị trừ điểm."),
-        h("p", {}, "Nút đỏ ở giữa màn hình làng dẫn bé đi hết hành trình của ngày: một bài học, một trò chơi, một trò làm bằng tay, một chuyện rồi mở kho báu. Đi hết khoảng 15 phút, mai có hành trình mới."),
+        h("p", {}, "Nút đỏ ở giữa màn hình làng dẫn bé đi hết hành trình của ngày: một bài học, rồi những trò chơi và chuyện dùng từ bé đã học, cuối cùng là mở kho báu. Đi hết khoảng 15 phút, mai có hành trình mới."),
         h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được tiêu ở chợ (đồ cho làng, đồ cho Bô mặc, nhà mới, vùng đất mới) và trong nhà Bô (cho ăn, làm bánh). Lúa không mua được bằng tiền thật."),
-        h("p", {}, "Nghé Bô lúc thì đói, lúc buồn ngủ, mắc vệ sinh hay lấm bẩn. Bé nhìn mặt, nghe Bô nói rồi chăm Bô, nhờ đó quen với câu tiếng Anh sinh hoạt hằng ngày. Bô không ốm, không giận khi bé vắng nhà."),
+        h("p", {}, "Nghé Bô lúc thì đói, lúc buồn ngủ, mắc vệ sinh hay lấm bẩn. Bé nhìn mặt, nghe Bô nói rồi chăm Bô, nhờ đó quen với câu tiếng Anh sinh hoạt hằng ngày. Bé học từ nào rồi thì Bô mới đòi món đó, việc đó. Bô không ốm, không giận khi bé vắng nhà."),
         h("p", {}, "Mỗi ngày một bài mới rồi chơi tùy thích trong giờ cho phép là đủ. Tiến độ chỉ lưu trên máy này, trong trình duyệt này.")));
+  }
+
+  /* ----- Lộ trình bài học: bé đã biết sẵn bài nào thì bố mẹ đánh dấu cho qua ----- */
+  function lessons({ age, state, today, changed, game }) {
+    const Path = root.Path, gifts = Path.rewards(age), list = h("ol.path-list");
+    function draw() {
+      const next = game.nextLesson();
+      list.replaceChildren(...Path.road(age).map((key, i) => {
+        const { t, words } = Path.LESSONS[key], done = key in state.lessons, opens = gifts[key].map(id => game.feature(id).vi);
+        return h("li" + (done ? ".done" : key === next ? ".now" : ""), { "data-key": key, style: tint(t.color) }, h("b", {}, `Bài ${i + 1}`),
+          h("span", {}, h("span", { lang: "en" }, words.map(w => w.en).join(", ")), h("small", {}, t.vi + (opens.length ? `. Mở: ${opens.join(", ")}` : ""))),
+          done ? h("small", {}, "Đã học") : h("button.plain", { onclick: () => { for (const w of words) root.Progress.learn(state, w.id, today); state.lessons[key] = today; changed(); draw(); } }, "Bé đã biết"));
+      }));
+    }
+    draw();
+    return h("section", {}, h("h2", {}, "Lộ trình học"),
+      h("p", {}, "Học trước, chơi sau: trò chơi, chuyện và việc chăm Bô chỉ mở khi bé đã học hết các từ dùng tới, và không bao giờ hỏi từ bé chưa học. Bé biết sẵn bài nào rồi thì bấm \"Bé đã biết\" để khỏi học lại; mai Bô vẫn hỏi ôn những từ đó."),
+      h("details.path-box", {}, h("summary", {}, `Xem ${Path.road(age).length} bài`), list));
   }
 
   /* ----- Hồ sơ các bé trên máy này ----- */
@@ -136,9 +157,10 @@
         K.remove(k.id);
         here ? open(K.current().id) : draw();
       } }, "Xóa");
+      const ages = h("select.age-pick", { "aria-label": `Tuổi của ${k.name}`, onchange: e => { K.setAge(k.id, +e.target.value); here ? open(k.id) : draw(); } }, !k.age && h("option", { value: 0, selected: true, disabled: true }, "Chọn tuổi"), root.Path.AGES.map(a => h("option", { value: a.age, selected: a.age === k.age }, a.name)));
       return h("li", { "data-kid": k.id }, h("div.kid-row", {}, h("button.kid-pic", { "aria-label": "Đổi hình", onclick: () => { pics.hidden = !pics.hidden; } }, pic(k.pic)),
         h("span", {}, box, h("small", {}, `${Object.keys(s.words).length} từ, ${s.rice} lúa` + (here ? ". Đang mở" : ""))),
-        !here && h("button.plain", { onclick: () => open(k.id) }, "Mở hồ sơ"), del), pics);
+        ages, !here && h("button.plain", { onclick: () => open(k.id) }, "Mở hồ sơ"), del), pics);
     }
     function draw() {
       list.replaceChildren(...K.all().map(row));
@@ -148,7 +170,7 @@
     }
     draw();
     return h("section", {}, h("h2", {}, "Hồ sơ các bé"),
-      h("p", {}, "Mỗi bé có sticker, lúa, làng, giờ chơi và cài đặt riêng, không dính tới nhau. Hồ sơ chỉ nằm trên máy này, máy khác không thấy."),
+      h("p", {}, `Mỗi bé có sticker, lúa, làng, giờ chơi và cài đặt riêng, không dính tới nhau. Tuổi quyết định thứ tự bài, số từ và độ khó: bé 3–4 tuổi học ${root.Path.road(3).length} bài ngắn, bé 5–6 tuổi học ${root.Path.road(5).length} bài và có thêm Lớp học. Đổi tuổi không mất những gì bé đã học. Hồ sơ chỉ nằm trên máy này, máy khác không thấy.`),
       list, add, device);
   }
 
@@ -166,11 +188,12 @@
       AI.ready() ? write() : AI.connect(box.value).catch(() => { note.textContent = "Trình duyệt này không mở được trang kết nối. Thử Chrome hoặc Safari bản mới."; });
     }
     async function write() {
+      if (game.knownWords().filter(w => !["numbers", "care"].includes(topicOf[w.id].id)).length < 8) { note.textContent = "Bé học thêm vài bài nữa rồi quay lại, để chuyện chỉ dùng những từ bé đã biết."; return; }
       go.disabled = true;
       note.textContent = "AI đang soạn, đợi khoảng một phút nhé.";
       try {
-        const words = data.topics.filter(t => t.id !== "numbers").flatMap(t => t.lessons.flat());
-        const focus = [...new Set([...P.hardWords(state), ...P.dueWords(state, today), ...Object.keys(state.words)])].filter(id => wordOf[id] && topicOf[id].id !== "numbers").slice(0, 12).map(id => wordOf[id]);
+        const words = game.knownWords().filter(w => !["numbers", "care"].includes(topicOf[w.id].id));
+        const focus = [...new Set([...P.hardWords(state), ...P.dueWords(state, today), ...words.map(w => w.id)])].filter(id => words.includes(wordOf[id])).slice(0, 12).map(id => wordOf[id]);
         drafts = [...await AI.write(box.value, words, focus, wordOf), ...drafts];
         note.textContent = "Xong. Bố mẹ đọc qua rồi chọn chuyện cho bé.";
       } catch (e) { note.textContent = e.message; }

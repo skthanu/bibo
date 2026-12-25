@@ -1,6 +1,27 @@
 // Chuyện có sẵn. Dạng JSON như data.js; chuyện do AI soạn cũng theo đúng dạng này.
 // act: null | {"type":"tap","text","target"} | {"type":"choose","text","options":[{"word","reply"}]} | {"type":"do","text"}
 window.BIBO_STORIES = [
+{"id": "moo", "title": "Who says moo?", "vi": "Ai kêu ụm bò?", "bg": "farm", "scenes": [
+ {"text": "Good morning, farm! Good morning, Cow!", "vi": "Chào buổi sáng, nông trại! Chào Bò!", "cast": ["animals-cow"], "act": null},
+ {"text": "Moo! Moo! Who says moo?", "vi": "Ụm bò! Ụm bò! Ai kêu thế nhỉ?", "cast": ["animals-cat", "animals-cow", "animals-pig"], "act": {"type": "tap", "text": "Find the cow!", "target": "animals-cow"}},
+ {"text": "Woof! Woof! Who says woof?", "vi": "Gâu! Gâu! Ai kêu thế nhỉ?", "cast": ["animals-dog", "animals-cat"], "act": {"type": "tap", "text": "Find the dog!", "target": "animals-dog"}},
+ {"text": "Shh! The cat is sleeping.", "vi": "Suỵt! Mèo đang ngủ.", "cast": ["animals-cat"], "act": {"type": "do", "text": "Say it with me. Shh!"}},
+ {"text": "Good morning, Cat! Wake up!", "vi": "Chào Mèo! Dậy thôi!", "cast": ["animals-cat"], "act": {"type": "choose", "text": "Who wakes up the cat?", "options": [{"word": "animals-pig", "reply": "Oink, oink! Good morning, Cat!"}, {"word": "animals-dog", "reply": "Woof, woof! Good morning, Cat!"}]}},
+ {"text": "Moo! Woof! Oink! Meow! What a noisy farm! The end!", "vi": "Ụm bò! Gâu! Ụt ịt! Meo! Nông trại ồn ào quá! Hết chuyện!", "cast": ["animals-cow", "animals-dog", "animals-pig"], "act": null}]},
+{"id": "fruit", "title": "Fruit for Cow", "vi": "Trái cây cho Bò", "bg": "farm", "scenes": [
+ {"text": "Pig has a banana. Pig is happy!", "vi": "Heo có quả chuối. Heo vui lắm!", "cast": ["animals-pig", "fruits-banana"], "act": null},
+ {"text": "Pig has some grapes too. Yum, yum!", "vi": "Heo còn có nho nữa. Ngon quá!", "cast": ["animals-pig", "fruits-grapes", "fruits-banana"], "act": {"type": "tap", "text": "Find the grapes!", "target": "fruits-grapes"}},
+ {"text": "Look at Cow. Cow is sad. Cow has no fruit!", "vi": "Nhìn Bò kìa. Bò buồn. Bò không có trái cây!", "cast": ["animals-cow"], "act": {"type": "choose", "text": "What can Pig give Cow?", "options": [{"word": "fruits-apple", "reply": "An apple! Crunch, crunch! Thank you, Pig!"}, {"word": "fruits-orange", "reply": "An orange! So sweet! Thank you, Pig!"}]}},
+ {"text": "Now Cow is happy. Let's dance!", "vi": "Giờ Bò vui rồi. Cùng nhảy nào!", "cast": ["animals-cow", "animals-pig"], "act": {"type": "do", "text": "Dance with me!"}},
+ {"text": "Here come Cat and Dog. They want to dance too!", "vi": "Mèo và Chó tới. Các bạn cũng muốn nhảy!", "cast": ["animals-cat", "animals-dog"], "act": {"type": "tap", "text": "Who says meow?", "target": "animals-cat"}},
+ {"text": "Everybody is happy! Hooray for fruit! The end!", "vi": "Ai cũng vui! Hoan hô trái cây! Hết chuyện!", "cast": ["animals-cow", "fruits-apple", "animals-pig"], "act": null}]},
+{"id": "bath", "title": "Pig takes a bath", "vi": "Heo đi tắm", "bg": "home", "needs": ["care-dirty", "care-clean"], "scenes": [
+ {"text": "Look at Pig! Pig is so dirty!", "vi": "Nhìn Heo kìa! Heo bẩn quá!", "cast": ["animals-pig"], "act": null},
+ {"text": "Pig needs a bath. Splash!", "vi": "Heo phải đi tắm. Tõm!", "cast": ["animals-pig", "pet-bath"], "act": {"type": "do", "text": "Jump! Splash! Jump! Splash!"}},
+ {"text": "Look at the bubbles! So many bubbles!", "vi": "Nhìn bong bóng kìa! Nhiều bong bóng quá!", "cast": ["pet-bubbles", "animals-pig", "pet-bath"], "act": {"type": "tap", "text": "Find the bubbles!", "target": "pet-bubbles"}},
+ {"text": "Now, wash, wash, wash!", "vi": "Bây giờ kỳ cọ nào!", "cast": ["animals-pig"], "act": {"type": "choose", "text": "What can we wash?", "options": [{"word": "body-nose", "reply": "Wash the nose! Hee hee! That tickles!"}, {"word": "body-ear", "reply": "Wash the ear! Now Pig can hear you!"}]}},
+ {"text": "Now Pig is clean. Good job!", "vi": "Giờ Heo sạch rồi. Giỏi quá!", "cast": ["animals-pig"], "act": {"type": "do", "text": "Clap your hands!"}},
+ {"text": "Oh no! Mud! Splash! Pig is dirty again! The end!", "vi": "Ôi không! Bùn! Tõm! Heo lại bẩn rồi! Hết chuyện!", "cast": ["animals-pig"], "act": null}]},
 {"id": "pig", "title": "The hungry pig", "vi": "Chú heo háu ăn", "bg": "farm", "scenes": [
  {"text": "This is Pig. Pig is very, very hungry!", "vi": "Đây là Heo. Heo đói lắm!", "cast": ["animals-pig"], "act": null},
  {"text": "Pig sees a hat. Crunch! Pig eats the hat!", "vi": "Heo thấy cái mũ. Rộp! Heo ăn luôn cái mũ!", "cast": ["animals-pig", "clothes-hat"], "act": null},

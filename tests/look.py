@@ -15,9 +15,9 @@ if SAFARI:
     SIZES = {"ipad-ngang": (1180, 820), "ipad-doc": (820, 1180), "iphone": (390, 844), "iphone-ngang": (844, 390)}
 SIZES = {k: v for k, v in SIZES.items() if not any(a.startswith("co=") for a in sys.argv) or "co=" + k in sys.argv}
 SEED = """() => { const s = Progress.fresh(), d = Progress.dayOf(new Date());
- for (const t of BIBO_DATA.topics) { s.lessons[t.id + '-0'] = d - 1; t.lessons.flat().forEach(w => Progress.learn(s, w.id, d - 1)); }
+ for (const k of Path.road(5)) { if (k !== 'abc-1') s.lessons[k] = d - 1; Path.LESSONS[k].words.forEach(w => Progress.learn(s, w.id, d - 1)); }
  s.rice = 200; s.goal = 'shop-snow'; s.settings.limit = 0; s.told = Object.fromEntries('house run shop night trace paint maze song whole find pairs bubbles shadows pets petgoal hero herosuit heromash heroblock herosuper'.split(' ').concat(Object.keys(BIBO_EXTRA.guide).map(k => 'c-' + k)).map(k => [k, 1])); s.levels = { shop: 5, night: 4, paint: 4, maze: 5, song: 2 }; s.won = ['treasure-castle', 'treasure-lion']; s.items = ['animals-cow', 'toys-ball', 'nature-tree'].map((w, i) => ({ w, x: 20 + i * 25, y: 70 })); localStorage.bibo = JSON.stringify(s);
- localStorage['bibo-kids'] = JSON.stringify({ kids: ['animals-cat', 'treasure-lion', 'toys-robot', 'animals-dog'].map((pic, i) => ({ id: i + 1, name: 'Bé Bống ' + i, pic })), last: 1, fixed: 1 }); }"""
+ localStorage['bibo-kids'] = JSON.stringify({ kids: ['animals-cat', 'treasure-lion', 'toys-robot', 'animals-dog'].map((pic, i) => ({ id: i + 1, name: 'Bé Bống ' + i, pic, age: i % 2 ? 3 : 5 })), last: 1, fixed: 1 }); }"""
 SCREENS = {
     "lang": "G.village()", "cho-lang": "G.market()", "cho-mac": "G.market('wear')", "cho-nha": "G.market('home')", "cho-dat": "G.market('land')",
     **{f"nha-{k}": f"G.state.need = '{k}'; G.state.wish = '{w}'; G.house()" for k, w in (("hungry", "fruits-banana"), ("thirsty", "drink-juice"), ("potty", ""), ("dirty", ""), ("sleepy", ""), ("bored", ""), ("bake", ""))}, "nha-tam": "G.state.need = 'dirty'; G.house(); document.querySelector('.do-it').click()", "nha-bong": "G.state.need = 'bored'; G.house(); document.querySelector('.do-it').click()", "nha-lon": "G.state.love = 130; G.dress(); G.state.need = 'potty'; G.house(); document.querySelector('.do-it').click()",
@@ -29,7 +29,15 @@ SCREENS = {
     **{f"lop-{k}{lv}": f"G.state.cls.{u} = {{ {k}: {{ s: 1, n: {lv} }} }}; void ClassGames.{k}(G, Class.UNITS.find(u => u.id === '{u}'), Class.STATIONS.find(s => s.id === '{k}'))" for k, u, lv in [(k, u, lv) for i, k in enumerate("cards quiz connect memory missing spell search mindmap fish sentence threerow guess million".split()) for u, lv in ((("christmas", "beach", "day")[i % 3], 0), (("beach", "day", "christmas")[i % 3], 2))]},
     "lop-co-hoi": "void ClassGames.threerow(G, Class.UNITS[1], Class.STATIONS[10]); document.querySelector('.ttt').click()", **{f"thuyet-trinh{k}": f"G.state.cls.beach = {{ talk2: {{ step: {k} }} }}; void ClassTalk.open(G, Class.UNITS[1], 2)" for k in range(4)},
     "hanh-trinh": "G.trip()", "phong-choi": "G.arcade()", "bo-me": "G.parents()", "tu-sach": "G.stories()",
-    "chuyen": "void Stories.play(G, BIBO_STORIES[3])", "nhan-lua": "G.win({ game: 'run', rice: 30, up: true, color: '#8FD14F', again() {} })", "bai-hoc": "G.map(); document.querySelector('.lesson').click()",
+    "chuyen": "void Stories.play(G, BIBO_STORIES[3])", "nhan-lua": "G.win({ game: 'run', rice: 30, up: true, color: '#8FD14F', again() {} })", "bai-hoc": "G.map(); document.querySelector('.lesson.next').click()", 
+    # Bé mới học 5 bài: phần lớn còn khóa. Các màn này sửa tiến độ nên phải nằm cuối.
+    "khoa-bac-thang": "G.state.lessons = Object.fromEntries(Path.road(5).slice(0, 5).map(k => [k, 1])); G.state.cls = {}; G.state.need = null; G.state.trip = null; G.map()", "khoa-bac-thang-tren": "document.querySelector('.lesson.shut').scrollIntoView({ block: 'center' })",
+    "khoa-phong-choi": "G.arcade()", "khoa-tu-sach": "G.stories()", "khoa-lang": "G.village()", "khoa-nha": "G.house()", "khoa-hanh-trinh": "G.trip()", "khoa-bo-me": "G.parents(); document.querySelector('.path-box').open = true; document.querySelector('.path-box').scrollIntoView()",
+    "lop-khoa": "G.state.lessons = Object.fromEntries(Path.road(5).slice(0, 7).map(k => [k, 1])); G.state.cls = {}; for (const w of Class.UNITS[1].words) delete G.state.words[w.id]; Class.unit(G, Class.UNITS[1])",
+    "khoa-het-nha": "G.state.lessons = { 'animals-0': 1 }; G.state.need = null; G.house()",
+    "doc-chu": "Play.meet = c => Play.read(c, G.wordOf['fruits-watermelon'], ['fruits-watermelon', 'fruits-apple', 'fruits-mango', 'fruits-grapes'].map(i => G.wordOf[i])); G.map(); document.querySelector('.lesson.next').click()",
+    "mo-tro-moi": "for (const k of ['meet', 'find', 'read', 'pairs', 'shadows', 'bubbles', 'speak']) Play[k] = async () => {}; G.map(); document.querySelector('.lesson.next').click()",
+    "hoi-tuoi": "delete Kids.all().find(k => k.id === 1).age; G.who(); document.querySelector('.kid').click()",
 }
 # Chỉ xét phần tử đang ở trong tầm nhìn; đồ vật bay, chạy hoặc cố ý giấu thì bỏ qua.
 MEASURE = """() => { const out = [];
@@ -63,10 +71,12 @@ async def main():
                 if PART and (PART == "lop") != name.startswith(("lop-", "thuyet-trinh")):
                     continue
                 await pg.evaluate(js)
-                await pg.wait_for_timeout(7000 if name == "sieu-nhan-danh" else 2600 if name in ("ban-hang", "chay", "to-chu", "to-mau", "me-cung", "dan-hat") else 900)
+                await pg.wait_for_timeout(7000 if name in ("sieu-nhan-danh", "mo-tro-moi") else 2600 if name in ("ban-hang", "chay", "to-chu", "to-mau", "me-cung", "dan-hat") else 900)
                 if name in ("to-chu", "to-mau", "me-cung"):  # chờ Bô nói xong câu mở đầu
                     await pg.wait_for_selector(".game .call:not([hidden])", timeout=8000)
                     await pg.wait_for_timeout(300)
+                if name == "mo-tro-moi":
+                    await pg.evaluate("(() => { const g = document.querySelector('.gift'); g.click(); g.click(); g.click(); })()"); await pg.wait_for_timeout(1500)
                 found = await pg.evaluate(MEASURE) + errs
                 if name in ("to-mau", "me-cung", "dan-hat"):  # cuối ván câu hỏi được giấu đi, bố cục phải giữ nguyên
                     await pg.evaluate("document.querySelector('.call').hidden = true; const go = document.querySelector('.game-go'); if (go) go.hidden = false")

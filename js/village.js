@@ -10,7 +10,8 @@
   function useOf(id, topicOf) {
     const t = topicOf[id].id;
     if (topicOf[id].isClass) return topicOf[id].words.some(w => w.id === id && w.prop) ? "place" : null; // việc làm, thời tiết thì không đặt vào làng được
-    if (t === "food" || t === "fruits") return "feed";
+    if (t === "food" || t === "fruits" || id.startsWith("drink-")) return "feed";
+    if (id.startsWith("care-")) return null; // đói, khát, bẩn… là lời Bô nói, không phải đồ vật
     if (t === "colors") return "scarf";
     if (id === "clothes-hat" || id === "clothes-glasses") return "wear";
     if (t === "numbers" || t === "body") return null;
@@ -36,7 +37,8 @@
     hero.style.setProperty("--grow", size);
     const bubble = h("button.wish", { "aria-label": "Xem Bô cần gì", hidden: true, onclick: () => { fx("tap"); app.house(); } });
     const place = s.land ? s.land.slice(5) : "", house = h("button.cottage", { "aria-label": "Vào nhà Bô", onclick: () => { fx("tap"); app.house(); } }, pic(s.home || "ui-home"), h("small", {}, "Nhà Bô"));
-    const school = h("button.cottage.school" + (Object.keys(s.cls).length ? "" : ".beckon"), { "aria-label": "Vào lớp học", onclick: () => { fx("tap"); app.classroom(); } }, pic("ui-school"), h("small", {}, "Lớp học"));
+    // Lớp học dành cho bé 5–6 tuổi, mở sau vài bài đầu.
+    const ready = app.ready("class"), school = !app.little && h("button.cottage.school" + (ready ? Object.keys(s.cls).length ? "" : ".beckon" : ".shut"), { "aria-label": ready ? "Vào lớp học" : "Lớp học, chưa mở", onclick: () => { if (!ready) return app.locked("class"); fx("tap"); app.classroom(); } }, pic("ui-school"), h("small", {}, "Lớp học"), !ready && app.lock("class"));
     const kids = root.Kids.all().length > 1, me = root.Kids.all().find(k => k.id === app.kid);
     const dockBtn = (id, label, go, extra) => h("button.dock-btn", { onclick: () => { fx("tap"); go(); } }, h("span", {}, pic(id), extra), h("small", {}, label));
     const poor = s.rice < root.Pet.PRICE.food, earn = h("b.earns", {}, "+", pic("ui-rice")); // hết lúa: chỉ cho bé chỗ kiếm lúa
@@ -46,7 +48,7 @@
     const market = dockBtn("ui-market", "Chợ", () => app.market());
     if (root.Market.goalReady(app)) market.classList.add("beckon");
     // Nút lớn ở giữa: bé chỉ cần bấm nút này, app tự dẫn qua các chặng của ngày.
-    const trip = root.Journey.plan(s, app.today()), goBtn = h("button.dock-go" + (trip.done < trip.stops.length ? ".beckon" : ""), { "aria-label": "Hành trình hôm nay", onclick: () => { fx("tap"); app.trip(); } },
+    const trip = root.Journey.plan(app), goBtn = h("button.dock-go" + (trip.done < trip.stops.length ? ".beckon" : ""), { "aria-label": "Hành trình hôm nay", onclick: () => { fx("tap"); app.trip(); } },
       h("span.dock-ball", {}, icon("next")), h("span.dock-pips", { "aria-hidden": "true" }, trip.stops.map((_, i) => h("i" + (i < trip.done ? ".on" : "")))));
     const dock = h("nav.dock", { "aria-label": "Chơi gì" }, learn, games, goBtn, dockBtn("ui-story", "Chuyện", () => app.stories()), market);
     if (!s.told.petgoal) { s.told.petgoal = 1; if (!s.goal && !s.pets.length) s.goal = root.BIBO_EXTRA.pets[0].id; app.save(); } // để dành đón cún con là mục tiêu đầu tiên của bé
