@@ -89,7 +89,8 @@
   function enter() {
     if (!Kids.all().find(k => k.id === kid).age) return askAge();
     const away = state.petAt && Date.now() - state.petAt > 6 * 3600000; // vắng nhà lâu: Bô nhớ bé
-    village(); talk("line-hello", 200, away ? "line-sad" : "line-village");
+    const praised = state.praise.length > 0; // có lời khen của bố mẹ thì làng tự đọc lời khen
+    village(); if (!praised) talk("line-hello", 200, away ? "line-sad" : "line-village");
   }
 
   // Bé vừa kiếm lúa: nếu lúc nãy hết lúa giữa chừng thì về đúng chỗ đang chăm dở, còn không thì xem Bô có đang cần gì.
@@ -105,7 +106,7 @@
   // Nhà có nhiều bé: hỏi ai chơi, bé chạm vào con vật của mình.
   function who(aloud) {
     show(h("div.who", {}, h("h1", { lang: "en" }, "Who is playing?"),
-      h("div.kids", {}, Kids.all().map(k => h("button.kid", { "aria-label": k.name, onclick: () => { unlock(); fx("star"); switchKid(k.id); enter(); } }, h("span", {}, pic(k.pic)), h("b", {}, k.name))))));
+      h("div.kids", {}, Kids.all().map(k => h("button.kid", { "aria-label": k.name, onclick: () => { unlock(); fx("star"); switchKid(k.id); enter(); } }, h("span", { style: { "--tone": Kids.tone(k) } }, pic(Kids.face(k))), h("b", {}, k.name))))));
     if (aloud) talk("line-whoplays");
   }
 
@@ -146,6 +147,14 @@
       const c = ctx, f = feature(id);
       fx("wrong");
       if (await talk(f.story ? "vi-lockstory" : f.care ? "vi-lockcare" : "vi-locked", 200) && c.alive) map();
+    },
+    me: () => root.Me.open(game),
+    // Bé vừa nói một từ hay một câu: nhớ ngày nói, cất bản thu (nếu có) vào ngăn của đúng bé này.
+    spoke(item, clip) {
+      state.said[item.key] = today(); save();
+      if (!clip) return;
+      const who = kid, s = state;
+      root.Voice.keep(who, item, clip.blob).then(() => { s.takes++; Kids.write(who, JSON.stringify(s)); }, () => {});
     },
     who: () => who(true), house: (view, who) => root.House.open(game, view, who), rice: owing => root.Rice.open(game, owing), owing: null, market: tab => root.Market.open(game, tab), songs: () => root.Games.songbook(game),
     petName: kind => root.BIBO_EXTRA.pets.find(p => p.id === "mate-" + kind).en,
@@ -292,7 +301,8 @@
     const mini = gameFor(DATA.topics.indexOf(t), i, t);
     steps.push(c => Play[mini](c, shuffle(words).slice(0, little ? 3 : 4)));
     if (!little) for (const w of shuffle(words).slice(0, 2)) steps.push(c => Play.read(c, w, options(w, 4, words)));
-    for (const w of shuffle(words).slice(0, little ? 2 : 3)) steps.push(c => Play.speak(c, w));
+    const drill = toDrill(1).filter(w => !words.includes(w)); // từ bố mẹ bảo cần luyện thêm
+    for (const w of [...shuffle(words).slice(0, little ? 2 : 3), ...drill]) steps.push(c => Play.speak(c, w));
     // Xen vài từ cũ đã tới hạn ôn.
     const old = due().filter(id => !words.includes(wordOf[id])).slice(0, little ? 1 : 2);
     for (const id of old) steps.push(c => Play.find(c, wordOf[id], options(wordOf[id], little ? 3 : 4)));
@@ -302,6 +312,16 @@
       return features().filter(id => game.ready(id) && !had.includes(id));
     });
   }
+
+  // Từ bố mẹ đánh dấu "Cần luyện", từ lâu chưa nói đứng trước.
+  const toDrill = n => Object.keys(state.say).filter(id => state.say[id][0] === "again" && wordOf[id] && known(wordOf[id])).sort((a, b) => (state.said[a] || 0) - (state.said[b] || 0)).slice(0, n).map(id => wordOf[id]);
+
+  // Trò "Bé nói": nói theo Bô, trước là từ cần luyện, rồi tới từ chưa nói hoặc lâu chưa nói.
+  root.Games.say = () => {
+    const drill = toDrill(3), rest = game.pool().filter(w => !drill.includes(w)).sort((a, b) => (state.said[a.id] || 0) - (state.said[b.id] || 0)), words = [...drill, ...rest].slice(0, game.little ? 4 : 6);
+    const opening = state.told.say ? null : "vi-say"; state.told.say = 1;
+    run("#7ED9C3", words.map(w => c => Play.speak(c, w)), words, () => { game.win({ game: "say", rice: words.length * 3, up: true, color: "#7ED9C3", again: () => game.play("say") }); return null; }, opening);
+  };
 
   function startReview() {
     if (P.isTired(state, today())) return sleepy();
@@ -348,7 +368,7 @@
     }
     const opened = onDone();
     save();
-    finish(color, words, opened);
+    if (opened) finish(color, words, opened); // trò chơi thì tự hiện màn thắng
   }
 
   // Xong bài: mở quà. Trong quà là một thứ vừa học, mang về làng được.

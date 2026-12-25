@@ -12,6 +12,8 @@
     rice: 20, items: [], own: {}, worn: {}, scarf: "red", home: null, land: null, goal: null, suit: null, levels: {}, cls: {}, read: {}, sung: {}, traced: {}, aiStories: [],
     need: null, wish: null, needAt: 0, needs: 0, love: 0, // Bô đang cần gì, thèm món gì, lúc nào lại cần, đã cần mấy lần, đã được chăm mấy lần
     pets: [], pet: null, petAt: 0, told: {}, // các mức no, khát… của Bô (xem pet.js), tính lúc nào, đã dặn bé những gì
+    who: null, said: {}, say: {}, praise: [], takes: 0, // nhân vật Bô đang biến thành; từ nào nói gần nhất hôm nào; bố mẹ chấm phát âm; từ được khen chưa báo cho bé; số bản thu bố mẹ chưa xem
+    tally: {}, // mỗi ngày trả lời đúng, sai mấy câu
     trip: null, trips: 0, won: [] }); // hành trình hôm nay, số hành trình đã xong, kho báu đã có
 
   function restore(raw) {
@@ -32,7 +34,8 @@
   // Bé vừa trả lời câu hỏi về một từ (chỉ tính lần chạm đầu tiên).
   function answer(s, id, right, today) {
     learn(s, id, today);
-    const w = s.words[id];
+    const w = s.words[id], day = s.tally[today] || (s.tally[today] = [0, 0]);
+    day[right ? 0 : 1]++;
     if (right) {
       w.ok++;
       if (w.due <= today) { w.box = Math.min(w.box + 1, GAPS.length - 1); w.due = today + GAPS[w.box]; }
@@ -57,7 +60,7 @@
 
   function addSeconds(s, n, today) {
     s.days[today] = (s.days[today] || 0) + n;
-    for (const map of [s.days, s.extra]) for (const d of Object.keys(map)) if (d < today - 60) delete map[d];
+    for (const map of [s.days, s.extra, s.tally]) for (const d of Object.keys(map)) if (d < today - 60) delete map[d];
   }
 
   const isTired = (s, today) => s.settings.limit > 0 &&

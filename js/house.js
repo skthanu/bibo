@@ -162,7 +162,7 @@
       if (!ctx.alive) return;
       el.classList.add("hearing"); mic.classList.add("live");
       let url = null;
-      try { url = await root.Sound.record(3000); } catch (e) { /* không có micro */ }
+      try { url = (await root.Sound.record(3000)).url; } catch (e) { /* không có micro */ }
       el.classList.remove("hearing"); mic.classList.remove("live");
       if (!ctx.alive) { if (url) URL.revokeObjectURL(url); return; }
       if (url) { await root.Sound.squeak(url); URL.revokeObjectURL(url); }
@@ -314,7 +314,8 @@
       busy = true; fx("tap"); pay(PRICE.clean);
       panel.replaceChildren();
       el.classList.add("in-bath"); mood("");
-      if (m.kind) SPOTS.ear = root.UI.MATES[kind].ear;
+      const who = root.UI.CAST[s.who];
+      if (m.kind || who) SPOTS.ear = (m.kind ? root.UI.MATES[kind] : who).ear;
       const parts = Object.keys(SPOTS).filter(k => app.knows("body-" + k)), spots = Object.entries(SPOTS).filter(([k]) => parts.includes(k)).map(([k, [x, y]]) => { const b = h("span.mud", { "data-part": k, style: { left: 50 + (x - 50) * g + "%", top: 100 - (100 - y) * g + "%" } }); b.spot = k; return b; }); // không đặt tên là part: trình duyệt đã dùng tên đó
       hero.append(...spots);
       const sponge = h("span.sponge", {}, pic("pet-sponge")); stage.append(sponge);

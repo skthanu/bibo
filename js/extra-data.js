@@ -2,6 +2,7 @@
 // Phần dưới phải giữ đúng dạng JSON vì công cụ tạo tiếng đọc thẳng file này.
 window.BIBO_EXTRA = {
 "lines": {
+ "tada": "Ta-da! Look at me!",
  "path": "Let's go!",
  "trace": "Trace the letter with your finger!",
  "paint": "Let's paint!",
@@ -119,6 +120,11 @@ window.BIBO_EXTRA = {
  "pairs2": "Bây giờ bé tìm tấm thẻ có hình giống như vậy!",
  "bubbles": "Bé chạm vào bong bóng có hình đúng để làm vỡ nó nhé!",
  "shadows": "Bé kéo từng hình vào đúng cái bóng của nó nhé!",
+ "castgift": "Có quà cho bé! Bé thích bạn nào thì chạm vào, Bô sẽ biến thành bạn ấy!",
+ "cast": "Bé muốn Bô biến thành ai? Để dành đủ lúa thì bé đổi được nhé!",
+ "myface": "Bé chọn hình của mình nhé! Thích hình nào thì bé chạm vào hình đó!",
+ "say": "Bé lắng nghe Bô nói, rồi nói theo thật to nhé!",
+ "praised": "Bố mẹ khen bé nói tiếng Anh rất hay! Bô tặng bé thêm lúa nhé!",
  "pets": "Bé muốn nuôi bạn nào? Để dành đủ lúa thì bé đón bạn ấy về nhà nhé!",
  "petnew": "Bé có thú cưng mới rồi! Bé nhớ cho bạn ấy ăn, uống, tắm và chơi mỗi ngày để bạn ấy lớn nhé!",
  "petgrow": "Bạn ấy lớn thêm một cấp rồi! Bé chăm giỏi quá!",
@@ -145,6 +151,21 @@ window.BIBO_EXTRA = {
  "talk": "Bé tập thuyết trình nhé! Nghe Bô nói trước, rồi nói theo, điền từ, cuối cùng bé tự nói một mình!",
  "talkgo": "Bé nhìn hình và nói câu của mình. Nói xong thì chạm vào nút đỏ. Quên thì chạm vào con mắt nhé!"
 },
+"cast": [
+ {"id": "cast-bo", "en": "buffalo", "vi": "nghé Bô", "price": 0, "say": "I'm a little buffalo!"},
+ {"id": "cast-chief", "en": "police chief", "vi": "cảnh sát trưởng", "price": 120, "say": "I'm the police chief!"},
+ {"id": "cast-hero", "en": "superhero", "vi": "siêu anh hùng", "price": 120, "say": "I'm a superhero!"},
+ {"id": "cast-nova", "en": "superhero girl", "vi": "nữ siêu anh hùng", "price": 120, "say": "I'm a superhero girl!"},
+ {"id": "cast-princess", "en": "princess", "vi": "công chúa", "price": 120, "say": "I'm a princess!"},
+ {"id": "cast-astro", "en": "astronaut", "vi": "phi hành gia", "price": 120, "say": "I'm an astronaut!"},
+ {"id": "cast-fire", "en": "firefighter", "vi": "lính cứu hỏa", "price": 100, "say": "I'm a firefighter!"},
+ {"id": "cast-sheriff", "en": "cowboy sheriff", "vi": "cảnh sát cao bồi", "price": 100, "say": "I'm a cowboy!"},
+ {"id": "cast-pirate", "en": "pirate", "vi": "cướp biển", "price": 100, "say": "I'm a pirate!"},
+ {"id": "cast-ninja", "en": "ninja", "vi": "ninja", "price": 100, "say": "I'm a ninja!"},
+ {"id": "cast-doctor", "en": "doctor", "vi": "bác sĩ", "price": 80, "say": "I'm a doctor!"},
+ {"id": "cast-robot", "en": "robot", "vi": "người máy", "price": 80, "say": "I'm a robot!"},
+ {"id": "cast-dino", "en": "dinosaur", "vi": "khủng long", "price": 80, "say": "I'm a dinosaur!"}
+],
 "pets": [
  {"id": "mate-puppy", "en": "puppy", "vi": "cún con", "price": 60, "say": "A puppy!"},
  {"id": "mate-kitten", "en": "kitten", "vi": "mèo con", "price": 60, "say": "A kitten!"},

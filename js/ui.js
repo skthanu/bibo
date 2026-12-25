@@ -18,7 +18,7 @@
   }
 
   // Thú cưng (mã "mate-…") vẽ ngay trong app nên không có file hình riêng.
-  const pic = (id, cls = "", age = 0) => h("img" + cls, { src: id.startsWith("mate-") ? picture(id.slice(5), age) : id === "hero-bo" ? flat(buildHero("bo", "#E8353F", false), "-24 -4 284 330") : `img/${id}.webp`, alt: "", draggable: "false" });
+  const pic = (id, cls = "", age = 0) => h("img" + cls, { src: id.startsWith("mate-") ? picture(id.slice(5), age) : id.startsWith("cast-") ? portrait(id.slice(5)) : id === "hero-bo" ? flat(buildHero("bo", "#E8353F", false), "-24 -4 284 330") : `img/${id}.webp`, alt: "", draggable: "false" });
 
   // Trộn màu với đen (k < 0) hoặc trắng (k > 0).
   function shade(hex, k) {
@@ -37,7 +37,7 @@
   }
 
   // Bô đang mặc gì (đổi trong làng, hiện ở mọi màn).
-  const look = { scarf: "#e8353f", head: null, eyes: null, age: 2 };
+  const look = { scarf: "#e8353f", head: null, eyes: null, age: 2, who: null }; // who: nhân vật Bô đang biến thành (xem cast.js)
   // Chỗ đặt mũ, kính trên đầu Bô: x, y, cỡ.
   const FIT = { "clothes-hat": [55, -48, 130], "clothes-glasses": [60, 28, 120], "shop-sunglasses": [58, 26, 124], "shop-crown": [70, -40, 100], "shop-tophat": [66, -62, 108], "shop-cap": [52, -34, 136], "shop-helmet": [56, -36, 128], "shop-ribbon": [132, -8, 74] };
   const wear = id => id && FIT[id] ? `<image href="img/${id}.webp" x="${FIT[id][0]}" y="${FIT[id][1]}" width="${FIT[id][2]}" height="${FIT[id][2]}"/>` : "";
@@ -66,15 +66,25 @@
     return dress(`<svg viewBox="0 0 240 250"><g class="calf-body"><g ${about(120, 244, body)}>${BODY}${age === 0 ? NAPPY : ""}${age === 4 ? BELL : ""}${mud}</g></g><g class="calf-head"><g ${about(120, 172, head, (1 - body) * 72)}>`
       + (horn ? `<path ${about(76, 48, horn)} d="${HORN[0]}" fill="#FFE9B8"/><path ${about(164, 48, horn)} d="${HORN[1]}" fill="#FFE9B8"/>` : "") + `${HEAD}${FEATURES}${over}</g></g></svg>`);
   }
+  // Nhân vật Bô biến thành (UI.CAST). bare: đang đội mũ mua ở chợ nên bỏ mũ riêng.
+  function buildCast(who, age, over = "", mud = "", bare = false) {
+    const K = UI.CAST[who], [, head, body] = AGE[age], paint = svg => K.scarf ? svg.replaceAll("#E8353F", UI.look.scarf).replaceAll("#C4222F", shade(UI.look.scarf, -.18)) : svg;
+    return paint(`<svg viewBox="0 0 240 250"><g class="calf-body"><g ${about(120, 244, body)}>${K.back || ""}${K.body}${mud}</g></g><g class="calf-head"><g ${about(120, 172, head, (1 - body) * 72)}>${bare ? "" : K.hatBack || ""}${castHead(K)}${bare ? "" : K.hat || ""}${FEATURES}${recolor(over, K.lid)}</g></g></svg>`);
+  }
+  const castHead = K => (K.behind || "") + K.head + (K.hair || "");
+  // Mí mắt theo màu da từng bạn; bỏ vết bùn ở tai trâu.
+  const recolor = (over, lid) => over.replaceAll("#7486B0", lid).replace("M16 74c8-6 20 0 16 8 2 8-14 8-18 2-4-2-4-8 2-10z", "");
+  const mine = (age, over, mud, bare) => UI.CAST[UI.look.who] ? buildCast(UI.look.who, age, over, mud, bare) : build(age, over, mud);
   const dress = svg => svg.replace("#E8353F", UI.look.scarf).replace("#C4222F", shade(UI.look.scarf, -.18));
 
   // Nghé Bô. mood: "" | "happy" | "sleep" | một trong FACES
   const calf = (mood = "", age = UI.look.age) => h("div.calf" + (mood ? "." + mood : ""), {
-    "aria-hidden": "true", html: build(age, (FACES[mood] || "") + wear(UI.look.eyes) + wear(UI.look.head), mood === "dirty" ? MUD : "") });
+    "aria-hidden": "true", html: mine(age, (FACES[mood] || "") + wear(UI.look.eyes) + wear(UI.look.head), mood === "dirty" ? MUD : "", !!UI.FIT[UI.look.head]) });
 
   // Bản ảnh để vẽ lên canvas hoặc đặt vào thẻ img. box: thú cưng tai dài hơn khung nên cần chừa chỗ.
   const flat = (svg, box = "0 0 240 250") => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg.replace(/<svg viewBox="[^"]*"/, `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="500" viewBox="${box}"`).replace(">", "><style>.mouth-open,.eyes-shut{display:none}</style>"));
-  const calfImage = () => Object.assign(new Image(), { src: flat(build(UI.look.age)) });
+  // Chừa chỗ cho mũ: khung vẽ rộng IMAGE = x, y, rộng, cao quanh khung 240 × 250.
+  const IMAGE = [-20, -41.67, 280, 291.67], calfImage = () => Object.assign(new Image(), { src: flat(mine(UI.look.age, "", "", !!UI.FIT[UI.look.head]), IMAGE.join(" ")) });
 
   /* ----- Thú cưng: cùng dáng ngồi, cùng nét mặt với Bô, khác màu, tai và đuôi. ear: chỗ cọ tai khi tắm (%). g: cỡ tai, sừng, cánh theo tuổi ----- */
   const PART = [.74, .87, 1, 1.1, 1.2];
@@ -113,16 +123,17 @@
       <path d="M62 244c-10-54 14-92 58-92s68 38 58 92z" fill="${K.body}"/><path d="M88 244c-4-36 8-60 32-60s36 24 32 60z" fill="${K.belly}"/>${K.arms || ""}
       <path d="M66 244c-4-20 4-32 18-32s20 12 17 32zM174 244c4-20-4-32-18-32s-20 12-17 32z" fill="${K.leg}"/><path d="M65 235h36v9H65zM139 235h36v9h-36z" fill="${K.foot}"/>${age === 0 ? NAPPY : ""}
       <path d="M78 164c26 16 58 16 84 0l4 13c-30 17-62 17-92 0z" fill="${K.collar}"/>${age === 4 ? BELL : age ? '<circle cx="120" cy="193" r="9" fill="#FFC61A" stroke="#D99A12" stroke-width="3"/>' : ""}${mud}</g></g>
-      <g class="calf-head"><g ${about(120, 172, head, (1 - body) * 72)}>${K.ears(g)}<path d="M120 28c44 0 66 26 66 66 0 48-26 78-66 78s-66-30-66-78c0-40 22-66 66-66z" fill="${K.head}"/>${K.face}${FEATURES}${over.replaceAll("#7486B0", K.lid || K.head).replace("M16 74c8-6 20 0 16 8 2 8-14 8-18 2-4-2-4-8 2-10z", "")}</g></g></svg>`;
+      <g class="calf-head"><g ${about(120, 172, head, (1 - body) * 72)}>${K.ears(g)}<path d="M120 28c44 0 66 26 66 66 0 48-26 78-66 78s-66-30-66-78c0-40 22-66 66-66z" fill="${K.head}"/>${K.face}${FEATURES}${recolor(over, K.lid || K.head)}</g></g></svg>`;
   }
   // kind: "bo" hoặc một trong MATES. Trả về thẻ giống hệt calf() nên dùng chung nét mặt và chuyển động.
   const mate = (kind, mood = "", age = 0) => !MATES[kind] ? calf(mood, age) : h("div.calf.mate" + (mood ? "." + mood : ""), { "aria-hidden": "true", html: buildMate(kind, age, FACES[mood], mood === "dirty" ? MUD : "") });
-  const picture = (kind, age = 0) => MATES[kind] ? flat(buildMate(kind, age), "-18 -36 276 288") : flat(build(age), "-10 -10 260 262");
+  const picture = (kind, age = 0) => MATES[kind] ? flat(buildMate(kind, age), "-18 -36 276 288") : UI.CAST[UI.look.who] ? portrait(UI.look.who, age) : flat(build(age), "-10 -10 260 262");
+  const portrait = (who, age = 2) => who === "bo" ? flat(build(age), "-10 -10 260 262") : flat(buildCast(who, age), "-22 -46 284 296"); // "cast-bo" là chính Bô
 
   /* ----- Siêu nhân: đầu của Bô hoặc thú cưng trên thân mặc áo choàng. Tay, chân là nhóm riêng để CSS cử động (xoay quanh vai, hông) ----- */
   function buildHero(kind, suit, hat = true) {
-    const K = MATES[kind], dark = shade(suit, -.24), deep = shade(suit, -.42), light = shade(suit, .35), horn = AGE[UI.look.age][0];
-    const top = K ? `${K.ears(1)}<path d="M120 28c44 0 66 26 66 66 0 48-26 78-66 78s-66-30-66-78c0-40 22-66 66-66z" fill="${K.head}"/>${K.face}`
+    const K = MATES[kind], C = !K && UI.CAST[UI.look.who], dark = shade(suit, -.24), deep = shade(suit, -.42), light = shade(suit, .35), horn = AGE[UI.look.age][0];
+    const top = K ? `${K.ears(1)}<path d="M120 28c44 0 66 26 66 66 0 48-26 78-66 78s-66-30-66-78c0-40 22-66 66-66z" fill="${K.head}"/>${K.face}` : C ? castHead(C)
       : (horn ? `<path ${about(76, 48, horn)} d="${HORN[0]}" fill="#FFE9B8"/><path ${about(164, 48, horn)} d="${HORN[1]}" fill="#FFE9B8"/>` : "") + HEAD;
     const arm = (cls, x, k) => `<g class="${cls}"><path d="M${x} 192q${10 * k} 18 ${6 * k} 36" fill="none" stroke="${dark}" stroke-width="23" stroke-linecap="round"/><path d="M${x + 6 * k - 13} 222h26v10h-26z" fill="#FFC61A"/><circle cx="${x + 6 * k}" cy="243" r="18" fill="#fff"/><path d="M${x + 6 * k - 9} 249q9 6 18 0" fill="none" stroke="#C9D3E6" stroke-width="4" stroke-linecap="round"/></g>`;
     const leg = (cls, x) => `<g class="${cls}"><path d="M${x} 252v38" stroke="${dark}" stroke-width="28" stroke-linecap="round"/><path d="M${x - 15} 282h29c14 2 20 12 20 28h-49z" fill="#fff"/><path d="M${x - 15} 282h29v8h-29z" fill="#FFC61A"/></g>`;
@@ -172,5 +183,5 @@
     h("button.back-btn", { "aria-label": "Quay lại", onclick: () => { root.Sound.fx("tap"); app.back(); } }, icon("back")),
     home && h("button.home-btn", { "aria-label": "Về làng", onclick: () => { root.Sound.fx("tap"); app.village(); } }, pic("ui-home"))];
 
-  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, mate, MATES, fighter, icon, look, FIT };
+  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, IMAGE, mate, MATES, CAST: {}, fighter, icon, look, FIT };
 })(window);

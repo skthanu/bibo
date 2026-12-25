@@ -68,7 +68,9 @@
     async function mumble(ok) {
       const rolling = await ok(tape());
       listening(true); await ok(wait(900)); await ok(pressed()); listening(false); go.hidden = true;
-      const url = rolling && await rolling.stop(); mic = null;
+      const { url, blob } = rolling && await rolling.stop() || {}; mic = null;
+      const l = t.lines[at], said = textOf(l)[0];
+      app.spoke({ key: `talk-${u.id}-${i}-${at}`, kind: "word", en: said, vi: u.vi, pic: l.p[0], model: clip(at) }, blob && { blob });
       if (url) { try { await ok(talk(url, 200)); } finally { URL.revokeObjectURL(url); } }
     }
     async function tape() {
@@ -104,7 +106,8 @@
       listening(true);
       for (let k = 0; k < t.lines.length; k++) { seen = 0; show(k, "hidden"); await ok(wait(700)); await ok(pressed()); }
       listening(false); go.hidden = true; eye.hidden = true;
-      const url = rolling && await rolling.stop(); mic = null;
+      const { url, blob } = rolling && await rolling.stop() || {}; mic = null;
+      app.spoke({ key: `stage-${u.id}-${i}`, kind: "talk", en: t.title, vi: u.vi, pic: t.p, model: null }, blob && { blob });
       crowd.classList.add("cheer"); fx("clap"); ctx.root.append(h("div.confetti", { "aria-hidden": "true" }, app.confetti()));
       cue.replaceChildren(pic("ui-clap")); words.classList.remove("faint"); words.replaceChildren(root.BIBO_EXTRA.lines.bravo);
       await ok(talk(1300, "line-bravo", 300));

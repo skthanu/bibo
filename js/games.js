@@ -202,7 +202,8 @@
       g.translate(px(x, 1), floor() + s * .1 - hop - bob);
       g.rotate(clamp(lane - x, -1, 1) * .22 + (stun ? Math.sin(t * 30) * .1 : 0));
       const u = s / 240;
-      if (hero.complete) g.drawImage(hero, -s / 2, -250 * u, s, 250 * u);
+      const [hx, hy, hw, hh] = root.UI.IMAGE;
+      if (hero.complete) g.drawImage(hero, (hx - 120) * u, (hy - 250) * u, hw * u, hh * u);
       for (const id of [root.UI.look.eyes, root.UI.look.head]) if (root.UI.FIT[id]) { const [x, y, size] = root.UI.FIT[id]; g.drawImage(load(id), (x - 120) * u, (y - 250) * u, size * u, size * u); }
       g.restore();
     }

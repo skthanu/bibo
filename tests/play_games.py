@@ -496,7 +496,7 @@ async def kids(browser, url):
     await pg.reload()
     a = await where(); names = await pg.locator(".kid").all_inner_texts()
     await pg.click(".kid >> nth=1"); r2 = await pg.evaluate("document.querySelector('.purse b').textContent")
-    await pg.click(".brand.me"); b = await where()
+    await pg.click(".brand.me"); await pg.click(".me-card >> nth=1"); b = await where()
     await pg.click(".kid >> nth=0"); r1 = await pg.evaluate("document.querySelector('.purse b').textContent")
     check("hồ sơ: mở app thì hỏi ai chơi, đổi bé ngay trong làng", a == b == "who" and names[1].strip() == "Tôm" and [r2, r1] == ["777", str(f["rice"])], f"{a} {b} {names} {r1} {r2}")
     await pg.evaluate("G.parents()"); await pg.select_option(".family ~ .setting select", label="Tôm"); await pg.reload()

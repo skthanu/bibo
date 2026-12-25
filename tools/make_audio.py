@@ -120,7 +120,7 @@ def main():
     jobs += [("paint-" + i, f"Color the {names[i]}.", .92) for i in more["paint"]]
     for x in more["treasures"]:
         jobs += [(x["id"], x["en"].capitalize() + ".", .82), (x["id"] + "-say", x["say"], .92)]
-    jobs += [(x["id"], x["say"], .92) for x in more["market"] + more["pets"]]
+    jobs += [(x["id"], x["say"], .92) for x in more["market"] + more["pets"] + more["cast"]]
     jobs += [("put-" + i, f"Put in the {names[i]}.", .92) for i in more["bake"]]
     jobs += [("ball-" + c, f"Throw me the {c} ball!", .9) for c in more["balls"]]
     jobs += [("power-" + c, f"{c.capitalize()} power!", .95) for c in more["balls"]]

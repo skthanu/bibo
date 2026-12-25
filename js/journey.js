@@ -10,6 +10,7 @@
     { id: "night", en: "Night", vi: "Tìm đêm", pic: "ui-torch", color: "#8FA0F0" },
     { id: "paint", en: "Paint", vi: "Tô màu", pic: "ui-paint", color: "#FF9A5C" },
     { id: "trace", en: "Letters", vi: "Tô chữ", pic: "ui-pencil", color: "#FFD533" },
+    { id: "say", en: "Speak", vi: "Bé nói", pic: "ui-mic", color: "#7ED9C3" },
     { id: "song", en: "Songs", vi: "Đàn hát", pic: "ui-song", color: "#B3A6FF" },
   ];
   const BRAINY = ["run", "maze", "shop", "night", "hero"], HANDY = ["paint", "trace", "song"];

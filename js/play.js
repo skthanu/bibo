@@ -286,19 +286,20 @@
       if (!(await talk("line-yourturn", 100)) || !ctx.alive) return null;
       ring.classList.add("listening");
       ctx.root.classList.add("hearing");
-      let url = null;
+      let clip = null;
       if (ctx.settings.record && root.Sound.canRecord()) {
-        try { url = await root.Sound.record(2600); } catch (e) { await wait(2600); }
+        try { clip = await root.Sound.record(3000); } catch (e) { await wait(2600); }
       } else await wait(2600);
       ring.classList.remove("listening");
       ctx.root.classList.remove("hearing");
-      return url;
+      return clip;
     };
     await talk(300, "line-sayit", 250, w.id, 450, w.id, 250);
     if (!ctx.alive) return;
-    const url = await turn();
-    if (!ctx.alive) { if (url) URL.revokeObjectURL(url); return; }
-    if (url) { await talk(url, 200); URL.revokeObjectURL(url); }
+    const clip = await turn();
+    if (!ctx.alive) { if (clip) URL.revokeObjectURL(clip.url); return; }
+    ctx.app.spoke({ key: w.id, kind: "word", en: w.en, vi: w.vi, pic: w.id, model: w.id }, clip); // để dành cho bố mẹ nghe
+    if (clip) { await talk(clip.url, 200); URL.revokeObjectURL(clip.url); }
     if (!ctx.alive) return;
     ctx.cheer();
     fx("right");

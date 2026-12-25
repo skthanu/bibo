@@ -199,7 +199,7 @@
     if (ctx && ctx.state === "suspended") ctx.resume();
   }
 
-  // Thu giọng bé, stop() trả về địa chỉ tạm trong bộ nhớ. Không lưu, không gửi đi đâu.
+  // Thu giọng bé, stop() trả về { url, blob }: địa chỉ tạm để phát lại và chính bản thu. Không gửi đi đâu.
   async function recorder() {
     const mic = await navigator.mediaDevices.getUserMedia({ audio: true }), off = () => mic.getTracks().forEach(t => t.stop());
     try {
@@ -208,7 +208,7 @@
       rec.ondataavailable = e => bits.push(e.data);
       const stopped = new Promise(r => { rec.onstop = r; });
       rec.start();
-      return { stop: () => over || (over = (async () => { try { if (rec.state !== "inactive") rec.stop(); await stopped; return URL.createObjectURL(new Blob(bits, { type: rec.mimeType })); } finally { off(); } })()) };
+      return { stop: () => over || (over = (async () => { try { if (rec.state !== "inactive") rec.stop(); await stopped; const blob = new Blob(bits, { type: rec.mimeType }); return { url: URL.createObjectURL(blob), blob }; } finally { off(); } })()) };
     } catch (e) { off(); throw e; }
   }
   async function record(ms) { const r = await recorder(); await wait(ms); return r.stop(); }

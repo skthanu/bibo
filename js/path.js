@@ -35,6 +35,7 @@
   const RULES = {
     run: has => has.size >= 4,
     trace: has => some(has, EXTRA.letters.map(l => l.pic), 3),
+    say: has => has.size >= 3, // nói theo những từ đã học
     song: () => true, // đàn hát chỉ cần bấm phím sáng, không hỏi từ nào
     shop: has => some(has, FOODS, 4),
     maze: has => things(has, 8),

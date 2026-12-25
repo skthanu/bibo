@@ -28,8 +28,6 @@
     const name = root.Kids.all().find(k => k.id === kid).name, many = root.Kids.all().length > 1;
     const P = root.Progress, all = data.topics.flatMap(t => t.lessons.flat()).map(w => w.id), known = all.filter(id => id in state.words && root.Path.lessonOf[id] in state.lessons);
     const minutes = Math.round((state.days[today] || 0) / 60);
-    const week = Array.from({ length: 7 }, (_, i) => Math.round((state.days[today - 6 + i] || 0) / 60));
-    const sum = week.reduce((x, y) => x + y, 0);
     const listen = (id, text) => h("button.listen", { "aria-label": `Nghe: ${text}`, onclick: () => talk(id) }, icon("speaker"));
 
     const doneKeys = Object.keys(state.lessons).sort((x, y) => state.lessons[y] - state.lessons[x]);
@@ -42,19 +40,24 @@
     const hard = P.hardWords(state).filter(id => wordOf[id]).slice(0, 6);
 
     const toggle = (key, title, about, off) => h("label.setting", {}, h("span", {}, h("b", {}, title), h("small", {}, off || about)),
-      h("input.switch", { type: "checkbox", role: "switch", checked: state.settings[key], disabled: !!off, onchange: e => flip(key, e.target) }));
+      h("input.switch", { "data-key": key, type: "checkbox", role: "switch", checked: state.settings[key], disabled: !!off, onchange: e => flip(key, e.target) }));
 
     async function flip(key, box) {
       if (key === "record" && box.checked) {
-        try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); }
-        catch (e) {
-          box.checked = false;
-          box.closest("label").querySelector("small").textContent = "Trình duyệt chưa cho dùng micro. Bấm biểu tượng ổ khóa cạnh địa chỉ trang, cho phép micro rồi bật lại.";
-          return;
-        }
+        const why = await turnOn();
+        if (why) { box.checked = false; box.closest("label").querySelector("small").textContent = why; }
+        return;
       }
       state.settings[key] = box.checked;
       changed();
+    }
+    // Bật thu giọng: xin dùng micro ngay lúc bố mẹ đang cầm máy, để bé không phải gặp câu hỏi. Trả về lý do nếu không được.
+    async function turnOn() {
+      try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); }
+      catch (e) { return "Trình duyệt chưa cho dùng micro. Bấm biểu tượng ổ khóa cạnh địa chỉ trang, cho phép micro rồi bật lại."; }
+      state.settings.record = true; root.Voice.settle(); changed();
+      const box = document.querySelector('.switch[data-key="record"]'); if (box) box.checked = true;
+      return "";
     }
 
     const limit = h("select", { onchange: e => { state.settings.limit = +e.target.value; changed(); } },
@@ -72,8 +75,12 @@
     return h("div.parents", {},
       h("header", {}, h("button.plain", { onclick: back }, "Quay lại làng của bé"), h("h1", {}, "Góc bố mẹ")),
       h("p.lead", {}, known.length
-        ? `${name} đã gặp ${known.length} trên ${all.length} từ. Hôm nay chơi ${minutes} phút, 7 ngày qua ${sum} phút.`
+        ? `Hôm nay ${name} chơi ${minutes} phút.`
         : `${name} chưa học bài nào. Mỗi bài có vài từ và dài vài phút, bắt đầu ở bậc thang dưới cùng.`),
+
+      known.length > 0 && root.Report.progress({ age, state, today, name }),
+
+      root.Report.voices({ state, name, kid, changed, turnOn }),
 
       family({ kid, open }),
 
@@ -106,7 +113,7 @@
 
       h("section", {}, h("h2", {}, many ? `Cài đặt cho ${name}` : "Cài đặt"),
         h("label.setting", {}, h("span", {}, h("b", {}, "Thời gian chơi mỗi ngày"), h("small", {}, "Hết giờ, nghé Bô đi ngủ. Bài đang học dở vẫn được học xong.")), limit),
-        toggle("record", "Thu giọng bé rồi phát lại", "Bé nghe lại giọng mình ở phần nói theo và sau khi thuyết trình, và trong nhà Bô có micro để Bô nhại lại lời bé. Giọng thu không được lưu hay gửi đi đâu.",
+        toggle("record", "Thu giọng bé", "Bé nói xong được nghe lại giọng mình, bản thu cất trên máy này để bố mẹ nghe ở mục \"Giọng của bé\". Trong nhà Bô có thêm micro để Bô nhại lại lời bé, phần đó không cất lại. Không có gì gửi đi đâu.",
           !root.Sound.canRecord() && "Trình duyệt này không thu được giọng. Bé vẫn nói theo bình thường."),
         age > 3 && toggle("hard", "Bài nâng cao trong hành trình", "Hành trình mỗi ngày dùng bài của Lớp học, các trò chơi hỏi từ khó trước. Tự bật khi bé làm xong bài đầu tiên ở Lớp học."),
         toggle("vi", "Hiện nghĩa tiếng Việt", "Chữ nhỏ dưới từ mới, để người lớn đi cùng bé."),
@@ -117,7 +124,7 @@
       h("section", {}, h("h2", {}, "Bé học thế nào"),
         h("p", {}, "Mỗi từ mới được hỏi lại ngay trong bài, rồi sau 1, 2, 4, 8, 16 và 30 ngày. Khi có từ tới hạn, chiếc giỏ hiện ở góc trên ruộng bậc thang. Bé chọn sai thì được nghe tên hình vừa chọn và thử lại, không bị trừ điểm."),
         h("p", {}, "Nút đỏ ở giữa màn hình làng dẫn bé đi hết hành trình của ngày: một bài học, rồi những trò chơi và chuyện dùng từ bé đã học, cuối cùng là mở kho báu. Đi hết khoảng 15 phút, mai có hành trình mới."),
-        h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được tiêu ở chợ (đồ cho làng, đồ cho Bô mặc, nhà mới, vùng đất mới) và trong nhà Bô (cho ăn, làm bánh). Lúa không mua được bằng tiền thật."),
+        h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được tiêu ở chợ (nhân vật cho Bô biến thành, đồ cho làng, đồ cho Bô mặc, nhà mới, vùng đất mới) và trong nhà Bô (cho ăn, làm bánh). Lúa không mua được bằng tiền thật."),
         h("p", {}, "Nghé Bô lúc thì đói, lúc buồn ngủ, mắc vệ sinh hay lấm bẩn. Bé nhìn mặt, nghe Bô nói rồi chăm Bô, nhờ đó quen với câu tiếng Anh sinh hoạt hằng ngày. Bé học từ nào rồi thì Bô mới đòi món đó, việc đó. Bô không ốm, không giận khi bé vắng nhà."),
         h("p", {}, "Mỗi ngày một bài mới rồi chơi tùy thích trong giờ cho phép là đủ. Tiến độ chỉ lưu trên máy này, trong trình duyệt này.")));
   }
@@ -131,7 +138,7 @@
         const { t, words } = Path.LESSONS[key], done = key in state.lessons, opens = gifts[key].map(id => game.feature(id).vi);
         return h("li" + (done ? ".done" : key === next ? ".now" : ""), { "data-key": key, style: tint(t.color) }, h("b", {}, `Bài ${i + 1}`),
           h("span", {}, h("span", { lang: "en" }, words.map(w => w.en).join(", ")), h("small", {}, t.vi + (opens.length ? `. Mở: ${opens.join(", ")}` : ""))),
-          done ? h("small", {}, "Đã học") : h("button.plain", { onclick: () => { for (const w of words) root.Progress.learn(state, w.id, today); state.lessons[key] = today; changed(); draw(); } }, "Bé đã biết"));
+          done ? h("small", {}, "Đã học " + root.Report.dateOf(state.lessons[key]).text) : h("button.plain", { onclick: () => { for (const w of words) root.Progress.learn(state, w.id, today); state.lessons[key] = today; changed(); draw(); } }, "Bé đã biết"));
       }));
     }
     draw();
@@ -150,7 +157,7 @@
     const owner = h("select", { onchange: e => K.fix(+e.target.value || null) }), device = h("label.setting", {}, h("span", {}, h("b", {}, "Máy này dành cho"), h("small", {}, "Chọn một bé thì mở app là vào thẳng hồ sơ của bé đó.")), owner);
     function row(k) {
       const s = root.Progress.restore(K.read(k.id)), here = k.id === kid;
-      const pics = h("div.pic-row", { hidden: true }, K.PICS.map(p => h("button" + (p === k.pic ? ".on" : ""), { "aria-label": "Chọn hình này", onclick: () => { K.edit(k.id, k.name, p); draw(); } }, pic(p))));
+      const pics = h("div.pic-row", { hidden: true }, K.PICS.map(p => h("button" + (p === K.face(k) ? ".on" : ""), { "aria-label": "Chọn hình này", onclick: () => { K.edit(k.id, k.name, p); K.dress(k.id, p, K.tone(k)); draw(); } }, pic(p))));
       const box = h("input", { type: "text", maxlength: 12, value: k.name, autocomplete: "off", "aria-label": "Tên gọi ở nhà", onchange: () => { K.edit(k.id, box.value.trim() || k.name, k.pic); draw(); } });
       const del = K.all().length > 1 && h("button.plain.danger", { onclick: () => {
         if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = `Bấm lần nữa để xóa hẳn ${k.name}`; return; }
@@ -158,7 +165,7 @@
         here ? open(K.current().id) : draw();
       } }, "Xóa");
       const ages = h("select.age-pick", { "aria-label": `Tuổi của ${k.name}`, onchange: e => { K.setAge(k.id, +e.target.value); here ? open(k.id) : draw(); } }, !k.age && h("option", { value: 0, selected: true, disabled: true }, "Chọn tuổi"), root.Path.AGES.map(a => h("option", { value: a.age, selected: a.age === k.age }, a.name)));
-      return h("li", { "data-kid": k.id }, h("div.kid-row", {}, h("button.kid-pic", { "aria-label": "Đổi hình", onclick: () => { pics.hidden = !pics.hidden; } }, pic(k.pic)),
+      return h("li", { "data-kid": k.id }, h("div.kid-row", {}, h("button.kid-pic", { "aria-label": "Đổi hình", style: { "--tone": K.tone(k) }, onclick: () => { pics.hidden = !pics.hidden; } }, pic(K.face(k))),
         h("span", {}, box, h("small", {}, `${Object.keys(s.words).length} từ, ${s.rice} lúa` + (here ? ". Đang mở" : ""))),
         ages, !here && h("button.plain", { onclick: () => open(k.id) }, "Mở hồ sơ"), del), pics);
     }

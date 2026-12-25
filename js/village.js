@@ -24,11 +24,14 @@
   const isTreasure = id => id.startsWith("treasure-");
 
   function lookOf(state) {
-    return { scarf: SCARF[state.scarf] || SCARF.red, head: state.worn.head || null, eyes: state.worn.eyes || null, age: root.Pet.age(state) };
+    return { scarf: SCARF[state.scarf] || SCARF.red, head: state.worn.head || null, eyes: state.worn.eyes || null, age: root.Pet.age(state), who: state.who };
   }
 
   function open(app) {
     const s = app.state, hour = new Date().getHours();
+    // Bố mẹ vừa nghe và khen bé nói đúng: báo cho bé, tặng lúa.
+    const praised = s.praise.splice(0), bonus = Math.min(praised.length, 6) * 5;
+    if (bonus) { s.rice += bonus; app.save(); }
     const time = hour >= 18 || hour < 5 ? "late" : hour >= 16 ? "dusk" : "day";
     const land = h("div.land"), purse = h("b", {}, s.rice);
     const due = app.dueCount();
@@ -39,7 +42,7 @@
     const place = s.land ? s.land.slice(5) : "", house = h("button.cottage", { "aria-label": "Vào nhà Bô", onclick: () => { fx("tap"); app.house(); } }, pic(s.home || "ui-home"), h("small", {}, "Nhà Bô"));
     // Lớp học dành cho bé 5–6 tuổi, mở sau vài bài đầu.
     const ready = app.ready("class"), school = !app.little && h("button.cottage.school" + (ready ? Object.keys(s.cls).length ? "" : ".beckon" : ".shut"), { "aria-label": ready ? "Vào lớp học" : "Lớp học, chưa mở", onclick: () => { if (!ready) return app.locked("class"); fx("tap"); app.classroom(); } }, pic("ui-school"), h("small", {}, "Lớp học"), !ready && app.lock("class"));
-    const kids = root.Kids.all().length > 1, me = root.Kids.all().find(k => k.id === app.kid);
+    const me = root.Kids.all().find(k => k.id === app.kid);
     const dockBtn = (id, label, go, extra) => h("button.dock-btn", { onclick: () => { fx("tap"); go(); } }, h("span", {}, pic(id), extra), h("small", {}, label));
     const poor = s.rice < root.Pet.PRICE.food, earn = h("b.earns", {}, "+", pic("ui-rice")); // hết lúa: chỉ cho bé chỗ kiếm lúa
     const learn = dockBtn("ui-learn", "Học", () => app.map(), poor ? earn : due > 0 && h("b", {}, due));
@@ -57,12 +60,19 @@
       h("div.heaven", { "aria-hidden": "true" }, pic(time === "late" ? "nature-moon" : "nature-sun", ".orb"), pic("nature-cloud", ".c1"), pic("nature-cloud", ".c2")),
       h("div.hill.h1"), h("div.hill.h2"), h("div.hill.h3"),
       place && h("div.scenery", { "aria-hidden": "true" }, SCENERY[place].map(id => pic(id))), house, school, land, hero, bubble, !s.told.house && h("span.show-way", { "aria-hidden": "true" }, pic("ui-point")),
-      h("header.bar", {}, kids ? h("button.brand.me", { "aria-label": `${me.name} đang chơi. Đổi bé`, onclick: () => { fx("tap"); app.who(); } }, pic(me.pic), h("span", {}, me.name)) : h("span.brand", {}, "Bi Bô"),
+      h("header.bar", {}, h("button.brand.me", { "aria-label": `Của ${me.name}: chọn hình, đổi nhân vật`, style: { "--tone": root.Kids.tone(me) }, onclick: () => { fx("tap"); app.me(); } }, pic(root.Kids.face(me)), h("span", {}, me.name)),
         h("button.purse", { "aria-label": poor ? "Lúa của bé. Xem cách kiếm thêm" : "Lúa của bé. Đi chợ", onclick: () => { fx("tap"); poor ? app.rice() : app.market(); } }, pic("ui-rice"), purse, poor && h("i.plus", {}, "+")),
         h("button.tool", { onclick: () => { fx("tap"); app.book(); }, "aria-label": "Sổ sticker" }, pic("ui-book")),
-        h("button.adult", { onclick: () => root.Parents.gate(() => app.parents()) }, "Bố mẹ")),
+        h("button.adult" + (s.takes ? ".has-new" : ""), { "aria-label": s.takes ? `Bố mẹ: có ${s.takes} bản thu mới` : null, onclick: () => root.Parents.gate(() => app.parents()) }, "Bố mẹ")),
       goal && h("button.goal-btn", { "aria-label": "Đi chợ", onclick: () => { fx("tap"); app.market(); } }, goal), dock), { play: true, place: { id: "village", open: () => app.village() } });
 
+    if (root.Market.freeCast(s)) ctx.root.append(h("button.cast-gift", { "aria-label": "Quà: chọn một nhân vật", onclick: () => { fx("star"); app.market("cast"); } }, pic("ui-gift")));
+    if (bonus) {
+      const card = h("button.praise", { "aria-label": "Bố mẹ khen bé. Chạm để đóng", onclick: () => { fx("tap"); card.remove(); } }, h("span.praise-card", {}, pic("ui-heart"),
+        h("span.praise-words", {}, praised.slice(-6).map(k => pic(app.wordOf[k] ? k : "ui-talk"))), h("span.prize.small", {}, pic("ui-rice"), h("b", {}, "+" + bonus))));
+      ctx.root.append(card); fx("star");
+      setTimeout(() => { if (ctx.alive) talk("vi-praised"); }, 400);
+    }
     ctx.root.style.setProperty("--bo", size); // bong bóng nằm ngang đầu Bô, Bô cao tới đâu thì bong bóng ở đó
 
     /* ----- đồ vật trong làng ----- */
