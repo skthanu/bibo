@@ -75,6 +75,26 @@ def level(x):
     return x * (.97 / peak) if peak > .97 else x
 
 
+def story_vi():
+    """Lời kể tiếng Việt của các chuyện có sẵn: { "story-moo-0": "Chào bạn bò!", … } (file vi-story-moo-0.mp3)."""
+    out = {}
+    for s in load("story-data.js"):
+        for i, scene in enumerate(s["scenes"]):
+            name, act = f"story-{s['id']}-{i}", scene["act"]
+            out[name] = scene["vi"]
+            if act:
+                out[name + "-act"] = act["vi"]
+                out |= {f"{name}-r{k}": o["vi"] for k, o in enumerate(act.get("options", []))}
+    return out
+
+
+def sum_jobs():
+    """Phép tính trong phạm vi 10 cho trò Quái vật số và Nhảy mây."""
+    n = [None, *(w["en"] for t in load("data.js")["topics"] if t["id"] == "numbers" for lesson in t["lessons"] for w in lesson)]
+    return ([(f"sum-{a}-{b}", f"{n[a].capitalize()} plus {n[b]}?", .88) for a in range(1, 10) for b in range(1, 11 - a)]
+            + [(f"less-{a}-{b}", f"{n[a].capitalize()} minus {n[b]}?", .88) for a in range(2, 11) for b in range(1, a)])
+
+
 slug = lambda s: re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
 
@@ -126,8 +146,11 @@ def main():
     jobs += [("power-" + c, f"{c.capitalize()} power!", .95) for c in more["balls"]]
     for s in more["songs"]:
         jobs += [(f"song-{s['id']}-{i}", x.get("say", x["text"].replace("·", "")), .85) for i, x in enumerate(s["lines"])]
+    sums = sum_jobs()
+    jobs += sums
     extra = class_jobs()
     small = {j[0] for j in extra}  # lớp học có nhiều câu nên nén nhỏ hơn, đóng gói riêng
+    light = small | {j[0] for j in sums}
     everything = jobs + extra
     if part:
         k, n = map(int, part.split("/"))
@@ -146,16 +169,17 @@ def main():
         x, sr = read(tts, text, speed)
         x = level(trim(x, sr))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "-",
-                        "-b:a", "48k" if name in small else "64k", str(out)], input=x.astype("<f4").tobytes(), check=True)
+                        "-b:a", "48k" if name in light else "64k", str(out)], input=x.astype("<f4").tobytes(), check=True)
         made += 1
     if part:
         return print(made, "file tiếng đã tạo")
     # Gói chung cho chế độ ngoại tuyến (xem sw.js).
     pack = {name: base64.b64encode((ROOT / "audio" / f"{name}.mp3").read_bytes()).decode() for name, _, _ in jobs}
     # Bài hát do make_songs.py tạo.
-    pack |= {f"sing-{s['id']}": base64.b64encode((ROOT / "audio" / f"sing-{s['id']}.mp3").read_bytes()).decode() for s in more["songs"]}
+    sung = [f"sing-{s['id']}{end}" for s in more["songs"] for end in ("", "-2", "-3")]
+    pack |= {name: base64.b64encode((ROOT / "audio" / f"{name}.mp3").read_bytes()).decode() for name in sung}
     # Lời dặn tiếng Việt do make_vi.py tạo.
-    pack |= {f"vi-{k}": base64.b64encode((ROOT / "audio" / f"vi-{k}.mp3").read_bytes()).decode() for k in more["guide"]}
+    pack |= {f"vi-{k}": base64.b64encode((ROOT / "audio" / f"vi-{k}.mp3").read_bytes()).decode() for k in [*more["guide"], *story_vi()]}
     (ROOT / "audio/pack.json").write_text(json.dumps(pack), "utf-8")
     lesson = {name: base64.b64encode((ROOT / "audio" / f"{name}.mp3").read_bytes()).decode() for name in small}
     (ROOT / "audio/pack-class.json").write_text(json.dumps(lesson), "utf-8")

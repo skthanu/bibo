@@ -9,7 +9,7 @@
   const dayOf = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000);
 
   const fresh = () => ({ v: 1, words: {}, lessons: {}, days: {}, extra: {}, settings: { ...DEFAULTS },
-    rice: 20, items: [], own: {}, worn: {}, scarf: "red", home: null, land: null, goal: null, suit: null, levels: {}, cls: {}, read: {}, sung: {}, traced: {}, aiStories: [],
+    rice: 20, items: [], own: {}, worn: {}, scarf: "red", home: null, land: null, goal: null, suit: null, levels: {}, cls: {}, read: {}, sung: {}, beats: {}, traced: {}, aiStories: [],
     need: null, wish: null, needAt: 0, needs: 0, love: 0, // Bô đang cần gì, thèm món gì, lúc nào lại cần, đã cần mấy lần, đã được chăm mấy lần
     pets: [], pet: null, petAt: 0, told: {}, // các mức no, khát… của Bô (xem pet.js), tính lúc nào, đã dặn bé những gì
     who: null, said: {}, say: {}, praise: [], takes: 0, // nhân vật Bô đang biến thành; từ nào nói gần nhất hôm nào; bố mẹ chấm phát âm; từ được khen chưa báo cho bé; số bản thu bố mẹ chưa xem

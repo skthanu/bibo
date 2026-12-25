@@ -183,5 +183,8 @@
     h("button.back-btn", { "aria-label": "Quay lại", onclick: () => { root.Sound.fx("tap"); app.back(); } }, icon("back")),
     home && h("button.home-btn", { "aria-label": "Về làng", onclick: () => { root.Sound.fx("tap"); app.village(); } }, pic("ui-home"))];
 
-  const UI = root.UI = { nav, h, pic, shade, tint, shuffle, calf, calfImage, IMAGE, mate, MATES, CAST: {}, fighter, icon, look, FIT };
+  // Một nhân vật khác tới làng chơi, là ai cũng được, không phụ thuộc Bô đang biến thành ai.
+  const visitor = who => h("div.calf", { "aria-hidden": "true", html: buildCast(who, 2) });
+
+  const UI = root.UI = { nav, visitor, h, pic, shade, tint, shuffle, calf, calfImage, IMAGE, mate, MATES, CAST: {}, fighter, icon, look, FIT };
 })(window);

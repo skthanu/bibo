@@ -202,8 +202,8 @@
   function village() { if (!Kids.all().find(k => k.id === kid).age) return askAge(); root.UI.look = root.Village.lookOf(state); root.Village.open(game); }
 
   // Hết một ván: nhận lúa, có thể lên cấp.
-  // stars: số sao của một bài trong Lớp học.
-  function win({ game: name, rice, up, again, color, stars }) {
+  // stars: số sao của ván này. more: nút thử thách tiếp theo (hát nhanh hơn).
+  function win({ game: name, rice, up, again, color, stars, more }) {
     const tired = game.tired();
     const before = state.rice;
     state.rice += rice;
@@ -220,11 +220,12 @@
       h("div.ground", { "aria-hidden": "true" }),
       h("div.after", {},
         !tired && h("button.tool.big", { "aria-label": "Chơi lại", onclick: () => { fx("tap"); again(); } }, pic("ui-replay")),
+        !tired && more && h("button.tool.big" + (more.beckon ? ".beckon" : ""), { "aria-label": more.label, onclick: () => { fx("tap"); more.go(); } }, pic(more.pic)),
         !tired && !shop && h("button.tool.big.beckon", { "aria-label": "Về chăm thú", onclick: care.go }, pic(care.need.icon)),
         !tired && shop && h("button.tool.big" + (root.Market.goalReady(game) ? ".beckon" : ""), { "aria-label": "Đi chợ tiêu lúa", onclick: () => { fx("tap"); game.market(); } }, pic("ui-market")),
         h("button.go", { "aria-label": "Đi tiếp", onclick: () => { fx("tap"); tired ? sleepy() : care.back ? home(care.back) : back(); } }, icon("next")))), { play: true });
     fx("star");
-    talk(400, name && up ? "line-levelup" : "line-finish", ...(care.back ? [300, "vi-enough"] : []));
+    talk(400, name && up ? "line-levelup" : "line-finish", ...(care.back ? [300, "vi-enough"] : !tired && more && more.say ? [300, more.say] : []));
   }
 
   const confetti = () => Array.from({ length: 26 }, (_, i) => h("i", {

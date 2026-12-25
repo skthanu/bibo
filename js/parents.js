@@ -123,9 +123,10 @@
 
       h("section", {}, h("h2", {}, "Bé học thế nào"),
         h("p", {}, "Mỗi từ mới được hỏi lại ngay trong bài, rồi sau 1, 2, 4, 8, 16 và 30 ngày. Khi có từ tới hạn, chiếc giỏ hiện ở góc trên ruộng bậc thang. Bé chọn sai thì được nghe tên hình vừa chọn và thử lại, không bị trừ điểm."),
-        h("p", {}, "Nút đỏ ở giữa màn hình làng dẫn bé đi hết hành trình của ngày: một bài học, rồi những trò chơi và chuyện dùng từ bé đã học, cuối cùng là mở kho báu. Đi hết khoảng 15 phút, mai có hành trình mới."),
+        h("p", {}, "Nút đỏ ở giữa màn hình làng dẫn bé đi hết hành trình của ngày: một bài học, hai trò chơi, một chuyện hoặc trò tô màu, ca hát, đều dùng từ bé đã học, cuối cùng là mở kho báu. Đi hết khoảng 15 phút, mai có hành trình mới."),
         h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được tiêu ở chợ (nhân vật cho Bô biến thành, đồ cho làng, đồ cho Bô mặc, nhà mới, vùng đất mới) và trong nhà Bô (cho ăn, làm bánh). Lúa không mua được bằng tiền thật."),
         h("p", {}, "Nghé Bô lúc thì đói, lúc buồn ngủ, mắc vệ sinh hay lấm bẩn. Bé nhìn mặt, nghe Bô nói rồi chăm Bô, nhờ đó quen với câu tiếng Anh sinh hoạt hằng ngày. Bé học từ nào rồi thì Bô mới đòi món đó, việc đó. Bô không ốm, không giận khi bé vắng nhà."),
+        h("p", {}, "Chuyện nghe lần đầu có kèm tiếng Việt, nghe lại thì chỉ còn tiếng Anh; bé quên thì bấm lá cờ để nghe nghĩa. Bài hát có ba tốc độ: rùa, thỏ, tên lửa. Bé được hai sao trở lên thì nên thử tốc độ kế tiếp."),
         h("p", {}, "Mỗi ngày một bài mới rồi chơi tùy thích trong giờ cho phép là đủ. Tiến độ chỉ lưu trên máy này, trong trình duyệt này.")));
   }
 

@@ -34,6 +34,9 @@
   const things = (has, n) => [...has].filter(isThing).length >= n;
   const RULES = {
     run: has => has.size >= 4,
+    sky: has => has.size >= 4,
+    match: has => things(has, 4),
+    sums: has => every(has, "numbers-one", "numbers-two", "numbers-three", "numbers-four", "numbers-five") && some(has, COLORS, 3) && things(has, 4),
     trace: has => some(has, EXTRA.letters.map(l => l.pic), 3),
     say: has => has.size >= 3, // nói theo những từ đã học
     song: () => true, // đàn hát chỉ cần bấm phím sáng, không hỏi từ nào

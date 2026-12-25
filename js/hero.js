@@ -1,8 +1,8 @@
-// Siêu nhân Bô: nghe đúng từ thì Bô mới tung được chiêu. Chỉ cần chạm, không cần vuốt; bé không bao giờ bị thua, quái vật thua thì thành bạn.
+// Siêu nhân Bô: nghe đúng từ thì Bô mới tung được chiêu. Trò "Quái vật số" dùng chung trận này, chỉ khác câu hỏi: đếm hình (bé 3–4 tuổi) hoặc cộng trừ. Chỉ cần chạm, không cần vuốt; bé không bao giờ bị thua, quái vật thua thì thành bạn.
 (function (root) {
   const { h, pic, shuffle, icon, fighter } = root.UI;
   const { talk, fx, wait } = root.Sound;
-  const { head, questions, praise, rehit } = root.Games.tools;
+  const { head, questions, praise, rehit, digit, few, sum, around, NUMS } = root.Games.tools;
   const SUITS = root.BIBO_EXTRA.balls;
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -56,10 +56,10 @@
   const MOVES = [["punch", "PUNCH!"], ["kick", "KICK!"], ["spin", "SPIN!"], ["jump", "JUMP!"]];
   const GONE = {}; // bé đã rời màn chơi
 
-  async function hero(app) {
-    const level = app.level("hero"), world = WORLDS[(level - 1) % WORLDS.length], little = app.little, LIVES = little ? [1, 2, 2] : level < 3 ? [2, 2, 3] : level < 6 ? [2, 3, 3] : [3, 3, 4], ALL = LIVES.reduce((a, b) => a + b);
+  async function hero(app, math = false) {
+    const level = app.level(math ? "sums" : "hero"), world = WORLDS[(level - (math ? 0 : 1)) % WORLDS.length], little = app.little, LIVES = little ? [1, 2, 2] : level < 3 ? [2, 2, 3] : level < 6 ? [2, 3, 3] : [3, 3, 4], ALL = LIVES.reduce((a, b) => a + b);
     const CHOICES = little ? (level < 3 ? 2 : 3) : level < 3 ? 3 : 4, full = !little && level >= 3; // từ cấp 3: hỏi cả câu, bốn hình gần giống loại nhau
-    const pool = app.pool(null, ["colors", "numbers"]).slice(0, 16), line = questions(app, pool, ALL), top = head(app, level);
+    const pool = app.pool(null, ["colors", "numbers"]).slice(0, 16), line = math ? [] : questions(app, pool, ALL), top = head(app, level);
     const dress = Object.keys(SUITS).filter(c => app.knows("colors-" + c)); // chỉ những màu áo bé đã học
     let suit = dress.includes(app.state.suit) ? app.state.suit : dress[0], me = fighter("bo", SUITS[suit]), foe = null, F = null;
     const team = app.state.pets.slice(0, 3).map(p => p.kind), crew = h("div.crew", { "aria-hidden": "true" }), hearts = h("div.foe-life"), foeSpot = h("div.foe-spot"), meSpot = h("div.me-spot", {}, me);
@@ -154,16 +154,27 @@
       await ok(talk(300, boss ? "line-boss" : i ? "line-another" : "line-monster"));
     }
 
-    async function ask(w) {
-      phase = "ask"; target = w;
-      let slips = 0;
+    // Một câu hỏi: w là từ trả lời (Bô hô lên lúc ra đòn), cue: câu đọc, face: hiện trên bảng, opts và draw: các quả cầu để chọn.
+    let lately = "";
+    function quest(w) {
+      if (math) {
+        const thing = pick(pool).id, top = Math.min(NUMS.filter(x => app.knows(x.id)).length, little && level < 3 ? 5 : 10), draw = x => digit(NUMS.indexOf(x) + 1);
+        if (little) { let n; do n = 1 + Math.floor(Math.random() * top); while (String(n) === lately); lately = String(n); return { w: NUMS[n - 1], opts: around(app, n, CHOICES), cue: "line-howmany", face: [few(n, thing)], draw, key: "count" }; }
+        const s = sum(app, level, lately); lately = s.id;
+        return { w: NUMS[s.n - 1], opts: around(app, s.n, CHOICES), cue: s.id, face: s.board(level < 3 && thing), draw, key: "sums" };
+      }
       const near = x => app.topicOf[x.id] === app.topicOf[w.id], others = shuffle(pool.filter(x => x.en !== w.en));
       if (full) others.sort((a, b) => near(b) - near(a));
-      const cue = full ? w.id + "-ask" : w.id;
-      word.lastChild.textContent = full ? w.ask : w.en; word.hidden = false;
+      return { w, opts: shuffle([w, ...others.slice(0, CHOICES - 1)]), cue: full ? w.id + "-ask" : w.id, face: [full ? w.ask : w.en], draw: x => pic(x.id), key: "hero" };
+    }
+    async function ask(from) {
+      const { w, opts, cue, face, draw, key } = quest(from);
+      phase = "ask"; target = w;
+      let slips = 0;
+      word.lastChild.replaceChildren(...face); word.hidden = false;
       call = () => talk(cue);
       const orb = await ok(new Promise(yes => {
-        const orbs = shuffle([w, ...others.slice(0, CHOICES - 1)]).map(x => {
+        const orbs = opts.map(x => {
           const b = h("button.orb", { "aria-label": x.en, onclick: () => {
             if (phase !== "ask") return;
             if (x === w) return yes(b);
@@ -172,19 +183,19 @@
             fx("wrong"); rehit(b, "shake"); flash(foe, "laugh", 700);
             if (slips >= 2) orbs.find(o => o.word === w).classList.add("hint");
             talk(x.id, 250, cue);
-          } }, pic(x.id));
+          } }, draw(x));
           b.word = x; return b;
         });
         deck.replaceChildren(...orbs);
         call();
-        root.Guide.first(app, ctx, "hero", () => phase === "ask" && target === w ? [{ vi: "hero", say: ["vi-hero", 200, w.id], el: orbs.find(o => o.word === w), act: () => yes(orbs.find(o => o.word === w)) }] : []);
+        root.Guide.first(app, ctx, key, () => phase === "ask" && target === w ? [{ vi: key, say: ["vi-" + key, 200, cue], el: orbs.find(o => o.word === w), act: () => yes(orbs.find(o => o.word === w)) }] : []);
         (async () => { while (ctx.alive && phase === "ask" && target === w) { await wait(9000); if (ctx.alive && phase === "ask" && target === w && !ctx.teaching) call(); } })(); // bé để yên thì nhắc lại
       }));
       phase = ""; call = null; word.hidden = true;
       if (!slips) { clean++; combo++; app.heard(w.id, true); }
       top.earn(slips ? 1 : combo >= 3 ? 3 : 2);
       // Hình bay vào tay Bô thành sức mạnh.
-      const a = box(orb), b = box(me), ghost = h("span.fly", { style: { left: a.x + "px", top: a.y + "px" } }, pic(w.id));
+      const a = box(orb), b = box(me), ghost = h("span.fly", { style: { left: a.x + "px", top: a.y + "px" } }, draw(w));
       ctx.root.append(ghost); deck.replaceChildren();
       if (ghost.animate) ghost.animate([{ transform: "translate(-50%, -50%)" }, { transform: `translate(calc(-50% + ${b.x + b.w * .2 - a.x}px), calc(-50% + ${b.y - a.y}px)) scale(.35)`, offset: 1 }], { duration: 380, easing: "cubic-bezier(.5, -.3, .8, .6)", fill: "forwards" });
       fx("right");
@@ -306,7 +317,7 @@
     ctx.root.addEventListener("pointerdown", e => { if (onHit && !ctx.teaching && !e.target.closest(".head")) onHit(e.clientX, e.clientY); });
     top.steps(0, ALL);
     requestAnimationFrame(frame);
-    const first = (level - 1) * 3, kinds = [0, 1, 2].map(i => FOES[(first + i) % FOES.length]);
+    const first = (level - 1) * 3 + (math ? 4 : 0), kinds = [0, 1, 2].map(i => FOES[(first + i) % FOES.length]);
     try {
       await dressUp();
       for (let i = 0; i < LIVES.length; i++) {
@@ -324,10 +335,11 @@
       const b = box(me); spark(b.x, b.y, 60, Object.values(SUITS), 1.4);
       await ok(talk(200, "line-saved")); await ok(wait(300));
     } catch (e) { if (e !== GONE) throw e; return; }
-    app.win({ game: "hero", rice: top.total(), up: clean >= ALL - (little ? 1 : 2), again: () => hero(app), color: world.ground });
+    app.win({ game: math ? "sums" : "hero", rice: top.total(), up: clean >= ALL - (little ? 1 : 2), again: () => hero(app, math), color: world.ground });
   }
   const NUMBERS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-  root.Games.hero = hero;
+  root.Games.hero = app => hero(app);
+  root.Games.sums = app => hero(app, true);
   root.Hero = { FOES, foeSvg };
 })(window);

@@ -1,8 +1,9 @@
 """Cho Bô hát: Kokoro đọc từng từ, rồi WORLD kéo dài nguyên âm và đặt cao độ đúng nốt, thêm đàn đệm nhỏ.
-Ra một file audio/sing-<bài>.mp3 cho mỗi bài trong js/extra-data.js, đúng nhịp để trò Đàn hát bám theo.
+Mỗi bài trong js/extra-data.js ra ba file: sing-<bài>.mp3 hát chậm, sing-<bài>-2.mp3 hơi nhanh, sing-<bài>-3.mp3 nhanh như bản thu
+phổ biến ("beat" và "faster"), đúng nhịp để trò Đàn hát bám theo. Hát lại từng tốc độ nên giọng không bị méo như khi tua nhanh.
 
 Cần:  như make_audio.py, thêm  pip install pyworld
-Chạy: python tools/make_songs.py <thư mục giọng đọc> [mã bài ...] [--voice-only thư_mục]
+Chạy: python tools/make_songs.py <thư mục giọng đọc> [mã bài ...] [--voice-only thư_mục]   (không ghi mã bài: chỉ tạo file còn thiếu)
 Sau đó chạy lại make_audio.py để gói tiếng cho chế độ ngoại tuyến.
 """
 import re, subprocess, sys
@@ -111,9 +112,10 @@ def sing(tts, song):
         t0 = int(p["t"] / HOP)                                     # nguyên âm rơi đúng phách
         end = int((plan[i + 1]["t"] if i + 1 < len(plan) else p["t"] + 2 * beat) / HOP)
         room = end - t0
-        on = onset(v0 - a)                                         # phụ âm đầu hát trước phách
+        before = t0 - int(plan[i - 1]["t"] / HOP) if i else 99
+        on = min(onset(v0 - a), before // 2)                       # phụ âm đầu hát trước phách; hát nhanh thì ngắn lại
         nxt = plan[i + 1] if i + 1 < len(plan) else None
-        lead_next = onset(nxt["s"][1] - nxt["s"][0]) if nxt else 0
+        lead_next = min(onset(nxt["s"][1] - nxt["s"][0]), room // 2) if nxt else 0
         coda = min(b - v1, max(6, int(room * .3)))
         hold = max(8, room - coda - lead_next)
         if p["last"]:
@@ -187,14 +189,19 @@ def main():
     for song in load("extra-data.js")["songs"]:
         if names and song["id"] not in names:
             continue
-        x, plan, total = sing(tts, song)
-        if only_voice:
-            np.save(Path(only_voice) / f"{song['id']}.npy", np.array([(p["t"], p["hz"]) for p in plan]))
-            save(x, Path(only_voice) / f"{song['id']}.mp3")
-        y = band(song, plan, total)
-        m = min(len(x), len(y)); mix = x[:m] + y[:m]
-        save(mix * min(1, .96 / np.abs(mix).max()), ROOT / "audio" / f"sing-{song['id']}.mp3")
-        print(song["id"], f"{total:.1f} giây", flush=True)
+        for end, beat in zip(("", "-2", "-3"), (song["beat"], *song["faster"])):
+            name, out = song["id"] + end, ROOT / "audio" / f"sing-{song['id']}{end}.mp3"
+            if out.exists() and not names:
+                continue
+            at = {**song, "beat": beat}
+            x, plan, total = sing(tts, at)
+            if only_voice:
+                np.save(Path(only_voice) / f"{name}.npy", np.array([(p["t"], p["hz"]) for p in plan]))
+                save(x, Path(only_voice) / f"{name}.mp3")
+            y = band(at, plan, total)
+            m = min(len(x), len(y)); mix = x[:m] + y[:m]
+            save(mix * min(1, .96 / np.abs(mix).max()), out)
+            print(name, f"{total:.1f} giây", flush=True)
 
 
 def save(x, out):

@@ -1,7 +1,7 @@
 // Ngôi làng của bé: xây bằng chính những từ đã học. Đây là lý do để bé quay lại mỗi ngày.
 (function (root) {
-  const { h, pic, calf, mate, icon } = root.UI;
-  const { talk, fx } = root.Sound;
+  const { h, pic, calf, mate, icon, visitor } = root.UI;
+  const { talk, fx, wait } = root.Sound;
   const PLACE = 20; // giá một món đồ đặt trong làng, cất đi thì được trả lại
   const SCARF = { red: "#e8353f", blue: "#2f6bff", yellow: "#ffc61a", green: "#1fa35b", orange: "#ff7a2f", purple: "#8a3ffc", black: "#2b3350", white: "#ffffff" };
   const WALKERS = ["animals", "family", "vehicles"];
@@ -21,6 +21,13 @@
   // Cảnh vật thêm vào khi bé mua vùng đất mới.
   const SCENERY = { beach: ["shop-beach", "animals-fish"], snow: ["shop-snow", "shop-snow"], sweets: ["shop-sweets", "food-candy", "shop-sweets"], space: ["shop-space", "nature-star", "nature-star"] };
 
+  // Bạn tới chơi: những nhân vật bé đã có mà Bô đang không biến thành (mỗi ngày hai bạn); chưa có ai thì mỗi ngày một nhân vật ở chợ ghé thăm.
+  function guests(s, today) {
+    const others = root.BIBO_EXTRA.cast.filter(x => x.price && x.id !== "cast-" + s.who), mine = others.filter(x => s.own[x.id]);
+    const from = mine.length ? mine : others, n = mine.length > 1 ? 2 : 1;
+    return Array.from({ length: n }, (_, i) => from[(today + i) % from.length]);
+  }
+
   const isTreasure = id => id.startsWith("treasure-");
 
   function lookOf(state) {
@@ -38,6 +45,7 @@
     const hero = h("button.hero", { "aria-label": "Nghé Bô", onclick: greet }, calf());
     const size = root.Pet.SIZE[root.UI.look.age];
     hero.style.setProperty("--grow", size);
+    const seat = h("div.bo-spot", { style: { "--bo": size } }, hero); // Bô đi tới đâu thì bong bóng và bàn tay chỉ đi theo tới đó
     const bubble = h("button.wish", { "aria-label": "Xem Bô cần gì", hidden: true, onclick: () => { fx("tap"); app.house(); } });
     const place = s.land ? s.land.slice(5) : "", house = h("button.cottage", { "aria-label": "Vào nhà Bô", onclick: () => { fx("tap"); app.house(); } }, pic(s.home || "ui-home"), h("small", {}, "Nhà Bô"));
     // Lớp học dành cho bé 5–6 tuổi, mở sau vài bài đầu.
@@ -59,7 +67,7 @@
     const ctx = app.show(h("div.village." + time + (place ? ".at-" + place : ""), {},
       h("div.heaven", { "aria-hidden": "true" }, pic(time === "late" ? "nature-moon" : "nature-sun", ".orb"), pic("nature-cloud", ".c1"), pic("nature-cloud", ".c2")),
       h("div.hill.h1"), h("div.hill.h2"), h("div.hill.h3"),
-      place && h("div.scenery", { "aria-hidden": "true" }, SCENERY[place].map(id => pic(id))), house, school, land, hero, bubble, !s.told.house && h("span.show-way", { "aria-hidden": "true" }, pic("ui-point")),
+      place && h("div.scenery", { "aria-hidden": "true" }, SCENERY[place].map(id => pic(id))), house, school, land, seat,
       h("header.bar", {}, h("button.brand.me", { "aria-label": `Của ${me.name}: chọn hình, đổi nhân vật`, style: { "--tone": root.Kids.tone(me) }, onclick: () => { fx("tap"); app.me(); } }, pic(root.Kids.face(me)), h("span", {}, me.name)),
         h("button.purse", { "aria-label": poor ? "Lúa của bé. Xem cách kiếm thêm" : "Lúa của bé. Đi chợ", onclick: () => { fx("tap"); poor ? app.rice() : app.market(); } }, pic("ui-rice"), purse, poor && h("i.plus", {}, "+")),
         h("button.tool", { onclick: () => { fx("tap"); app.book(); }, "aria-label": "Sổ sticker" }, pic("ui-book")),
@@ -73,61 +81,76 @@
       ctx.root.append(card); fx("star");
       setTimeout(() => { if (ctx.alive) talk("vi-praised"); }, 400);
     }
-    ctx.root.style.setProperty("--bo", size); // bong bóng nằm ngang đầu Bô, Bô cao tới đâu thì bong bóng ở đó
+    seat.append(bubble, ...(s.told.house ? [] : [h("span.show-way", { "aria-hidden": "true" }, pic("ui-point"))]));
+
+    const yard = root.Yard.open(app, ctx, land), bo = yard.add(seat, 50, 80, { bo: true });
+    ctx.yard = yard;
 
     /* ----- đồ vật trong làng ----- */
-    const put = (el, it) => {
-      el.style.left = it.x + "%"; el.style.top = it.y + "%";
-      el.style.setProperty("--k", (.55 + (it.y - 42) / 60).toFixed(2));
-      el.style.zIndex = Math.round(it.y);
-    };
     function draw(it, fresh) {
       const w = app.wordOf[it.w];
       if (!w) return;
       const el = h("button.prop" + (fresh ? ".fresh" : ""), { "aria-label": w.en }, pic(it.w));
-      put(el, it);
+      const alive = WALKERS.includes(app.topicOf[it.w].id) || !!w.walk; // con vật, người, xe thì đi lại được
+      const me = yard.add(el, it.x, it.y, { home: it, plays: alive, thing: !alive });
       let from = null, moved = false;
-      el.addEventListener("pointerdown", e => { from = [e.clientX, e.clientY]; moved = false; el.setPointerCapture(e.pointerId); });
+      el.addEventListener("pointerdown", e => { from = [e.clientX, e.clientY]; moved = false; me.held = true; el.setPointerCapture(e.pointerId); });
       el.addEventListener("pointermove", e => {
         if (!from) return;
         if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 8) moved = true;
         if (!moved) return;
+        yard.leave(me);
         const r = land.getBoundingClientRect();
         it.x = Math.max(3, Math.min(97, (e.clientX - r.left) / r.width * 100));
         it.y = Math.max(44, Math.min(100, (e.clientY - r.top) / r.height * 100));
-        el.classList.add("held"); put(el, it);
+        me.x = it.x; me.y = it.y;
+        el.classList.add("held"); yard.put(me);
         dock.classList.toggle("take", e.clientY > dock.getBoundingClientRect().top);
       });
       const up = e => {
         if (!from) return;
-        from = null; el.classList.remove("held"); dock.classList.remove("take");
+        from = null; me.held = false; el.classList.remove("held"); dock.classList.remove("take");
         if (moved && e.clientY > dock.getBoundingClientRect().top) { // thả vào túi: cất đi, trả lại lúa
-          s.items.splice(s.items.indexOf(it), 1); views.delete(it); el.remove(); pay(isTreasure(it.w) ? 0 : -PLACE); fx("pop"); // kho báu thì nằm trong túi, lấy ra lại được
-        } else if (moved) { it.y = Math.min(it.y, 82); put(el, it); }
+          s.items.splice(s.items.indexOf(it), 1); yard.remove(me); pay(isTreasure(it.w) ? 0 : -PLACE); fx("pop"); // kho báu thì nằm trong túi, lấy ra lại được
+        } else if (moved) { me.y = it.y = Math.min(it.y, 82); yard.put(me); }
+        else if (!me.scene) yard.back(me);
         if (moved) app.save();
       };
       el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
-      el.addEventListener("click", () => { if (moved) { moved = false; return; } bounce(el); fx("tap"); talk(it.w, 250, it.w + "-say"); });
+      el.addEventListener("click", () => { if (moved) { moved = false; return; } fx("tap"); bounce(el); // đọc tên, và Bô chạy tới chơi cùng
+        alive ? yard.playWith(me, it.w, 250, it.w + "-say", 250) : (yard.look(me), talk(it.w, 250, it.w + "-say")); });
       land.append(el);
-      views.set(it, el);
     }
-    const views = new Map();
     for (const it of s.items) draw(it, it === app.dropping);
     app.dropping = null;
 
     /* ----- Thú cưng đi quanh làng, chạm vào là tới chỗ chăm ----- */
-    const YARD = [[20, 83], [80, 83], [87, 70], [7, 75], [70, 65], [31, 65]], pals = new Map();
+    const YARD = [[20, 82], [80, 82], [87, 70], [7, 75], [70, 65], [31, 65]], pals = new Map(), actors = new Map();
     s.pets.forEach((p, i) => {
       if (p.x == null) [p.x, p.y] = YARD[i % YARD.length];
-      const el = h("button.prop.pal", { "aria-label": app.petName(p.kind), onclick: () => { fx("tap"); app.house(undefined, p.kind); } });
+      const el = h("button.prop.pal", { "aria-label": app.petName(p.kind), onclick: () => { fx("tap"); root.House.need(app, p) ? app.house(undefined, p.kind) : yard.playWith(me); } }); // đang cần gì thì vào nhà chăm, không thì Bô rủ chơi
       el.style.setProperty("--grow", root.Pet.SIZE[root.Pet.age(p)]);
-      put(el, p); land.append(el); pals.set(p, el);
+      const me = yard.add(el, p.x, p.y, { plays: true, ready: () => !el.dataset.need });
+      land.append(el); pals.set(p, el); actors.set(el, me);
+    });
+    /* ----- Nhân vật tới chơi ----- */
+    guests(s, app.today()).forEach((x, i) => {
+      let met = false;
+      const el = h("button.prop.pal.visitor", { "aria-label": x.vi, onclick: () => {
+        fx("tap");
+        if (met) return yard.playWith(me);
+        met = true; ctx.root.classList.add("visitor-talks"); setTimeout(() => ctx.root.classList.remove("visitor-talks"), 2200); // lần đầu bạn ấy tự giới thiệu
+        yard.playWith(me, x.id, 300);
+      } }, visitor(x.id.slice(5)));
+      const me = yard.add(el, i ? 14 : 84, i ? 78 : 76, { plays: true });
+      land.append(el);
     });
     function checkPals() {
       for (const [p, el] of pals) {
         const n = root.House.need(app, p), kind = n ? n.kind : "";
         if (el.dataset.need === kind) continue;
         el.dataset.need = kind;
+        if (kind) yard.leave(actors.get(el));
         el.replaceChildren(...[mate(p.kind, n ? n.face : "", root.Pet.age(p)), n && h("span.pal-wish", {}, pic(n.icon))].filter(Boolean));
       }
     }
@@ -135,19 +158,7 @@
     function bounce(el) { el.classList.remove("bounce"); void el.offsetWidth; el.classList.add("bounce"); }
     function pay(n) { s.rice -= n; purse.textContent = s.rice; bounce(purse.parentNode); app.save(); }
 
-    // Con vật, người và xe thỉnh thoảng đi dạo.
-    const stroll = setInterval(() => {
-      if (!ctx.alive) return clearInterval(stroll);
-      if (!document.hidden) check(true);
-      if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const can = [...pals, ...views].filter(([it, el]) => el.isConnected && (pals.has(it) || WALKERS.includes(app.topicOf[it.w].id) || app.wordOf[it.w].walk) && !el.classList.contains("held"));
-      if (!can.length) return;
-      const [it, el] = can[Math.floor(Math.random() * can.length)], nx = Math.max(6, Math.min(94, it.x + (Math.random() - .5) * 30));
-      el.style.setProperty("--flip", nx > it.x ? -1 : 1);
-      it.x = nx;
-      el.classList.add("walking"); put(el, it);
-      setTimeout(() => el.classList.remove("walking"), 2600);
-    }, 2400);
+    const watch = setInterval(() => { if (!ctx.alive) return clearInterval(watch); if (!document.hidden) check(true); }, 2400);
 
     /* ----- Bô cần gì thì hiện lên mặt, bong bóng cạnh đầu dẫn vào nhà ----- */
     let shown = "";
@@ -157,13 +168,18 @@
       if (kind === shown) return;
       shown = kind;
       hero.replaceChildren(calf(n ? n.face : ""));
-      bubble.hidden = !n;
+      bubble.hidden = !n; yard.rest(!!n);
       if (!n) return;
       bubble.replaceChildren(pic(n.icon));
       if (aloud && !document.body.classList.contains("talking")) root.House.sayNeed(app, n);
     }
-    function greet() { bounce(hero); const n = root.House.need(app); fx("pop"); n ? root.House.sayNeed(app, n) : talk("line-hello"); }
+    function greet() { yard.leave(bo); bounce(hero); const n = root.House.need(app); fx("pop"); n ? root.House.sayNeed(app, n) : talk("line-hello"); }
     check(false);
+    // Lần đầu làng có Bô đi lại: đợi Bô chào xong rồi mách bé cách rủ Bô chơi.
+    if (!s.told.yard && s.told.house) (async () => {
+      do await wait(1500); while (ctx.alive && document.body.classList.contains("talking"));
+      if (ctx.alive && !document.hidden && !s.told.yard) { s.told.yard = 1; app.save(); talk("vi-yard"); }
+    })();
 
     return ctx;
   }

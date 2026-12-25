@@ -307,20 +307,29 @@
   const KEYS = [60, 62, 64, 65, 67, 69, 71, 72], HUES = ["#e8353f", "#ff7a2f", "#ffc61a", "#5cbf3a", "#25b8c9", "#2f6bff", "#8a3ffc", "#ff5fa2"];
   const COUNT_IN = 4; // số phách dạo đầu, giống COUNT_IN trong tools/make_songs.py
 
-  // Mọi nốt của bài kèm giờ hát (giây), khớp với file audio/sing-<bài>.mp3.
-  function score(S) {
-    const list = [], starts = [];
-    let t = COUNT_IN * S.beat;
+  // Ba tốc độ: rùa hát chậm để tập, thỏ nhanh hơn chút, tên lửa nhanh như bài hát thật.
+  const PACES = [{ pic: "ui-turtle", vi: "Chậm" }, { pic: "animals-rabbit", vi: "Vừa" }, { pic: "treasure-rocket", vi: "Nhanh" }];
+  const beatOf = (S, pace) => [S.beat, ...S.faster][pace];
+
+  // Mọi nốt của bài kèm giờ hát (giây), khớp với file audio/sing-<bài>.mp3 của tốc độ đó.
+  // Hát nhanh thì các nốt giống nhau dồn sát (mer-ri-ly) gộp thành một lần bấm: with là nốt đi kèm nốt trước.
+  function score(S, pace = 0) {
+    const list = [], starts = [], beat = beatOf(S, pace);
+    let t = COUNT_IN * beat, head = null;
     S.lines.forEach((line, n) => {
       starts.push(t);
-      line.notes.forEach((key, k) => { list.push({ t, key, line: n, k }); t += line.beats[k] * S.beat; });
-      t += (line.rest || 0) * S.beat;
+      line.notes.forEach((key, k) => {
+        const e = { t, key, line: n, k }, tail = pace > 0 && head && head.key === key && head.line === n && t - head.t < .4;
+        if (tail) e.with = head; else head = e;
+        list.push(e); t += line.beats[k] * beat;
+      });
+      t += (line.rest || 0) * beat;
     });
     return { list, starts, total: t + .6 };
   }
 
   // Tập từng câu, rồi hát cả bài. pick: bé tự chọn bài; whole: vào thẳng phần cả bài.
-  async function song(app, pick, whole) {
+  async function song(app, pick, whole, pace = 0) {
     const level = app.level("song"), due = EXTRA.songs[(level - 1) % EXTRA.songs.length], S = pick || due;
     const top = head(app, level), band = h("div.band", {}, S.cast.map(id => h("span.player", {}, pic(id)))), lyric = h("p.lyric", { lang: "en" });
     let next = null, ask = null, skip = null;
@@ -329,9 +338,12 @@
     const all = h("button.whole-btn", { hidden: true, "aria-label": "Hát cả bài", onclick: () => { fx("star"); whole = true; skip(); } }, pic("ui-song"), h("span", {}, "Cả bài"));
     const bars = KEYS.map((m, i) => h("button.bar-key", { "aria-label": `Phím ${i + 1}`, style: { "--k": HUES[i], "--kd": shade(HUES[i], -.25), "--h": 100 - i * 6 + "%" },
       onpointerdown: () => hit(i), onclick: e => { if (e.detail === 0) hit(i); } })); // detail 0 = bấm bằng bàn phím
-    const el = h("div.game.song", {}, top.bar, h("div.song-top", {}, again, all), band, lyric, h("div.keys", {}, bars));
+    // Lúc hát cả bài: ba nút tốc độ luôn ở trên, bé đổi lúc nào thì hát lại từ đầu với tốc độ đó.
+    let swap = null;
+    const paces = h("div.paces", { hidden: true }, PACES.map((p, i) => h("button.pace-btn", { "aria-label": "Hát " + p.vi.toLowerCase(), onclick: () => { if (i === pace || !swap) return; fx("tap"); pace = i; swap(); } }, pic(p.pic), h("small", {}, p.vi))));
+    const el = h("div.game.song", {}, top.bar, h("div.song-top", {}, again, all, paces), band, lyric, h("div.keys", {}, bars));
     const ctx = app.show(el, { play: true });
-    ctx.probe = () => ({ next });
+    ctx.probe = () => ({ next, pace });
     let onHit = null;
     function hit(i) { rehit(bars[i], "struck"); if (onHit) onHit(i); else note(KEYS[i]); }
     const light = i => { if (i === next) return; next = i; bars.forEach((b, k) => b.classList.toggle("lit", k === i)); };
@@ -366,28 +378,33 @@
     }
     if (!ctx.alive) return;
 
-    /* ----- Cả bài: Bô hát chậm, bóng rơi xuống phím nào thì bé bấm phím đó. Bấm lỡ cũng không sao. ----- */
+    /* ----- Cả bài: Bô hát, bóng rơi xuống phím nào thì bé bấm phím đó. Bấm lỡ cũng không sao. ----- */
     again.hidden = all.hidden = true;
     el.classList.add("whole"); band.classList.add("dancing");
-    const { list, starts, total } = score(S), FALL = 1.7;
-    let got = 0, cut = true;
+    paces.hidden = false;
+    const FALL = 1.7;
+    let got = 0, all1 = 1, cut = true;
     await root.Guide.first(app, ctx, "whole", () => [{ vi: "whole", el: () => el.querySelector(".keys") }]);
     ctx.help = null; // đang hát thì không dừng giữa chừng được
     if (!ctx.alive) return;
     const hide = () => { if (document.hidden) cut = true; };
     document.addEventListener("visibilitychange", hide);
-    while (cut && ctx.alive) { // rời app giữa chừng thì tiếng tắt, quay lại hát từ đầu
-      cut = false; got = 0;
-      for (const e of list) { e.hit = false; if (e.ball) e.ball.remove(); e.ball = null; }
+    while (cut && ctx.alive) { // rời app giữa chừng (tiếng tắt) hoặc đổi tốc độ thì hát lại từ đầu
+      const { list, starts, total } = score(S, pace), beat = beatOf(S, pace), mine = pace;
+      cut = false; got = 0; all1 = list.filter(e => !e.with).length;
+      el.querySelectorAll(".ball").forEach(b => b.remove());
+      [...paces.children].forEach((b, i) => b.classList.toggle("on", i === pace));
+      const swapped = new Promise(r => { swap = () => { cut = true; r(); }; });
       top.steps(0, S.lines.length);
       let shown = 0, bits = show(S.lines[0]), t = 0, last = null;
-      await talk("line-whole", 300);
+      await Promise.race([talk("line-whole", 300), swapped]);
       if (!ctx.alive) break;
+      if (mine !== pace) continue;
       if (document.hidden) { await new Promise(r => document.addEventListener("visibilitychange", r, { once: true })); cut = true; continue; }
-      const track = root.Sound.sing(S.id, total);
-      await track.ready;
+      const track = root.Sound.sing(S.id + ["", "-2", "-3"][pace], total);
+      await Promise.race([track.ready, swapped]);
       onHit = i => {
-        const e = list.filter(x => x.key === i && !x.hit && Math.abs(x.t - t) < .5).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
+        const e = list.filter(x => x.key === i && !x.hit && !x.with && Math.abs(x.t - t) < .5).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
         if (!e) return fx("tap");
         e.hit = true; got++;
         note(KEYS[i], 0, .5);
@@ -400,12 +417,13 @@
           const dt = last === null ? 0 : Math.min((now - last) / 1000, .1), heard = track.time();
           last = now; t += dt;
           if (heard !== null) t = Math.abs(heard - t) > .25 ? heard : t + (heard - t) * .1; // bám theo tiếng hát
-          const n = starts.filter(s => s <= t + S.beat).length - 1;
+          const n = starts.filter(s => s <= t + beat).length - 1;
           if (n > shown) { shown = n; bits = show(S.lines[n]); top.steps(n, S.lines.length); }
           let now2 = null;
           for (const e of list) {
             const left = e.t - t;
             if (e.line === shown && bits[e.k]) bits[e.k].className = left <= 0 ? (left > -.35 ? "now" : "sung") : "";
+            if (e.with) continue;
             if (left < .35 && left > -.4 && !e.hit && !now2) now2 = e;
             if (left < FALL && left > -.4 && !e.hit) {
               if (!e.ball) { e.ball = h("i.ball"); bars[e.key].append(e.ball); }
@@ -423,19 +441,27 @@
     document.removeEventListener("visibilitychange", hide);
     if (!ctx.alive) return;
     top.steps(S.lines.length, S.lines.length);
+    // Sao theo số bóng bấm trúng; hát xong là có ít nhất một sao. Từ hai sao thì rủ bé thử tốc độ nhanh hơn.
+    const stars = got >= all1 * .8 ? 3 : got >= all1 * .5 ? 2 : 1, key = S.id + "-" + pace, dare = stars > 1 && pace < 2;
     app.state.sung[S.id] = 1;
-    app.win({ game: "song", rice: top.total() + 5, up: S === due, again: () => song(app, S, true), color: "#B3A6FF" });
+    app.state.beats[key] = Math.max(app.state.beats[key] || 0, stars);
+    app.win({ game: "song", rice: top.total() + 5 + pace * 3, up: S === due, stars, again: () => song(app, S, true, pace), color: "#B3A6FF",
+      more: pace < 2 && { pic: PACES[pace + 1].pic, label: "Hát nhanh hơn", beckon: dare, say: dare && "vi-faster", go: () => song(app, S, true, pace + 1) } });
   }
 
   // Danh sách bài hát: tập từng câu, hoặc hát luôn cả bài.
   function songbook(app) {
-    const go = (s, whole) => { fx("tap"); app.tired() ? app.sleepy() : song(app, s, whole); };
-    app.show(h("div.arcade.songs", {}, h("header.head", {}, root.UI.nav(app), h("h1", { lang: "en" }, "Songs"), h("span.gap"), h("span.purse", {}, pic("ui-rice"), h("b", {}, app.state.rice))),
+    const go = (s, whole, pace) => { fx("tap"); app.tired() ? app.sleepy() : song(app, s, whole, pace); };
+    const best = (s, i) => app.state.beats[s.id + "-" + i] || (i ? 0 : app.state.sung[s.id] ? 1 : 0); // hát từ bản cũ thì tính là đã xong tốc độ chậm
+    const ctx = app.show(h("div.arcade.songs", {}, h("header.head", {}, root.UI.nav(app), h("h1", { lang: "en" }, "Songs"), h("span.gap"), h("span.purse", {}, pic("ui-rice"), h("b", {}, app.state.rice))),
       h("div.tiles", {}, EXTRA.songs.map((s, i) => h("div.tile", { style: root.UI.tint(["#B3A6FF", "#FFD533", "#52D3E6", "#8FD14F", "#FF93BC", "#FF9A5C"][i % 6]) },
-        pic(s.cast[0]), h("b", { lang: "en" }, s.title), app.state.sung[s.id] && pic("ui-star", ".badge"),
-        h("div.song-ways", {}, h("button.way-btn", { "aria-label": `${s.title}, tập từng câu`, onclick: () => go(s, false) }, pic("ui-learn"), h("small", {}, "Từng câu")),
-          h("button.way-btn", { "aria-label": `${s.title}, hát cả bài`, onclick: () => go(s, true) }, pic("ui-song"), h("small", {}, "Cả bài"))))))),
+        pic(s.cast[0]), h("b", { lang: "en" }, s.title),
+        h("button.way-btn", { "aria-label": `${s.title}, tập từng câu`, onclick: () => go(s, false) }, pic("ui-learn"), h("small", {}, "Tập từng câu")),
+        h("div.song-ways", {}, PACES.map((p, k) => h("button.pace-btn", { "aria-label": `${s.title}, hát ${p.vi.toLowerCase()}, ${best(s, k)} sao`, onclick: () => go(s, true, k) }, pic(p.pic), h("small", {}, p.vi),
+          h("span.pace-stars", { "aria-hidden": "true" }, [1, 2, 3].map(n => h("i" + (n <= best(s, k) ? ".on" : "")))))))))) ),
     { play: true, place: { id: "songs", open: () => songbook(app) } });
+    ctx.help = null;
+    root.Guide.first(app, ctx, "pace", () => [{ vi: "pace", el: ctx.root.querySelector(".song-ways") }]);
   }
 
   Object.assign(root.Games, { trace, paint, maze, song, songbook });

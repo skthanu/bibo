@@ -75,7 +75,7 @@
   }
 
   // Hát trọn một bài. ready: đã bắt đầu có tiếng; time(): đang hát tới giây thứ mấy, null nếu không có tiếng.
-  function sing(id, seconds) {
+  function sing(id, seconds) { // id: mã bài, thêm "-2", "-3" cho hai tốc độ nhanh hơn
     stop();
     const mine = turn, started = new Promise(r => voice.addEventListener("playing", r, { once: true }));
     const over = playUrl(`audio/sing-${id}.mp3`, 1, (seconds + 12) * 1000);

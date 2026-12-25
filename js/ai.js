@@ -64,14 +64,14 @@
   const RULES = `You write tiny interactive picture stories in English for Vietnamese children aged 3 to 7 who are beginners in English.
 Write exactly 3 different stories. Each story has 6 scenes.
 Style: funny, warm, surprising. Use silly problems, sounds (Splash! Boom!), repetition, a small surprise near the end, and a happy ending. The last scene ends with "The end!".
-Language: present tense, 4 to 10 words per sentence, at most 2 short sentences per scene. Simple everyday words.
+Language: exactly ONE idea per scene, 2 to 5 words ("The pig is hungry.", "Go, chicken, go!"). Repeat the same sentence patterns. Only words a 4-year-old beginner knows; the picture must show what the sentence says.
 Safety: nothing scary, violent, romantic, sad, commercial, religious or political. No real people or brands. No dangerous actions to copy (no climbing, fire, water depth, medicine, sharp things, going outside alone).
 Fields:
 - text: the narration. vi: a natural Vietnamese translation of it.
 - cast: 1 to 3 picture ids shown in the scene. Only show things that are in the text.
 - act_type: use "tap", "choose" and "do" at least once each in every story, and "none" in the other scenes.
   - tap: act_text asks the child to find one picture ("Find the fish!"). target is its id and must be in cast. cast needs 2 or 3 pictures.
-  - choose: act_text is a question about what happens next. options has exactly 2 items; reply is one funny sentence saying what happens. Both choices are fine.
+  - choose: act_text names the two things ("Apple or orange?"). options has exactly 2 items; reply is 2 to 5 words saying what happens ("Yum! An apple!"). Both choices are fine.
   - do: act_text asks for a safe action standing in place ("Clap your hands!", "Jump like a rabbit!").
   - When a field is not used: act_text "", target "", options [].`;
 

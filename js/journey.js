@@ -3,7 +3,10 @@
   const { h, pic, calf, icon, nav, tint } = root.UI;
   const { talk, fx } = root.Sound;
   const GAMES = [
+    { id: "sky", en: "Sky jump", vi: "Nhảy mây", pic: "nature-cloud", color: "#8FC9FF" },
     { id: "hero", en: "Superhero", vi: "Siêu nhân", pic: "hero-bo", color: "#FF8A7A" },
+    { id: "sums", en: "Numbers", vi: "Quái vật số", pic: "ui-monster", color: "#C79BFF" },
+    { id: "match", en: "Match", vi: "Nối đúng", pic: "ui-connect", color: "#FFB86B" },
     { id: "run", en: "Run", vi: "Nghé chạy", pic: "vehicles-bike", color: "#8FD14F" },
     { id: "maze", en: "Maze", vi: "Mê cung", pic: "ui-maze", color: "#52D3E6" },
     { id: "shop", en: "Shop", vi: "Bán hàng", pic: "ui-shop", color: "#FF93BC" },
@@ -13,7 +16,7 @@
     { id: "say", en: "Speak", vi: "Bé nói", pic: "ui-mic", color: "#7ED9C3" },
     { id: "song", en: "Songs", vi: "Đàn hát", pic: "ui-song", color: "#B3A6FF" },
   ];
-  const BRAINY = ["run", "maze", "shop", "night", "hero"], HANDY = ["paint", "trace", "song"];
+  const BRAINY = ["sky", "run", "match", "hero", "maze", "sums", "shop", "night"], HANDY = ["paint", "song", "trace"];
   // Vị trí từng chặng, % màn hình: khi cầm ngang và khi cầm dọc.
   const WIDE = [[11, 70], [31, 46], [51, 70], [70, 44], [89, 66]], TALL = [[27, 85], [70, 70], [30, 54], [70, 38], [36, 21]];
 
@@ -23,8 +26,11 @@
     const tale = s.aiStories.length > 0 || root.BIBO_STORIES.some(x => app.readySoon("story-" + x.id));
     const fits = stop => ["lesson", "class", "chest"].includes(stop) || (stop === "story" ? tale : app.readySoon(stop)), t = s.trip;
     if (t && t.day === today && t.stops.every(fits) && (t.done > 0 || (!!t.hard === hard && t.age === app.age))) return t;
-    const turn = list => { const can = list.filter(fits); return can.length ? [can[today % can.length]] : []; };
-    s.trip = { day: today, done: 0, seen: 0, hard, age: app.age, stops: [hard && !more ? "class" : "lesson", ...turn(BRAINY), ...(hard ? ["class"] : turn(HANDY)), ...(tale ? ["story"] : []), "chest"] };
+    // Mỗi ngày: hai trò nghe hiểu khác nhau, rồi một món nhẹ nhàng (chuyện hai ngày một lần, xen với tô màu, hát, tô chữ).
+    const turn = (list, day = today) => { const can = list.filter(fits); return can.length ? [can[day % can.length]] : []; };
+    const brainy = BRAINY.filter(fits), two = [...new Set([...turn(brainy), ...turn(brainy, today + Math.ceil(brainy.length / 2))])];
+    const easy = tale && today % 2 === 0 ? ["story"] : [...turn(HANDY, today >> 1), ...(tale ? ["story"] : [])].slice(0, 1);
+    s.trip = { day: today, done: 0, seen: 0, hard, age: app.age, stops: [hard && !more ? "class" : "lesson", ...(hard ? [...two.slice(0, 1), "class"] : two), ...easy, "chest"] };
     return s.trip;
   }
 

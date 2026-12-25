@@ -32,6 +32,24 @@
     return Array.from({ length: n }, (_, i) => line[i % line.length]);
   }
 
+  /* ----- Số và phép tính, chỉ dùng những số bé đã học (1 đến 5, rồi 1 đến 10) ----- */
+  const NUMS = root.BIBO_DATA.topics.find(t => t.id === "numbers").lessons.flat(), most = app => NUMS.filter(w => app.knows(w.id)).length;
+  const digit = n => h("b.digit", {}, String(n)), few = (n, id, cut = 0) => h("span.few", { "data-n": n, style: { "--cols": Math.min(n, 3) } }, Array.from({ length: n }, (_, i) => pic(id, i >= n - cut ? ".cut" : "")));
+  // Mấy số để chọn: số đúng và những số sát bên.
+  const around = (app, n, many) => shuffle([n, ...shuffle(Array.from({ length: most(app) }, (_, i) => i + 1).filter(x => x !== n)).sort((a, b) => Math.abs(a - n) - Math.abs(b - n)).slice(0, many - 1)]).map(x => NUMS[x - 1]);
+  // Một phép tính vừa sức: cấp 1 cộng trong 5, cấp 2 cộng trong 7, từ cấp 3 thêm trừ và lên tới 10. board(hình): số to, kèm hình để đếm nếu cần.
+  function sum(app, level, last) {
+    const top = Math.min(most(app), [5, 7][level - 1] || 10), minus = level >= 3 && Math.random() < .5;
+    for (let i = 0; ; i++) {
+      const x = 2 + Math.floor(Math.random() * (top - 1)), b = 1 + Math.floor(Math.random() * (x - 1)), a = minus ? x : x - b, n = minus ? x - b : x, id = `${minus ? "less" : "sum"}-${a}-${b}`;
+      if (id === last && i < 9) continue;
+      return { n, id, board: thing => { // hình để đếm nằm ngay dưới từng số; phép trừ thì gạch mờ số hình bị bớt
+        const part = (x, pics) => h("span.sum-part", {}, digit(x), pics);
+        return [h("span.sum", {}, part(a, thing && few(a, thing, minus ? b : 0)), h("i", {}, minus ? "–" : "+"), part(b, thing && !minus && few(b, thing)), h("i", {}, "="), h("b.digit.what", {}, "?"))];
+      } };
+    }
+  }
+
   /* ================= Nghé chạy ================= */
   const THEMES = [
     { sky: "#c4ecff", far: "#7cc4a0", ground: "#8fd14f", road: "#e9c98a", line: "#fff4d6", side: ["nature-tree", "nature-flower"] },
@@ -390,5 +408,5 @@
     if (ctx.alive) app.win({ game: "night", rice: top.total(), up: clean >= ROUNDS - 1, again: () => night(app), color: "#7DBBFF" });
   }
 
-  root.Games = { run, shop, night, tools: { head, questions, praise, rehit } };
+  root.Games = { run, shop, night, tools: { head, questions, praise, rehit, digit, few, sum, around, NUMS } };
 })(window);

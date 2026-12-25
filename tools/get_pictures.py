@@ -28,6 +28,7 @@ EXTRA = {"ui-star": "Star", "ui-book": "Notebook with decorative cover", "ui-bas
          "ui-paint": "Artist palette",
          "ui-maze": "Compass",
          "ui-song": "Musical keyboard",
+         "ui-turtle": "Turtle",
          "pet-bed": "Bed",
          "pet-toilet": "Toilet",
          "pet-bath": "Bathtub",

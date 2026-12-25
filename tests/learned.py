@@ -7,17 +7,17 @@ from playwright.async_api import async_playwright
 from play_games import BAR, BOT, CARE, ROOT, bad, check, fresh
 
 NEED = {"food": "hungry", "drink": "thirsty", "clean": "dirty", "potty": "potty", "sleep": "sleepy", "fun": "bored", "bake": "bake"}
-GAMES = ["run", "trace", "shop", "maze", "night", "hero", "paint"]
+GAMES = ["run", "trace", "shop", "maze", "night", "hero", "paint", "sky", "match", "sums"]
 SIZES = [(390, 844), (1180, 820), (820, 1180), (844, 390)]
 # Ghi lại mọi câu được đọc và mọi hình nằm trong chỗ bé phải chọn.
 SPY = """window.SAID = new Set(); window.SHOWN = new Set(); window.MOST = 0;
 Object.defineProperty(window, 'Sound', { configurable: true, get: () => undefined, set(v) { const t = v.talk; v.talk = (...a) => { a.forEach(x => typeof x === 'string' && SAID.add(x)); return t(...a); };
   Object.defineProperty(window, 'Sound', { value: v, writable: true, configurable: true }); } });
 setInterval(() => {
-  for (const i of document.querySelectorAll('.plate img, .good img, .orb img, .hider img, .maze-item img, .fridge img, .choice img, .actor img, .prize-pic img, .seat ~ .counter img')) SHOWN.add(i.src.split('/').pop().replace('.webp', ''));
+  for (const i of document.querySelectorAll('.plate img, .good img, .orb img, .hider img, .maze-item img, .jump-cloud img, .tie-low img, .few img, .fridge img, .choice img, .actor img, .prize-pic img, .seat ~ .counter img')) SHOWN.add(i.src.split('/').pop().replace('.webp', ''));
   for (const b of document.querySelectorAll('.suit, .pot, .throw')) SHOWN.add('colors-' + b.getAttribute('aria-label'));
   for (const g of document.querySelectorAll('.thing:not(.backdrop)')) SHOWN.add(g.dataset.id);
-  MOST = Math.max(MOST, document.querySelectorAll('.orb').length, document.querySelectorAll('.plates .plate').length);
+  MOST = Math.max(MOST, document.querySelectorAll('.orb').length, document.querySelectorAll('.tie-low').length, document.querySelectorAll('.jump-cloud:not(.perch):not(.poof)').length, document.querySelectorAll('.plates .plate').length);
 }, 25);"""
 # Đổi mã tiếng ra mã từ ("paint-toys-ball" → toys-ball, "ball-red" → colors-red) rồi giữ lại những từ bé chưa học.
 STRANGE = """() => { const letters = Object.fromEntries(BIBO_EXTRA.letters.map(l => ['letter-' + l.ch.toLowerCase(), l.pic])), out = new Set();
@@ -29,7 +29,7 @@ STRANGE = """() => { const letters = Object.fromEntries(BIBO_EXTRA.letters.map(l
 async def play(browser, url, age, key, n, road, gate, size):
     """Mở màn `key` khi bé mới học n bài đầu của lộ trình, chơi tới cuối."""
     async with gate:
-        extra = {"years": age, "road": road[:n], "told": {k: 1 for k in "house run shop night trace paint maze song whole find pairs bubbles shadows pets petgoal hero herosuit heromash heroblock herosuper".split()}}
+        extra = {"years": age, "road": road[:n], "told": {k: 1 for k in "house run shop night trace paint maze song whole find pairs bubbles shadows pets petgoal hero herosuit heromash heroblock herosuper yard pace sky match matchnum sums count".split()}}
         care = NEED.get(key)
         if care:
             extra |= {"need": care, "needs": 1, "pet": {**{b: 90 for b in BAR.values()}, BAR[care]: 45}}

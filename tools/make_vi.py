@@ -1,4 +1,4 @@
-"""Tạo lời dặn tiếng Việt ("guide" trong js/extra-data.js): lúa để làm gì, hết lúa thì kiếm ở đâu.
+"""Tạo tiếng Việt: lời dặn ("guide" trong js/extra-data.js) và lời kể các chuyện (js/story-data.js).
 
 Cần:  pip install piper-tts   và ffmpeg
 Tải vi_VN-vais1000-medium.onnx và .onnx.json tại https://huggingface.co/rhasspy/piper-voices (giọng VAIS-1000, giấy phép CC BY 4.0)
@@ -7,10 +7,10 @@ Chạy: python tools/make_vi.py <file .onnx> [mã ...]    (để trống: chỉ 
 import subprocess, sys
 import numpy as np
 from piper import PiperVoice, SynthesisConfig
-from make_audio import ROOT, level, load
+from make_audio import ROOT, level, load, story_vi
 
 voice = PiperVoice.load(sys.argv[1])
-for name, text in load("extra-data.js")["guide"].items():
+for name, text in {**load("extra-data.js")["guide"], **story_vi()}.items():
     if name not in sys.argv[2:] and (sys.argv[2:] or (ROOT / "audio" / f"vi-{name}.mp3").exists()):
         continue
     bits = [c for c in voice.synthesize(text, SynthesisConfig(length_scale=1.12, noise_scale=.5, noise_w_scale=.333))]

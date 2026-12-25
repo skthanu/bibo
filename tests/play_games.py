@@ -1,6 +1,6 @@
 """Cho máy tự chơi ba trò (nhiều cấp), đọc hết các chuyện, đi chợ, chăm Bô, đổi hồ sơ bé và thử phần AI với máy chủ giả.
 Chạy:  python tests/play_games.py [phần/tổng]    (cần playwright và Google Chrome, như play_all.py)
-Ví dụ chạy 1/3, 2/3, 3/3 ở ba cửa sổ cùng lúc cho nhanh.
+Ví dụ chạy 1/3, 2/3, 3/3 ở ba cửa sổ cùng lúc cho nhanh. Chỉ chạy vài mục:  python tests/play_games.py yard stories
 """
 import asyncio, functools, http.server, json, re, sys, threading
 from pathlib import Path
@@ -17,7 +17,7 @@ SEED = """(extra) => { const s = Progress.fresh(), d = Progress.dayOf(new Date()
  // Bé 5–6 tuổi đã học bài đầu của mọi chủ đề và đủ từ để chăm Bô, làm bánh.
  for (const k of extra.road || [...BIBO_DATA.topics.map(t => t.id + '-0'), 'care-1', 'care-2', 'body-1', 'food-1']) { s.lessons[k] = d - 1; Path.LESSONS[k].words.forEach(w => Progress.learn(s, w.id, d - 1)); }
  if (!localStorage['bibo-kids']) localStorage['bibo-kids'] = JSON.stringify({ kids: [{ id: 1, name: 'Bé 1', pic: 'animals-cat', age: extra.years || 5 }], last: 1, fixed: null });
- s.rice = 200; s.settings.limit = 0; s.told = Object.fromEntries('house run shop night trace paint maze song whole find pairs bubbles shadows pets petgoal hero herosuit heromash heroblock herosuper'.split(' ').map(k => [k, 1])); Object.assign(s, extra); localStorage.bibo = JSON.stringify(s); }"""
+ s.rice = 200; s.settings.limit = 0; s.told = Object.fromEntries('house run shop night trace paint maze song whole find pairs bubbles shadows pets petgoal hero herosuit heromash heroblock herosuper yard pace sky match matchnum sums count'.split(' ').map(k => [k, 1])); Object.assign(s, extra); localStorage.bibo = JSON.stringify(s); }"""
 bad = []
 
 
@@ -60,7 +60,9 @@ BOT = """name => { window.T = setInterval(() => {
         if (name === 'trace' && p.path) { const s = p.path.ownerSVGElement, m = s.getScreenCTM(), to = l => { const q = p.path.getPointAtLength(l); return [q.x * m.a + m.e, q.y * m.d + m.f]; };
           at(s, 'pointerdown', ...to(0)); for (let l = 0; l <= p.len + 6; l += 6) at(s, 'pointermove', ...to(Math.min(l, p.len))); at(s, 'pointerup', 0, 0); }
         if (name === 'paint') { const go = document.querySelector('.game-go'); if (!go) return; if (p.free) go.click(); else if (p.want) { document.querySelector(`.pot[aria-label=${p.want.color}]`).click(); document.querySelector(`.thing[data-id=${p.want.id}] .f`).dispatchEvent(new MouseEvent('click', { bubbles: true })); } }
-        if (name === 'hero') { const el = p.phase === 'suit' ? document.querySelector('.suit') : p.want ? document.querySelector(`.orb[aria-label="${p.want}"]`) : null; if (el) el.click();
+        if (name === 'sky' && p.want) { const b = [...document.querySelectorAll('.jump-cloud:not(.perch)')].find(b => b.word && b.word.en === p.want); if (b) b.click(); }
+        if (name === 'match' && p.want) document.querySelector(`.tie-low[aria-label="${p.want}"]`).click();
+        if (name === 'hero' || name === 'sums') { const el = p.phase === 'suit' ? document.querySelector('.suit') : p.want ? document.querySelector(`.orb[aria-label="${p.want}"]`) : null; if (el) el.click();
           const q = { mash: '.foe', charge: '.charge', block: '.mudball' }[p.phase], b = q && document.querySelector(q); if (b) { const r = b.getBoundingClientRect(); at(b, 'pointerdown', r.x + r.width / 2, r.y + r.height / 2); } }
         if (name === 'maze' && p.step != null) CTX.go(p.step);
         if (name === 'song' && p.next != null) at(document.querySelectorAll('.bar-key')[p.next], 'pointerdown', 0, 0);
@@ -112,10 +114,10 @@ async def hero_slow(browser, url):
     await pg.context.close()
 
 
-async def hero_teach(browser, url):
+async def hero_teach(browser, url, game="hero"):
     """Lần đầu: năm lần chỉ tay (chọn áo, chạm hình, đánh liên hoàn, đỡ bùn, nạp sức mạnh), chạm thật vào chỗ sáng là qua; ván sau không chỉ nữa."""
     pg = await fresh(browser, url, {"told": {"house": 1}}, (820, 1180))
-    await pg.evaluate("void G.play('hero')")
+    await pg.evaluate("g => void G.play(g)", game)
     said = []
     for _ in range(900):
         if await pg.locator(".finish").count():
@@ -128,8 +130,8 @@ async def hero_teach(browser, url):
             await pg.evaluate("""() => { const p = CTX.probe && CTX.probe(); if (!p || document.querySelector('.coach')) return; const el = p.phase === 'suit' ? document.querySelector('.suit') : p.want ? document.querySelector(`.orb[aria-label="${p.want}"]`) : null; if (el) return el.click();
                 const b = { mash: '.foe', charge: '.charge', block: '.mudball' }[p.phase], e = b && document.querySelector(b); if (e) { const r = e.getBoundingClientRect(); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); } }""")
         await pg.wait_for_timeout(40)
-    told = await pg.evaluate("Object.keys(JSON.parse(localStorage.bibo).told).filter(k => k.startsWith('hero')).length")
-    check("siêu nhân: lần đầu chỉ đủ năm bước rồi thôi", len(said) == 5 and told == 5 and await pg.locator(".finish").count() == 1 and not pg.errs, f"{len(said)} {told} {pg.errs}")
+    told = await pg.evaluate("Object.keys(JSON.parse(localStorage.bibo).told).filter(k => k.startsWith('hero') || k === 'sums').length")
+    check(f"{game}: lần đầu chỉ đủ năm bước rồi thôi", len(said) == 5 and told == 5 and await pg.locator(".finish").count() == 1 and not pg.errs, f"{len(said)} {told} {pg.errs}")
     await pg.context.close()
 
 
@@ -217,7 +219,7 @@ async def journey(browser, url):
     await pg.context.close()
 
 
-TEACH = {"run": 3, "shop": 2, "night": 2, "trace": 1, "paint": 2, "maze": 1, "song": 1}
+TEACH = {"run": 3, "shop": 2, "night": 2, "trace": 1, "paint": 2, "maze": 1, "song": 1, "sky": 1, "match": 1}
 
 
 async def teach(browser, url, name, size):
@@ -349,7 +351,61 @@ async def stories(browser, url):
             check(f"chuyện {sid}", not missing and not pg.errs, f"{missing} {pg.errs}" if missing or pg.errs else "")
         except Exception:
             check(f"chuyện {sid}", False, "kẹt")
+    # Lần đầu nghe thì kèm tiếng Việt, nghe lại thì chỉ còn tiếng Anh, bấm lá cờ mới nghe nghĩa.
+    async def listen(flag):
+        await pg.evaluate("clearInterval(window.T); PLAYED.clear(); void Stories.play(G, BIBO_STORIES[0])")
+        await pg.wait_for_selector(".page-box .go:not([hidden])")
+        first = await pg.evaluate("[...PLAYED].filter(f => f.includes('story-'))")
+        if flag:
+            await pg.click(".viet"); await pg.wait_for_timeout(300)
+        return first, await pg.evaluate("[...PLAYED].filter(f => f.startsWith('vi-story-'))")
+    two = await listen(True)
+    await pg.evaluate("delete G.state.told['tale-moo']")
+    one = await listen(False)
+    check("chuyện: lần đầu kể kèm tiếng Việt, lần sau chỉ tiếng Anh, bấm lá cờ thì nghe nghĩa", one[0] == ["story-moo-0.mp3", "vi-story-moo-0.mp3"] and two[0] == ["story-moo-0.mp3"] and two[1] == ["vi-story-moo-0.mp3"] and not pg.errs, f"{one} {two} {pg.errs}")
     await pg.context.close()
+
+
+async def yard(browser, url):
+    """Bô tự đi lại và chơi với các bạn; bé chạm sân thì Bô chạy tới, chạm bạn nào thì chơi với bạn đó; không ai ra khỏi màn hình."""
+    for size in ((1180, 820), (390, 844), (844, 390)):
+        pg = await fresh(browser, url, {"needAt": 9e15, "own": {"cast-chief": 1, "cast-hero": 1}, "items": [{"w": "toys-ball", "x": 45, "y": 72}, {"w": "animals-cow", "x": 20, "y": 70}]}, size)
+        await pg.evaluate("G.state.pets = ['puppy', 'kitten'].map(k => Object.assign(Pet.adopt(k), { needAt: 9e15 })); G.village()")
+        seen = await pg.evaluate("""() => new Promise(end => { const y = CTX.yard, bo = y.all.find(a => a.bo), xs = [], out = new Set(); let plays = 0, n = 0; const t = setInterval(() => {
+            xs.push(bo.x); if (bo.scene) plays++; for (const a of y.all) { const r = a.el.getBoundingClientRect(); if (r.left < -14 || r.right > innerWidth + 14) out.add(a.el.className + ' ' + Math.round(r.left) + '-' + Math.round(r.right)); }
+            if (++n > 160) { clearInterval(t); end([Math.max(...xs) - Math.min(...xs), plays, [...out]]); } }, 40); })""")
+        r = await pg.evaluate("(() => { const r = document.querySelector('.land').getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()")
+        await pg.evaluate("window.NEAR = 99; setInterval(() => { const b = CTX.yard.all.find(a => a.bo); NEAR = Math.min(NEAR, Math.abs(b.x - 30)); }, 10)")
+        await pg.evaluate("([x, y]) => document.querySelector('.land').dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }))", [r[0] + r[2] * .3, r[1] + r[3] * .76])
+        await pg.wait_for_timeout(900)
+        near = await pg.evaluate("NEAR")
+        friend = await pg.evaluate("(() => { const y = CTX.yard, g = y.all.find(a => a.el.matches('.visitor')), b = y.all.find(a => a.bo); g.el.click(); return !!g.scene && g.scene === b.scene; })()")
+        await pg.evaluate("Object.assign(G.state, { need: 'hungry', wish: 'fruits-banana', needAt: 0 }); Object.assign(G.state.pet, { food: 30 }); G.village()"); await pg.wait_for_timeout(700)
+        calm = await pg.evaluate("(() => { const b = CTX.yard.all.find(a => a.bo); return [CTX.yard.still, b.x, b.y, document.querySelector('.wish').hidden]; })()")
+        check(f"làng {size[0]}x{size[1]}: Bô tự đi chơi, chạm đâu chạy tới đó, chạm bạn thì chơi cùng, đói thì đứng giữa sân", seen[0] > 15 and seen[1] > 10 and not seen[2] and near < 4 and friend and calm == [True, 50, 80, False] and not pg.errs, f"{seen} {near:.1f} {friend} {calm} {pg.errs}")
+        await pg.context.close()
+    pg = await fresh(browser, url, {"needAt": 9e15})
+    await pg.emulate_media(reduced_motion="reduce"); await pg.evaluate("G.village()")
+    a = await pg.evaluate("CTX.yard.all.map(a => a.x)"); await pg.wait_for_timeout(1500)
+    check("làng: máy bật giảm chuyển động thì không ai tự đi", a == await pg.evaluate("CTX.yard.all.map(a => a.x)") and not pg.errs, str(pg.errs))
+    await pg.context.close()
+
+
+async def slips(browser, url):
+    """Nhảy mây, nối đúng: chạm sai không thua, sai thì mây tan hoặc hình đúng sáng lên, vẫn tới đích nhưng ít sao hơn."""
+    for name, cls in (("sky", ".jump-cloud:not(.perch):not(.poof)"), ("match", ".tie-low:not(.tied)")):
+        pg = await fresh(browser, url, {}, (390, 844))
+        await pg.evaluate("n => void G.play(n)", name)
+        await pg.evaluate("""c => { let was = null, n = 0; window.HINTS = 0; window.T = setInterval(() => { const p = CTX.probe && CTX.probe(); if (!p || !p.want) return; const all = [...document.querySelectorAll(c)], en = b => b.getAttribute('aria-label');
+            if (was !== p.want) { was = p.want; n = 0; } if (document.querySelector('.hint')) HINTS++;
+            const b = n < 2 && all.find(b => en(b) !== p.want) || all.find(b => en(b) === p.want); n++; if (b) b.click(); }, 60); }""", cls)
+        try:
+            await pg.wait_for_selector(".finish", timeout=50000)
+        except Exception:
+            check(f"{name}: chạm sai", False, f"kẹt {pg.errs}"); continue
+        s = await pg.evaluate("JSON.parse(localStorage.bibo)")
+        check(f"{name}: chạm sai vẫn tới đích, được chỉ hình đúng, không lên cấp", await pg.evaluate("HINTS") > 0 and s["levels"].get(name, 1) == 1 and s["rice"] > 200 and not pg.errs, f"{s['levels']} {pg.errs}")
+        await pg.context.close()
 
 
 async def village(browser, url):
@@ -364,7 +420,7 @@ async def village(browser, url):
     check("chợ: vào được từ thanh dưới và từ ô đếm lúa", a == 1 and await pg.locator(".market").count() == 1)
     await buy("wear", "blue"); await buy("wear", "hat"); await buy("decor", "cat")
     s = await st()
-    check("chợ: mua khăn, mũ, con mèo; mua đồ làng xong thì về làng", s["scarf"] == "blue" and s["worn"]["head"] == "clothes-hat" and [i["w"] for i in s["items"]] == ["toys-ball", "animals-cat"] and s["rice"] == 200 - 65 and await pg.locator(".village .prop").count() == 2, f"còn {s['rice']}")
+    check("chợ: mua khăn, mũ, con mèo; mua đồ làng xong thì về làng", s["scarf"] == "blue" and s["worn"]["head"] == "clothes-hat" and [i["w"] for i in s["items"]] == ["toys-ball", "animals-cat"] and s["rice"] == 200 - 65 and await pg.locator(".village .prop:not(.pal)").count() == 2, f"còn {s['rice']}")
     await buy("wear", "hat"); s = await st()
     check("chợ: đồ đã mua thì cởi ra, mặc lại không mất lúa", s["worn"]["head"] is None and s["rice"] == 135)
     await buy("land", "beach"); s = await st()
@@ -434,7 +490,7 @@ async def house(browser, url, kind, size):
     missing = [f for f in await pg.evaluate("[...PLAYED]") if f.endswith(".mp3") and not (ROOT / "audio" / f).exists()]
     check(f"nhà: {kind}: mặt Bô đổi đúng, chăm xong thì vòng tròn đầy lại, đủ lần thì Bô lớn và tặng lúa", (kind in face or kind == "bake") and s["love"] == 8 and s["rice"] == r0 - cost + 50 and s["pet"][bar] > 68 and s["needAt"] > 0 and not missing and not pg.errs, f"{face} {s['rice'] - r0} {missing} {pg.errs}")
     await pg.evaluate("clearInterval(window.T); G.village()")
-    check(f"nhà: {kind}: Bô trong làng to hơn trước", await pg.evaluate("UI.look.age === 1 && +document.querySelector('.village > .hero').style.getPropertyValue('--grow') > .8"))
+    check(f"nhà: {kind}: Bô trong làng to hơn trước", await pg.evaluate("UI.look.age === 1 && +document.querySelector('.village .hero').style.getPropertyValue('--grow') > .8"))
     check(f"nhà: {kind}: chăm xong Bô vui lại, chưa đòi gì ngay", await pg.evaluate("document.querySelector('.wish').hidden"))
     await pg.context.close()
 
@@ -529,6 +585,19 @@ async def whole_song(browser, url):
     r = await pg.evaluate("LOG.map(([t, n]) => { const e = SCORE.filter(x => x[1] === n).map(x => x[0] - t).sort((a, b) => Math.abs(a - .35) - Math.abs(b - .35))[0]; return e; })")
     rice = int((await pg.inner_text(".prize b")).strip("+"))
     check("hát cả bài: phím sáng trước tiếng hát khoảng 1/3 giây, khớp suốt bài, có lúa", len(r) >= 15 and min(r) > .1 and max(r) < .55 and rice >= 5 + 3 + 4 and not pg.errs, f"{len(r)} phím, lệch {min(r, default=0):.2f} tới {max(r, default=0):.2f} giây, +{rice} lúa {pg.errs}")
+    # Tốc độ thật: đúng file nhanh, phím sáng vẫn khớp, bấm đúng thì ba sao; đang hát mà đổi tốc độ thì hát lại từ đầu bằng tốc độ mới.
+    await pg.evaluate("""() => { const S = BIBO_EXTRA.songs.find(s => s.id === 'row'), beat = S.faster[1]; LOG.length = SCORE.length = 0; let t = 4 * beat;
+        for (const l of S.lines) { l.notes.forEach((k, i) => { SCORE.push([t, k]); t += l.beats[i] * beat; }); t += (l.rest || 0) * beat; } void Games.song(G, S, true, 1); }""")
+    try:
+        await pg.wait_for_function("AUDIOS[0].src.includes('sing-row-2') && AUDIOS[0].currentTime > .3", timeout=15000)
+        await pg.evaluate("document.querySelectorAll('.paces .pace-btn')[2].click(); LOG.length = 0")
+        await pg.wait_for_function("AUDIOS[0].src.includes('sing-row-3') && AUDIOS[0].currentTime > .3", timeout=15000)
+        await pg.wait_for_selector(".finish", timeout=40000)
+    except Exception:
+        return check("hát nhanh: tiếng thật", False, "không xong " + await pg.evaluate("AUDIOS[0].src") + str(pg.errs))
+    r = await pg.evaluate("LOG.map(([t, n]) => SCORE.filter(x => x[1] === n).map(x => x[0] - t).sort((a, b) => Math.abs(a - .25) - Math.abs(b - .25))[0])")
+    beats = await pg.evaluate("G.state.beats")
+    check("hát nhanh: đổi tốc độ giữa bài, phím sáng khớp tiếng hát, ba sao", len(r) >= 12 and min(r) > .05 and max(r) < .55 and beats == {"row-0": 3, "row-2": 3} and not pg.errs, f"{len(r)} phím, lệch {min(r, default=0):.2f} tới {max(r, default=0):.2f} giây, {beats} {pg.errs}")
     await ctx.close()
 
 
@@ -595,15 +664,18 @@ async def main():
                 "night1": games(b, file, "night", 1, (390, 844)), "night7": games(b, file, "night", 7, (844, 390)),
                 **{f"trace{l}": games(b, file, "trace", l, s) for l, s in ((1, (390, 844)), (2, (1180, 820)), (3, (844, 390)), (4, (390, 844)), (5, (390, 844)), (6, (1180, 820)), (7, (390, 844)), (8, (390, 844)), (9, (390, 844)), (10, (390, 844)))},
                 **{f"paint{l}": games(b, file, "paint", l, (390, 844)) for l in range(1, 7)},
-                "hero1": games(b, file, "hero", 1, (390, 844)), "hero3": games(b, file, "hero", 3, (844, 390)), "hero8": games(b, file, "hero", 8, (1180, 820)), "hero-slow": hero_slow(b, file), "hero-teach": hero_teach(b, file),
+                "hero1": games(b, file, "hero", 1, (390, 844)), "hero3": games(b, file, "hero", 3, (844, 390)), "hero8": games(b, file, "hero", 8, (1180, 820)), "hero-slow": hero_slow(b, file), "hero-teach": hero_teach(b, file), "sums-teach": hero_teach(b, file, "sums"),
+                **{f"{g}{l}": games(b, file, g, l, s) for g in ("sky", "match", "sums") for l, s in ((1, (390, 844)), (3, (1180, 820)), (6, (844, 390)))}, "slips": slips(b, file), "yard": yard(b, file),
                 "maze1": games(b, file, "maze", 1, (390, 844)), "maze9": games(b, file, "maze", 9, (1180, 820)),
                 **{f"song{l}": games(b, file, "song", l, (390, 844)) for l in range(1, 7)},
                 **{f"house-{k}": house(b, file, k, s) for k, s in (("hungry", (390, 844)), ("thirsty", (390, 844)), ("bored", (1180, 820)), ("potty", (1180, 820)), ("dirty", (390, 844)), ("sleepy", (844, 390)), ("bake", (390, 844)))},
-                **{f"teach-{k}": teach(b, file, k, s) for k, s in zip(TEACH, ((820, 1180), (390, 844), (844, 390), (820, 1180), (390, 844), (844, 390), (390, 844)))},
+                **{f"teach-{k}": teach(b, file, k, s) for k, s in zip(TEACH, ((820, 1180), (390, 844), (844, 390), (820, 1180), (390, 844), (844, 390), (390, 844), (844, 390), (820, 1180)))},
                 "lanes": lanes(b, file), "pets": pets(b, file), "kids": kids(b, file), "earn": earn(b, file), "whole": whole_song(b, file),
                 "back": back(b, file), "two": two_orders(b, file), "sound": real_sound(b, file), "journey": journey(b, file),
                 "stories": stories(b, file), "village": village(b, file), "ai": ai(b, base)}
-        if len(sys.argv) > 1:
+        if len(sys.argv) > 1 and "/" not in sys.argv[1]:
+            jobs = {k: v for k, v in jobs.items() if k in sys.argv[1:] or v.close()}
+        elif len(sys.argv) > 1:
             part, total = map(int, sys.argv[1].split("/"))
             jobs = {k: v for i, (k, v) in enumerate(jobs.items()) if i % total == part - 1 or v.close()}
         gate = asyncio.Semaphore(8 if len(sys.argv) < 2 else 5)  # mở quá nhiều tab cùng lúc thì trình duyệt chậm, kết quả sai
