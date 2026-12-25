@@ -24,7 +24,7 @@
         free.map(id => h("button.me-pic" + (id === now ? ".on" : ""), { "aria-label": "Chọn hình này", "data-face": id, onclick: () => { choose(id, root.Kids.tone(me)); } }, pic(id))),
         shut.map(id => h("button.me-pic.shut", { "aria-label": "Nhân vật chưa có. Xem ở chợ", "data-face": id, onclick: () => { fx("tap"); app.market("cast"); } }, pic(id), pic("ui-lock", ".me-lock"))))),
     { play: true, place: { id: "me", open: again } });
-    if (!quiet) talk(200, "vi-myface");
+    if (!quiet) talk(200, ...root.Guide.tell(app, "myface"));
   }
 
   root.Me = { open };

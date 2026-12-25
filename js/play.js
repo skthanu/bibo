@@ -2,6 +2,7 @@
 (function (root) {
   const { h, pic, shuffle, icon } = root.UI;
   const { talk, fx, wait } = root.Sound;
+  const { open, again } = root.Guide;
   const pick = list => list[Math.floor(Math.random() * list.length)];
   const praise = () => pick(["line-yes", "line-great", "line-welldone", "line-wonderful"]);
 
@@ -55,7 +56,7 @@
             if (o !== w) {
               fx("wrong"); pulse(b, "shake");
               if (tries >= 2) buttons.find(x => x.word === w).classList.add("hint");
-              ask(o.id, 350);
+              ask(o.id, 350, ...again(tries));
               return;
             }
             over = true;
@@ -72,9 +73,9 @@
       });
       stage(ctx, text, h("div.plates.n" + buttons.length, {}, buttons));
       ctx.again = () => { if (!over) ask(); };
-      ask(300);
+      ask(300, ...open(ctx, "find"));
       const right = buttons.find(b => b.word === w);
-      root.Guide.first(ctx.app, ctx, "find", () => over ? [] : [{ vi: "find", say: ["vi-find", 200, clip], el: right, act: () => right.click() }]);
+      root.Guide.first(ctx.app, ctx, "find", () => over ? [] : [{ vi: "find", then: [clip], el: right, act: () => right.click() }]);
     });
   }
 
@@ -206,7 +207,7 @@
       // Chờ quả đầu tiên bay lên tới giữa màn hình rồi mới chỉ.
       if (!ctx.app.state.told.bubbles) wait(2300).then(() => {
         const b = [...sky.children].find(x => x.word === target() && !x.dead);
-        if (ctx.alive && b) root.Guide.first(ctx.app, ctx, "bubbles", () => [{ vi: "bubbles", say: ["vi-bubbles", 200, target().id], el: b, act: () => b.hit() }]);
+        if (ctx.alive && b) root.Guide.first(ctx.app, ctx, "bubbles", () => [{ vi: "bubbles", then: [target().id], el: b, act: () => b.hit() }]);
       });
     });
   }

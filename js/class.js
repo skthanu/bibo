@@ -97,7 +97,7 @@
     if (aloud) talk("unit-" + u.id);
     // Chưa tới lượt: nói cho bé biết phải làm gì trước, và cho chỗ đó nảy lên.
     function hold(wait) {
-      fx("wrong"); talk(wait === "cards" ? "vi-cardsfirst" : "vi-talkfirst");
+      fx("wrong"); talk(...root.Guide.tell(app, wait === "cards" ? "cardsfirst" : "talkfirst"));
       const el = document.querySelector(wait === "cards" ? ".station" : ".speech.beckon") || document.querySelector(".speech");
       el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.remove("bounce"); void el.offsetWidth; el.classList.add("bounce");
     }

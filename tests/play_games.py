@@ -228,15 +228,15 @@ async def teach(browser, url, name, size):
     await pg.evaluate("n => { void G.play(n === 'song' ? 'maze' : n); if (n === 'song') void Games.song(G, BIBO_EXTRA.songs[1]); }", name)
     said, stuck = [], True
     for _ in range(TEACH[name]):
-        await pg.wait_for_function("t => { const w = document.querySelector('.coach-words'); return w && w.textContent && !t.includes(w.textContent); }", arg=said, timeout=15000)
-        said.append(await pg.inner_text(".coach-words"))
+        await pg.wait_for_function("t => { const c = document.querySelector('.coach'); return c && c.dataset.step && !t.includes(c.dataset.step); }", arg=said, timeout=15000)
+        said.append(await pg.evaluate("document.querySelector('.coach').dataset.step"))
         if not await pg.locator(".coach.act").count():
             continue  # bước chỉ để xem thì tự qua
         await pg.wait_for_timeout(500)  # chờ khung sáng trượt tới nơi
         r = await pg.evaluate("(() => { const h = document.querySelector('.coach-hole').getBoundingClientRect(); return [h.x, h.y, h.right, h.bottom]; })()")
         # chạm ra ngoài khung sáng thì vẫn ở bước đó
         await pg.mouse.click(3 if r[0] > 40 else size[0] - 3, 3); await pg.wait_for_timeout(120)
-        stuck = stuck and await pg.evaluate("t => document.querySelector('.coach-words') && document.querySelector('.coach-words').textContent === t", said[-1])
+        stuck = stuck and await pg.evaluate("t => !!document.querySelector('.coach') && document.querySelector('.coach').dataset.step === t", said[-1])
         await pg.mouse.click((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
     try:
         await pg.wait_for_function("k => !document.querySelector('.coach') && G.state.told[k]", arg=name, timeout=6000)
@@ -252,6 +252,88 @@ async def teach(browser, url, name, size):
     once = name == "song" or await pg.locator(".coach").count() == 0
     check(f"chỉ cách chơi {name}: {TEACH[name]} bước, chạm sai chưa qua, lần sau không lặp, nút ? chỉ lại", stuck and once and not missing and not pg.errs, f"{stuck} {once} {missing} {pg.errs}")
     await pg.context.close()
+
+
+async def words(browser, url):
+    """Lời dặn nói tiếng nào: 3–4 tuổi lần đầu Anh rồi Việt, sau chỉ còn Anh; 5–6 tuổi Anh trước, để yên hoặc bấm ? mới có Việt; trò luật dài và bài khóa có Việt; bố mẹ tắt thì không còn tiếng Việt."""
+    heard = lambda pg: pg.evaluate("[...PLAYED].map(f => f.replace('.mp3', ''))")
+    vi = lambda fs: [f for f in fs if f.startswith("vi-")]
+    none = {"petgoal": 1, "house": 1, "yard": 1}
+    seen = "(() => { const w = document.querySelector('.coach-words'); return w ? w.innerText : ''; })()"
+
+    async def start(pg, js):
+        await pg.evaluate("PLAYED.clear()"); await pg.evaluate("void " + js)
+
+    async def little():
+        pg = await fresh(browser, url, {"years": 3, "told": none})
+        await start(pg, "G.play('sky')"); await pg.wait_for_selector(".coach.act"); await pg.wait_for_timeout(250)
+        a, text = await heard(pg), await pg.evaluate(seen)
+        ok = "line-listentap" in a and "vi-sky" in a and a.index("line-listentap") < a.index("vi-sky") and "Listen and tap!" in text and "Bé nghe từ" in text and not await pg.locator(".coach .help-btn:visible").count()
+        await pg.evaluate("document.querySelector('.coach').click()"); await pg.wait_for_function("!document.querySelector('.coach')")
+        await start(pg, "G.play('sky')"); await pg.wait_for_function("CTX.probe().want"); await pg.wait_for_timeout(250); b = await heard(pg)
+        await pg.evaluate("[...document.querySelectorAll('.jump-cloud:not(.perch)')].find(b => b.word.en !== CTX.probe().want).click()"); await pg.wait_for_timeout(250); c = await heard(pg)
+        check("lời dặn 3–4 tuổi: lần đầu Anh rồi Việt, lần sau chỉ còn câu tiếng Anh, chọn sai có Try again", ok and "line-listentap" in b and not vi(b) and "line-tryagain" not in b and "line-tryagain" in c and not pg.errs, f"{a} | {b} | {pg.errs}")
+        # Bé đã được chỉ trò này từ bản cũ: câu lệnh lạ thì kèm nghĩa đúng một lần, trò khác dùng lại câu đó thì thôi.
+        await pg.evaluate("G.state.told = { petgoal: 1, house: 1, yard: 1, sky: 1, run: 1 }; G.save()"); await start(pg, "G.play('sky')"); await pg.wait_for_function("CTX.probe().want"); d = await heard(pg)
+        await start(pg, "G.play('run')"); await pg.wait_for_function("CTX.probe().want != null"); e = await heard(pg)
+        check("lời dặn 3–4 tuổi: câu lệnh lạ kèm nghĩa một lần rồi thôi", vi(d) == ["vi-sky"] and "line-listentap" in e and not vi(e) and not pg.errs, f"{d} | {e}")
+        await pg.context.close()
+
+    async def big():
+        pg = await fresh(browser, url, {"told": none})
+        await start(pg, "G.play('sky')"); await pg.wait_for_selector(".coach.act"); await pg.wait_for_timeout(120)
+        a, text = await heard(pg), await pg.evaluate(seen)
+        r = await pg.evaluate("(() => { const r = document.querySelector('.coach .help-btn').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+        await pg.mouse.click(*r); await pg.wait_for_timeout(250); b, more = await heard(pg), await pg.evaluate(seen)
+        check("lời dặn 5–6 tuổi: tiếng Anh trước, bấm ? mới có tiếng Việt, vẫn ở bước đó", "line-listentap" in a and not vi(a) and "Bé" not in text and "vi-sky" in b and "Bé nghe từ" in more and await pg.locator(".coach.act").count() == 1 and not pg.errs, f"{a} | {b} | {text!r} {pg.errs}")
+        await pg.evaluate("G.state.told = { petgoal: 1, house: 1, yard: 1 }; G.save()"); await start(pg, "G.play('sky')"); await pg.wait_for_selector(".coach.act")
+        try:
+            await pg.wait_for_function("PLAYED.has('vi-sky.mp3')", timeout=8000); idle = True
+        except Exception:
+            idle = False
+        check("lời dặn 5–6 tuổi: để yên thì tự nói tiếng Việt", idle and "Bé nghe từ" in await pg.evaluate(seen))
+        await start(pg, "ClassGames.search(G, Class.UNITS[1], Class.STATIONS.find(s => s.id === 'search'))"); await pg.wait_for_selector(".coach"); await pg.wait_for_timeout(250); c = await heard(pg)
+        check("lời dặn 5–6 tuổi: trò luật dài lần đầu có cả hai thứ tiếng", "vi-search1" in c and not pg.errs, str(c))
+        await pg.context.close()
+
+    async def demo():
+        """Trò chỉ làm mẫu (tô chữ): xem xong có Your turn; ngồi yên 12 giây thì chỉ lại kèm tiếng Việt."""
+        pg = await fresh(browser, url, {"told": none})
+        await start(pg, "G.play('trace')"); await pg.wait_for_selector(".coach"); await pg.wait_for_function("!document.querySelector('.coach')"); await pg.wait_for_timeout(300); a = await heard(pg)
+        try:
+            await pg.wait_for_function("PLAYED.has('vi-trace.mp3')", timeout=16000); late = True
+        except Exception:
+            late = False
+        check("lời dặn: làm mẫu xong nói Your turn, bé ngồi yên thì chỉ lại bằng tiếng Việt", "line-movefinger" in a and "line-yourturn" in a and not vi(a) and late and not pg.errs, f"{a} {late} {pg.errs}")
+        await pg.context.close()
+
+    async def off():
+        pg = await fresh(browser, url, {"years": 3, "told": {"petgoal": 1}, "rice": 2})
+        # Bài còn khóa: mặc định luôn nói tiếng Việt, kể cả khi đã nghe nhiều lần.
+        await pg.evaluate("G.state.lessons = { 'animals-0': 1 }"); lock = []
+        for _ in range(2):
+            await start(pg, "G.play('hero')"); await pg.wait_for_timeout(200); lock.append(await heard(pg))
+        await pg.evaluate("G.parents(); document.querySelector('.switch[data-key=guide]').click()"); saved = await pg.evaluate("JSON.parse(localStorage.bibo).settings.guide")
+        await start(pg, "G.play('hero')"); await pg.wait_for_timeout(200); a = await heard(pg)
+        await pg.evaluate("for (const k of Path.road(3)) G.state.lessons[k] = 1")
+        await start(pg, "G.play('sky')"); await pg.wait_for_selector(".coach.act"); await pg.wait_for_timeout(1500); b, text = await heard(pg), await pg.evaluate(seen)
+        await pg.evaluate("document.querySelector('.coach').click()"); await start(pg, "G.house()"); await pg.wait_for_selector(".coach"); await pg.wait_for_timeout(2500); c = await heard(pg)
+        await start(pg, "G.rice({ view: 'food' })"); await pg.wait_for_timeout(200); d, rice = await heard(pg), await pg.inner_text(".earn-say")
+        for js in ("G.market('cast')", "G.market('pets')", "G.me()", "G.songs()"):
+            await pg.evaluate("void " + js); await pg.wait_for_timeout(200)
+        every = a + b + c + d + await heard(pg)
+        check("lời dặn: bài khóa luôn nói tiếng Việt; bố mẹ tắt thì không còn câu tiếng Việt nào", all(vi(x) == ["vi-locked"] for x in lock) and saved is False and "line-learnfirst" in a and "line-listentap" in b and text.strip() == "Listen and tap!" and "line-baby" in c and "rice" in rice and not vi(every) and not pg.errs, f"{lock} {saved} {vi(every)} {text!r} {rice!r} {pg.errs}")
+        await pg.context.close()
+
+    lost = [k for k in (await table(browser, url)) if not (ROOT / "audio" / f"line-{k}.mp3").exists()]
+    check("lời dặn: câu lệnh nào cũng có tiếng", not lost, str(lost))
+    await asyncio.gather(little(), big(), demo(), off())
+
+
+async def table(browser, url):
+    pg = await browser.new_page(); await pg.goto(url)
+    keys = await pg.evaluate("[...new Set([...Object.values(BIBO_EXTRA.cue), 'needrice', 'yourturn', 'tryagain'])]"); await pg.close()
+    return keys
 
 
 async def lanes(browser, url):
@@ -670,7 +752,7 @@ async def main():
                 **{f"song{l}": games(b, file, "song", l, (390, 844)) for l in range(1, 7)},
                 **{f"house-{k}": house(b, file, k, s) for k, s in (("hungry", (390, 844)), ("thirsty", (390, 844)), ("bored", (1180, 820)), ("potty", (1180, 820)), ("dirty", (390, 844)), ("sleepy", (844, 390)), ("bake", (390, 844)))},
                 **{f"teach-{k}": teach(b, file, k, s) for k, s in zip(TEACH, ((820, 1180), (390, 844), (844, 390), (820, 1180), (390, 844), (844, 390), (390, 844), (844, 390), (820, 1180)))},
-                "lanes": lanes(b, file), "pets": pets(b, file), "kids": kids(b, file), "earn": earn(b, file), "whole": whole_song(b, file),
+                "words": words(b, file), "lanes": lanes(b, file), "pets": pets(b, file), "kids": kids(b, file), "earn": earn(b, file), "whole": whole_song(b, file),
                 "back": back(b, file), "two": two_orders(b, file), "sound": real_sound(b, file), "journey": journey(b, file),
                 "stories": stories(b, file), "village": village(b, file), "ai": ai(b, base)}
         if len(sys.argv) > 1 and "/" not in sys.argv[1]:

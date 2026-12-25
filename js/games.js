@@ -170,7 +170,7 @@
       bits = bits.filter(b => b.a > 0);
       draw();
       const goal = objs.find(o => o.kind === "pic" && o.w === target && !o.done);
-      if (!taught && goal && goal.z < .17) { taught = true; ctx.help().then(() => { if (ctx.alive) { app.state.told.run = 1; app.save(); } }); }
+      if (!taught && goal && goal.z < .17) { taught = true; ctx.coach().then(() => { if (ctx.alive) { app.state.told.run = 1; app.save(); } }); }
       const show = lost && goal && goal.z < .72 && goal.lane !== lane && !ctx.teaching;
       helper.hidden = !show;
       if (show) helper.style.left = px(goal.lane, 1) + "px";
@@ -264,9 +264,9 @@
     const column = l => { const r = canvas.getBoundingClientRect(), o = objs.find(o => o.kind === "pic" && o.lane === l && !o.done), k = o ? near(o.z) : 1, w = laneW(), edge = side => [px(l, 1) + side * w * .46, px(l, k) + side * w * k * .46]; return { left: r.left + Math.min(...edge(-1)), right: r.left + Math.max(...edge(1)), top: r.top + py(k) - w * k * .95, bottom: r.top + deckTop + deck.offsetHeight }; };
     root.Guide.first(app, ctx, "run", () => {
       const o = objs.find(o => o.kind === "pic" && o.w === target && !o.done);
-      return o ? [{ vi: "run3", say: ["vi-run3", 200, target.id], el: () => column(o.lane), act: () => { steer(o.lane); call(); } }]
+      return o ? [{ vi: "run3", then: [target.id], el: () => column(o.lane), act: () => { steer(o.lane); call(); } }]
         : [{ vi: "run1", el: pads[2], act: () => steer(1) }, { vi: "run2", el: pads[0], act: () => steer(-1) }];
-    }).then(() => { if (!taught && ctx.alive) { delete app.state.told.run; app.save(); } return ctx.alive && talk("line-run", 200); }).then(() => { if (ctx.alive) spawnGate(); });
+    }).then(() => { if (!taught && ctx.alive) { delete app.state.told.run; app.save(); } return ctx.alive && talk("line-run", 200, ...root.Guide.open(ctx, "run", "run3")); }).then(() => { if (ctx.alive) spawnGate(); });
     requestAnimationFrame(frame);
     return ctx;
   }
@@ -288,7 +288,7 @@
     const order = w => w.want ? w.id + "-want" : w.id + "-say";
     const wanted = questions(app, goods, COUNT * most), guests = shuffle(GUESTS).slice(0, COUNT);
     ctx.probe = () => ({ need: ctx.need ? ctx.need.map(w => w.en) : [] });
-    await talk("line-shop", 200);
+    await talk("line-shop", 200, ...root.Guide.open(ctx, "shop", "shop1"));
     for (let c = 0; c < COUNT && ctx.alive; c++) {
       const n = most === 1 ? 1 : clamp(1 + (c % most), 1, most);
       const need = [];
@@ -319,10 +319,10 @@
             if (slips === 1) app.heard(need[0].id, false);
             fx("wrong"); rehit(b, "shake"); rehit(guest, "no");
             if (slips >= 2) buttons.find(x => x.word === need[0]).classList.add("hint");
-            talk(w.id, 250, order(need[0]));
+            talk(w.id, 250, ...root.Guide.again(slips), order(need[0]));
           }
         };
-        root.Guide.first(app, ctx, "shop", () => { const b = onPick && need.length && buttons.find(x => x.word === need[0]); return b ? [{ vi: "shop1", say: ["vi-shop1", 250, order(need[0])], el: guest }, { vi: "shop2", say: ["vi-shop2", 200, order(need[0])], el: b, act: () => b.click() }] : []; });
+        root.Guide.first(app, ctx, "shop", () => { const b = onPick && need.length && buttons.find(x => x.word === need[0]); return b ? [{ vi: "shop1", then: [order(need[0])], el: guest }, { vi: "shop2", then: [order(need[0])], el: b, act: () => b.click() }] : []; });
       });
       onPick = null; ask = null;
       if (!ctx.alive) return;
@@ -373,7 +373,7 @@
     let clean = 0;
     const targets = hidden.slice(0, ROUNDS);
     ctx.probe = () => ({ want: ctx.want });
-    await talk("line-night", 200);
+    await talk("line-night", 200, ...root.Guide.open(ctx, "night", "night1"));
     for (let k = 0; k < targets.length && ctx.alive; k++) {
       const w = targets[k];
       let slips = 0;
@@ -388,12 +388,12 @@
           if (slips === 1) app.heard(w.id, false);
           fx("wrong"); rehit(b, "shake");
           if (slips >= 3) things.find(x => x.word === w).classList.add("glow");
-          talk(b.word.id, 250, w.id + "-ask");
+          talk(b.word.id, 250, ...root.Guide.again(slips), w.id + "-ask");
         };
         const goal = things.find(x => x.word === w), lamp = (x, y) => aim({ clientX: x, clientY: y });
         root.Guide.first(app, ctx, "night", () => onTap ? [
           { vi: "night1", el: field, track: t => { const x = innerWidth * (.5 + .34 * Math.sin(t * 1.5)), y = innerHeight * (.55 + .16 * Math.sin(t * 2.3)); lamp(x, y); return [x, y]; } },
-          { vi: "night2", say: ["vi-night2", 200, w.id], el: () => { const r = goal.getBoundingClientRect(); lamp(r.left + r.width / 2, r.top + r.height / 2); return goal; }, act: () => onTap && onTap(goal) }] : []);
+          { vi: "night2", then: [w.id], el: () => { const r = goal.getBoundingClientRect(); lamp(r.left + r.width / 2, r.top + r.height / 2); return goal; }, act: () => onTap && onTap(goal) }] : []);
       });
       onTap = null; ctx.want = null;
       if (!ctx.alive) return;

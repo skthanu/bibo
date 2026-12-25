@@ -65,7 +65,7 @@
           if (!o.ok) {
             fx("wrong"); rehit(b, "shake"); b.disabled = true;
             if (tries >= 2) R.hint(btns.find(x => x.ok));
-            talk(...(o.clip ? [o.clip, 350] : []), ...(q.retry || q.say));
+            talk(...(o.clip ? [o.clip, 350] : []), ...root.Guide.again(tries), ...(q.retry || q.say));
             return;
           }
           over = true; fx("right");

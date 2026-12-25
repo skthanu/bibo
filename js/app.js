@@ -2,6 +2,7 @@
 (function (root) {
   const { h, pic, tint, shuffle, calf, icon, shade } = root.UI;
   const { talk, fx, stop, unlock, wait } = root.Sound;
+  const { tell } = root.Guide;
   const P = root.Progress, Play = root.Play, DATA = root.BIBO_DATA, Path = root.Path;
   const app = document.getElementById("app");
 
@@ -54,7 +55,7 @@
     document.body.classList.remove("talking");
     app.replaceChildren(el);
     scrollTo(0, 0);
-    ctx = { alive: true, root: el, settings: state.settings, lines: DATA.lines };
+    ctx = { alive: true, root: el, settings: state.settings, lines: DATA.lines, told: state.told, cued: new Set(), little: age() === 3 }; // told, cued: lời dặn bé đã nghe, câu lệnh đã nói trong màn này (xem guide.js)
     return ctx;
   }
 
@@ -146,7 +147,7 @@
     async locked(id) {
       const c = ctx, f = feature(id);
       fx("wrong");
-      if (await talk(f.story ? "vi-lockstory" : f.care ? "vi-lockcare" : "vi-locked", 200) && c.alive) map();
+      if (await talk(...tell(game, f.story ? "lockstory" : f.care ? "lockcare" : "locked"), 200) && c.alive) map();
     },
     me: () => root.Me.open(game),
     // Bé vừa nói một từ hay một câu: nhớ ngày nói, cất bản thu (nếu có) vào ngăn của đúng bé này.
@@ -225,7 +226,7 @@
         !tired && shop && h("button.tool.big" + (root.Market.goalReady(game) ? ".beckon" : ""), { "aria-label": "Đi chợ tiêu lúa", onclick: () => { fx("tap"); game.market(); } }, pic("ui-market")),
         h("button.go", { "aria-label": "Đi tiếp", onclick: () => { fx("tap"); tired ? sleepy() : care.back ? home(care.back) : back(); } }, icon("next")))), { play: true });
     fx("star");
-    talk(400, name && up ? "line-levelup" : "line-finish", ...(care.back ? [300, "vi-enough"] : !tired && more && more.say ? [300, more.say] : []));
+    talk(400, name && up ? "line-levelup" : "line-finish", ...(care.back ? [300, ...tell(game, "enough")] : !tired && more && more.say ? [300, ...tell(game, more.say)] : []));
   }
 
   const confetti = () => Array.from({ length: 26 }, (_, i) => h("i", {
@@ -250,7 +251,7 @@
       const b = h("button.lesson" + (isNext ? ".next" : "") + (done ? ".done" : "") + (open ? "" : ".shut"),
         { "data-key": key, "aria-label": `Bài ${n + 1}, ${t.vi}${done ? ", đã học" : open ? "" : ", chưa mở"}`, onclick: () => {
           if (open) { fx("tap"); return startLesson(key); }
-          fx("wrong"); talk("vi-locklesson");
+          fx("wrong"); talk(...tell(game, "locklesson"));
           if (here) { here.scrollIntoView({ block: "center", behavior: "smooth" }); const go = here.querySelector(".lesson"); go.classList.remove("bounce"); void go.offsetWidth; go.classList.add("bounce"); }
         } },
         pic(words[0].id), done ? pic("ui-star", ".badge") : !open && pic("ui-lock", ".badge"));
@@ -320,7 +321,7 @@
   // Trò "Bé nói": nói theo Bô, trước là từ cần luyện, rồi tới từ chưa nói hoặc lâu chưa nói.
   root.Games.say = () => {
     const drill = toDrill(3), rest = game.pool().filter(w => !drill.includes(w)).sort((a, b) => (state.said[a.id] || 0) - (state.said[b.id] || 0)), words = [...drill, ...rest].slice(0, game.little ? 4 : 6);
-    const opening = state.told.say ? null : "vi-say"; state.told.say = 1;
+    const opening = state.told.say ? null : tell(game, "say"); state.told.say = 1;
     run("#7ED9C3", words.map(w => c => Play.speak(c, w)), words, () => { game.win({ game: "say", rice: words.length * 3, up: true, color: "#7ED9C3", again: () => game.play("say") }); return null; }, opening);
   };
 
@@ -331,7 +332,7 @@
     const steps = words.map(w => c => Play.find(c, w, options(w, game.little ? 3 : 4)));
     if (words.length >= 3) steps.splice(4, 0, c => Play.pairs(c, words.slice(0, 4)));
     steps.push(c => Play.speak(c, words[0]));
-    run(topicOf[words[0].id].color, steps, words, () => [], "line-review");
+    run(topicOf[words[0].id].color, steps, words, () => [], ["line-review"]);
   }
 
   async function run(color, steps, words, onDone, opening) {
@@ -349,7 +350,7 @@
       answered: (id, right) => { P.answer(state, id, right, today()); save(); },
       cheer: () => { guide.classList.remove("jump"); void guide.offsetWidth; guide.classList.add("jump"); },
     });
-    if (opening) { await talk(opening, 200); if (!c.alive) return; }
+    if (opening) { await talk(...opening, 200); if (!c.alive) return; }
     let k = 0, leave = null;
     c.back = () => { if (k === 0 || !leave) return false; leave("back"); return true; };
     while (k < steps.length) {
@@ -392,7 +393,7 @@
       box.classList.add("opened");
       box.parentNode.append(h("div.confetti", { "aria-hidden": "true" }, confetti()));
       go.hidden = false;
-      const home = [...(opened.length ? [300, opened.some(id => feature(id).care) ? "vi-opencare" : "vi-opened"] : []), ...(care.back ? [300, "vi-enough"] : [])];
+      const home = [...(opened.length ? [300, ...tell(game, opened.some(id => feature(id).care) ? "opencare" : "opened")] : []), ...(care.back ? [300, ...tell(game, "enough")] : [])];
       if (opened.length) won.replaceWith(h("div.unlocked", {}, h("p", {}, "Mở được rồi!"), opened.slice(0, 3).map((id, i) => { const f = feature(id); return h("button.new-card", { "aria-label": f.vi, style: { "--i": i }, onclick: () => { fx("star"); tired ? sleepy() : f.go(); } }, pic(f.icon), h("b", {}, f.vi)); })));
       present ? talk(300, present.id, 250, present.id + "-say", ...home) : talk(300, "line-finish", ...home);
     } }, pic("ui-gift"));

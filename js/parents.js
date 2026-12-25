@@ -116,7 +116,8 @@
         toggle("record", "Thu giọng bé", "Bé nói xong được nghe lại giọng mình, bản thu cất trên máy này để bố mẹ nghe ở mục \"Giọng của bé\". Trong nhà Bô có thêm micro để Bô nhại lại lời bé, phần đó không cất lại. Không có gì gửi đi đâu.",
           !root.Sound.canRecord() && "Trình duyệt này không thu được giọng. Bé vẫn nói theo bình thường."),
         age > 3 && toggle("hard", "Bài nâng cao trong hành trình", "Hành trình mỗi ngày dùng bài của Lớp học, các trò chơi hỏi từ khó trước. Tự bật khi bé làm xong bài đầu tiên ở Lớp học."),
-        toggle("vi", "Hiện nghĩa tiếng Việt", "Chữ nhỏ dưới từ mới, để người lớn đi cùng bé."),
+        toggle("vi", "Hiện nghĩa tiếng Việt", "Chữ nhỏ dưới từ mới, và lời kể tiếng Việt khi nghe chuyện lần đầu."),
+        toggle("guide", "Lời dặn tiếng Việt", "Bô dặn cách chơi bằng tiếng Việt khi bé cần. Tắt thì Bô chỉ dặn bằng tiếng Anh. Muốn bé nghe 100% tiếng Anh thì tắt cả hai mục này."),
         toggle("music", "Nhạc nền", "Nhạc nhẹ ở làng và trong trò chơi, tự nhỏ lại khi có tiếng đọc."),
         toggle("slow", "Đọc chậm hơn", "Dành cho bé mới làm quen."),
         wipe),
@@ -126,6 +127,8 @@
         h("p", {}, "Nút đỏ ở giữa màn hình làng dẫn bé đi hết hành trình của ngày: một bài học, hai trò chơi, một chuyện hoặc trò tô màu, ca hát, đều dùng từ bé đã học, cuối cùng là mở kho báu. Đi hết khoảng 15 phút, mai có hành trình mới."),
         h("p", {}, "Các trò chơi cũng hỏi lại từ tới hạn. Lúa kiếm được tiêu ở chợ (nhân vật cho Bô biến thành, đồ cho làng, đồ cho Bô mặc, nhà mới, vùng đất mới) và trong nhà Bô (cho ăn, làm bánh). Lúa không mua được bằng tiền thật."),
         h("p", {}, "Nghé Bô lúc thì đói, lúc buồn ngủ, mắc vệ sinh hay lấm bẩn. Bé nhìn mặt, nghe Bô nói rồi chăm Bô, nhờ đó quen với câu tiếng Anh sinh hoạt hằng ngày. Bé học từ nào rồi thì Bô mới đòi món đó, việc đó. Bô không ốm, không giận khi bé vắng nhà."),
+        h("p", {}, age > 3 ? "Vào trò mới, Bô dặn bằng một câu tiếng Anh ngắn kèm bàn tay chỉ. Bé để yên một lúc hoặc bấm nút ? thì mới có tiếng Việt. Trò luật dài thì lần đầu vẫn dặn cả hai thứ tiếng." : "Vào trò mới, Bô dặn bằng một câu tiếng Anh ngắn rồi tới tiếng Việt, kèm bàn tay chỉ. Các lần sau chỉ còn câu tiếng Anh; bé quên thì bấm nút ? để nghe lại tiếng Việt."),
+        h("p", {}, "Bô dùng đi dùng lại khoảng mười câu lệnh, bố mẹ nói với bé hằng ngày thì bé càng mau thuộc: Listen! Tap here! Listen and tap! Find it! Choose one! Count and tap! Move your finger! Your turn! Try again!"),
         h("p", {}, "Chuyện nghe lần đầu có kèm tiếng Việt, nghe lại thì chỉ còn tiếng Anh; bé quên thì bấm lá cờ để nghe nghĩa. Bài hát có ba tốc độ: rùa, thỏ, tên lửa. Bé được hai sao trở lên thì nên thử tốc độ kế tiếp."),
         h("p", {}, "Mỗi ngày một bài mới rồi chơi tùy thích trong giờ cho phép là đủ. Tiến độ chỉ lưu trên máy này, trong trình duyệt này.")));
   }

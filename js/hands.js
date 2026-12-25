@@ -138,7 +138,7 @@
     things.forEach(g => g.addEventListener("click", () => onPaint && onPaint(g)));
     const fill = (g, c) => { g.style.setProperty("--fill", root.Village.SCARF[c]); g.classList.add("wet"); g.classList.remove("hint"); fx("pop"); };
     top.steps(0, things.length);
-    await talk("line-paint", 200);
+    await talk("line-paint", 200, ...root.Guide.open(ctx, "paint", "paint1"));
     let clean = 0, last = null;
     const order = shuffle(things);
     for (let n = 0; n < order.length && ctx.alive; n++) {
@@ -158,10 +158,10 @@
           if (slips === 1) { app.heard(id, x === g); app.heard("colors-" + c, brush === c); }
           fx("wrong");
           if (slips >= 2) { g.classList.add("hint"); buttons.find(b => b.color === c).classList.add("hint"); }
-          talk(x !== g ? x.dataset.id : "colors-" + brush, 250, "paint-" + id, 60, "colors-" + c);
+          talk(x !== g ? x.dataset.id : "colors-" + brush, 250, ...root.Guide.again(slips), "paint-" + id, 60, "colors-" + c);
         };
         const pot = buttons.find(b => b.color === c);
-        root.Guide.first(app, ctx, "paint", () => want ? [{ vi: "paint1", say: ["vi-paint1", 200, "paint-" + id, 60, "colors-" + c], el: pot, act: () => pot.click() }, { vi: "paint2", el: g, act: () => onPaint && onPaint(g) }] : []);
+        root.Guide.first(app, ctx, "paint", () => want ? [{ vi: "paint1", then: ["paint-" + id, 60, "colors-" + c], el: pot, act: () => pot.click() }, { vi: "paint2", el: g, act: () => onPaint && onPaint(g) }] : []);
       });
       onPaint = null; want = null;
       if (!ctx.alive) return;
@@ -213,7 +213,7 @@
     call.hidden = true;
     top.steps(0, MAPS * FIND);
     const pool = app.pool(null, ["numbers", "colors"]), line = questions(app, pool, pool.length);
-    await talk("line-maze", 200);
+    await talk("line-maze", 200, ...root.Guide.open(ctx, "maze"));
     for (let m = 0; m < MAPS && ctx.alive; m++) {
       let ends = [];
       for (let t = 0; t < 300 && ends.length < things; t++) { open = carve(cols, rows); ends = open.map((s, i) => i && s.size === 1 ? i : 0).filter(Boolean); }
@@ -281,7 +281,7 @@
             if (slips === 1) app.heard(w.id, false);
             fx("wrong"); rehit(it.el, "shake");
             if (slips >= 2) items.find(i => i.w === w).el.classList.add("hint");
-            talk(it.w.id, 250, w.id + "-ask");
+            talk(it.w.id, 250, ...root.Guide.again(slips), w.id + "-ask");
           };
           const line = route(open, at, items.find(i => i.w === w).cell).slice(0, 5);
           root.Guide.first(app, ctx, "maze", () => reach ? [{ vi: "maze", el: board, track: t => {
@@ -446,7 +446,7 @@
     app.state.sung[S.id] = 1;
     app.state.beats[key] = Math.max(app.state.beats[key] || 0, stars);
     app.win({ game: "song", rice: top.total() + 5 + pace * 3, up: S === due, stars, again: () => song(app, S, true, pace), color: "#B3A6FF",
-      more: pace < 2 && { pic: PACES[pace + 1].pic, label: "Hát nhanh hơn", beckon: dare, say: dare && "vi-faster", go: () => song(app, S, true, pace + 1) } });
+      more: pace < 2 && { pic: PACES[pace + 1].pic, label: "Hát nhanh hơn", beckon: dare, say: dare && "faster", go: () => song(app, S, true, pace + 1) } });
   }
 
   // Danh sách bài hát: tập từng câu, hoặc hát luôn cả bài.

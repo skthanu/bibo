@@ -3,6 +3,7 @@
 (function (root) {
   const { h, pic, calf, icon, shuffle } = root.UI;
   const { talk, fx, wait } = root.Sound;
+  const { open, again } = root.Guide;
   const { head, questions, praise, rehit, digit, few, sum, around, NUMS } = root.Games.tools;
   const PASS = ["nature-sun", "treasure-butterfly", "vehicles-plane", "nature-rainbow", "toys-balloon", "nature-moon", "nature-star", "treasure-rocket"];
 
@@ -28,7 +29,7 @@
       return { w, opts: shuffle([w, ...others.slice(0, MANY - 1)]), cue: full ? w.id + "-ask" : w.id, face: [full ? w.ask : w.en], draw: x => pic(x.id) };
     }
 
-    await talk("line-up", 200);
+    await talk("line-up", 200, ...open(ctx, "sky"));
     for (let at = 0; at < GOAL && ctx.alive; at++) {
       const q = quest(at);
       word.lastChild.replaceChildren(...q.face); word.hidden = false;
@@ -48,11 +49,11 @@
           slipped++;
           if (left > 0) lives.children[--left].classList.add("lost");
           if (slips >= 2 || MANY === 2) right.classList.add("hint");
-          talk(b.word.id, 250, q.cue);
+          talk(b.word.id, 250, ...again(slips), q.cue);
         };
         clouds.forEach(b => b.addEventListener("click", () => go(b)));
         call();
-        root.Guide.first(app, ctx, "sky", () => want === q.w ? [{ vi: "sky", say: ["vi-sky", 200, q.cue], el: right, act: () => go(right) }] : []);
+        root.Guide.first(app, ctx, "sky", () => want === q.w ? [{ vi: "sky", then: [q.cue], el: right, act: () => go(right) }] : []);
         (async () => { while (ctx.alive && want === q.w) { await wait(9000); if (ctx.alive && want === q.w && !ctx.teaching) call(); } })(); // bé để yên thì nhắc lại
       });
       if (!ctx.alive) return;
@@ -125,15 +126,15 @@
       const lows = shuffle(set).map(w => h("button.tie-low" + (count ? ".group" : ""), { "aria-label": w.en, onclick: e => answer(w, e.currentTarget) }, count ? few(NUMS.indexOf(w) + 1, thing) : pic(w.id)));
       const low = w => lows.find(b => b.getAttribute("aria-label") === w.en);
       above.replaceChildren(...tops); below.replaceChildren(...lows);
-      const ask = () => talk(now.id);
-      function choose(w) { if (now !== w) slips = 0; now = w; tops.forEach((b, i) => b.classList.toggle("on", set[i] === w)); lows.forEach(b => b.classList.remove("hint")); ask(); }
+      const ask = (...lead) => talk(...lead, now.id);
+      function choose(w, ...lead) { if (now !== w) slips = 0; now = w; tops.forEach((b, i) => b.classList.toggle("on", set[i] === w)); lows.forEach(b => b.classList.remove("hint")); ask(...lead); }
       function answer(w, b) {
         if (!now || tied.has(w)) return;
         if (w !== now) {
           fx("wrong"); rehit(b, "shake"); slipped++;
           if (!slips++) app.heard(now.id, false);
           if (slips >= 2) low(now).classList.add("hint");
-          return talk(w.id, 250, now.id);
+          return talk(w.id, 250, ...again(slips), now.id);
         }
         const i = set.indexOf(w);
         tied.add(w); fx("right"); b.classList.remove("hint"); b.classList.add("tied"); b.style.setProperty("--c", HUES[i]); tops[i].classList.add("tied");
@@ -146,9 +147,9 @@
         if (next) setTimeout(() => { if (ctx.alive && !now && !tied.has(next)) choose(next); }, 2600); // tiếng bị ngắt thì vẫn sang câu kế
         else setTimeout(finish, 4000);
       }
-      choose(set[0]);
+      choose(set[0], ...(count ? open(ctx, "matchnum") : []));
       const key = count ? "matchnum" : "match";
-      root.Guide.first(app, ctx, key, () => now ? [{ vi: key, say: ["vi-" + key, 200, now.id], el: low(now), act: () => answer(now, low(now)) }] : []);
+      root.Guide.first(app, ctx, key, () => now ? [{ vi: key, then: [now.id], el: low(now), act: () => answer(now, low(now)) }] : []);
       (async () => { let was = null; while (ctx.alive && tied.size < N) { was = now; await wait(9000); if (ctx.alive && now && now === was && !ctx.teaching) ask(); } })();
       await over;
       await wait(500);

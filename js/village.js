@@ -79,7 +79,7 @@
       const card = h("button.praise", { "aria-label": "Bố mẹ khen bé. Chạm để đóng", onclick: () => { fx("tap"); card.remove(); } }, h("span.praise-card", {}, pic("ui-heart"),
         h("span.praise-words", {}, praised.slice(-6).map(k => pic(app.wordOf[k] ? k : "ui-talk"))), h("span.prize.small", {}, pic("ui-rice"), h("b", {}, "+" + bonus))));
       ctx.root.append(card); fx("star");
-      setTimeout(() => { if (ctx.alive) talk("vi-praised"); }, 400);
+      setTimeout(() => { if (ctx.alive) talk(...root.Guide.tell(app, "praised")); }, 400);
     }
     seat.append(bubble, ...(s.told.house ? [] : [h("span.show-way", { "aria-hidden": "true" }, pic("ui-point"))]));
 
@@ -178,7 +178,7 @@
     // Lần đầu làng có Bô đi lại: đợi Bô chào xong rồi mách bé cách rủ Bô chơi.
     if (!s.told.yard && s.told.house) (async () => {
       do await wait(1500); while (ctx.alive && document.body.classList.contains("talking"));
-      if (ctx.alive && !document.hidden && !s.told.yard) { s.told.yard = 1; app.save(); talk("vi-yard"); }
+      if (ctx.alive && !document.hidden && !s.told.yard) { s.told.yard = 1; app.save(); talk(...root.Guide.tell(app, "yard")); }
     })();
 
     return ctx;

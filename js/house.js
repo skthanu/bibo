@@ -142,7 +142,7 @@
       for (const a of [now, old, now]) { if (!ctx.alive) return; one.replaceChildren(mate(kind, "happy", a)); one.style.setProperty("--grow", Pet.SIZE[a]); fx("flip"); await wait(260); }
       show.classList.add("big"); fx("star");
       app.dress(); pay(-Pet.giftOf(m)); draw(); mood("happy");
-      await talk(200, "line-grow", 250, m.kind ? "vi-petgrow" : "vi-grow", 500);
+      await talk(200, "line-grow", 250, ...root.Guide.tell(app, m.kind ? "petgrow" : "grow"), 500);
       show.remove();
     }
 
@@ -411,9 +411,9 @@
     }
 
     // Lần đầu vào nhà: chỉ cho bé cách nuôi Bô và lúa để làm gì. Thú cưng mới về thì chào bé.
-    const hello = m.kind ? !m.met && [{ el: hero, say: ["line-newpet", 250, "vi-petnew"], vi: "petnew" }]
-      : view && !s.told.house && [{ el: grown, say: ["line-baby", 250, "vi-care"], vi: "care" }, { el: bars, vi: "bars" }, { el: money, vi: "rice" }, room === "kitchen" && { el: panel, vi: "feed" }];
-    if (!n0) talk("line-house", ...(view ? [] : [250, "vi-nocare"]));
+    const hello = m.kind ? !m.met && [{ el: hero, vi: "petnew" }]
+      : view && !s.told.house && [{ el: grown, vi: "care" }, { el: bars, vi: "bars" }, { el: money, vi: "rice" }, room === "kitchen" && { el: panel, vi: "feed" }];
+    if (!n0) talk("line-house", ...(view ? [] : [250, ...root.Guide.tell(app, "nocare")]));
     home();
     if (hello) {
       busy = true;

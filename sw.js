@@ -3,7 +3,7 @@
 self.window = self;
 importScripts("js/data.js", "js/extra-data.js", "js/class-data.js");
 
-const CACHE = "bibo-15";
+const CACHE = "bibo-16";
 const D = self.BIBO_DATA, X = self.BIBO_EXTRA, U = self.BIBO_CLASS.units;
 const words = D.topics.flatMap(t => t.lessons.flat());
 const FILES = [

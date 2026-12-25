@@ -806,6 +806,7 @@ img { display: block; user-select: none; -webkit-user-drag: none; }
 .teaching .bubble { animation-play-state: paused; }
 @keyframes poke { to { transform: translateY(-.7rem); } }
 .coach-words { position: absolute; left: 50%; width: min(90vw, 34rem); z-index: 3; padding: .8rem 1.2rem; transform: translateX(-50%); background: #fff; border-radius: 1.4rem; font: 700 clamp(1.1rem, 3.4vmin, 1.5rem)/1.4 Andika, sans-serif; text-align: center; text-wrap: balance; }
+.coach-words { display: flex; align-items: center; justify-content: center; gap: .9rem; } .coach-words b { display: block; color: var(--red); font: 800 1.35em/1.2 Grandstander, sans-serif; } .coach-words b:only-child { font-size: 1.6em; } .coach-words .help-btn { box-shadow: 0 0 0 .2rem #e6eaf5; }
 .show-way { position: absolute; z-index: 95; left: 50%; width: 4.6rem; margin-left: calc(min(12vw, 9 * var(--vh)) + 2.4rem); bottom: calc(15 * var(--vh) + 24 * var(--vh) * var(--bo, 1) - 3.6rem); pointer-events: none; } .show-way img { width: 100%; animation: poke .8s ease-in-out infinite alternate; }
 .wish[hidden] + .show-way { display: none; }
 .earn { min-height: 100vh; background: #dff3c4; display: flex; flex-direction: column; } .earn > * { width: 100%; max-width: 62rem; margin-left: auto; margin-right: auto; } .earn h1 { font-size: 2.6rem; font-weight: 900; line-height: 1; padding-top: .5rem; }

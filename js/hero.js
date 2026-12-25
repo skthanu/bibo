@@ -182,13 +182,13 @@
             if (slips === 1) app.heard(w.id, false);
             fx("wrong"); rehit(b, "shake"); flash(foe, "laugh", 700);
             if (slips >= 2) orbs.find(o => o.word === w).classList.add("hint");
-            talk(x.id, 250, cue);
+            talk(x.id, 250, ...root.Guide.again(slips), cue);
           } }, draw(x));
           b.word = x; return b;
         });
         deck.replaceChildren(...orbs);
-        call();
-        root.Guide.first(app, ctx, key, () => phase === "ask" && target === w ? [{ vi: key, say: ["vi-" + key, 200, cue], el: orbs.find(o => o.word === w), act: () => yes(orbs.find(o => o.word === w)) }] : []);
+        talk(...root.Guide.open(ctx, key), cue);
+        root.Guide.first(app, ctx, key, () => phase === "ask" && target === w ? [{ vi: key, then: [cue], el: orbs.find(o => o.word === w), act: () => yes(orbs.find(o => o.word === w)) }] : []);
         (async () => { while (ctx.alive && phase === "ask" && target === w) { await wait(9000); if (ctx.alive && phase === "ask" && target === w && !ctx.teaching) call(); } })(); // bé để yên thì nhắc lại
       }));
       phase = ""; call = null; word.hidden = true;

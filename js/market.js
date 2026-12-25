@@ -84,9 +84,9 @@
         ids.length ? h("div.wares", {}, ids.map(id => { const it = info(app, id), mine = it.kind === "pet" && s.pets.find(p => p.kind === id.slice(5)), b = h("button.ware" + (it.on ? ".on" : "") + (!it.own && s.rice < it.price ? ".poor" : ""), { "aria-label": name(app, id), onclick: () => buy(id, b) }, pic(id, "", mine ? root.Pet.age(mine) : 0), h("span", {}, it.on || (it.own && it.kind === "pet") ? pic("ui-star") : it.own ? "" : !it.price ? pic("ui-gift") : [pic("ui-rice"), it.price])); return b; }))
           : h("p", {}, "Học xong bài đầu tiên, bé sẽ có đồ để xây làng."))),
     { play: true, place: { id: "market", open: () => open(app, tab, true) } });
-    if (tab === "cast" && !quiet && freeCast(s)) talk(200, "vi-castgift");
-    else if (tab === "cast" && !quiet) talk(200, "vi-cast");
-    else if (tab === "pets" && !s.told.pets) { s.told.pets = 1; app.save(); talk(200, "vi-pets"); }
+    if (tab === "cast" && !quiet && freeCast(s)) talk(200, ...root.Guide.tell(app, "castgift"));
+    else if (tab === "cast" && !quiet) talk(200, ...root.Guide.tell(app, "cast"));
+    else if (tab === "pets" && !s.told.pets) { s.told.pets = 1; app.save(); talk(200, ...root.Guide.tell(app, "pets")); }
     else if (!quiet) talk("line-market");
   }
 

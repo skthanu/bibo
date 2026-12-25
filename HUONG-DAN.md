@@ -28,13 +28,24 @@ Khi đó có thể "Thêm vào màn hình chính" và chơi được cả lúc m
 - **"Đã học" nghĩa là** học xong cả bài dạy từ đó (từ của Lớp học: xem hết bộ thẻ từ). Bé biết sẵn rồi thì vào góc Bố mẹ, mục "Lộ trình học", bấm "Bé đã biết".
 - Thứ tự bài và luật mở nằm hết ở `js/path.js`.
 
+## Lời dặn: tiếng Anh trước, tiếng Việt khi cần
+
+Nội dung học luôn là tiếng Anh. Tiếng Việt chỉ để bé hiểu cách chơi, và rút dần.
+
+- **Khoảng mười câu lệnh ngắn dùng chung cho mọi trò**: Listen! Tap here! Listen and tap! Find it! Listen and match! Choose one! Count and tap! Move your finger! Tap, tap, tap! Your turn! Try again! ("Try again!" chỉ nói ở lần chọn sai đầu tiên của mỗi câu hỏi.)
+- **Bé 3–4 tuổi**: lần đầu vào trò nghe câu tiếng Anh rồi lời dặn tiếng Việt, có bàn tay chỉ. Các lần sau chỉ còn câu tiếng Anh ở đầu ván. Câu lệnh nào bé chưa từng nghe kèm nghĩa thì kèm nghĩa một lần.
+- **Bé 5–6 tuổi**: nghe tiếng Anh kèm bàn tay chỉ trước; để yên 5 giây hoặc bấm nút **?** mới có tiếng Việt. Trò chỉ làm mẫu (tô chữ, mê cung…) thì xem xong mà 12 giây chưa chạm gì là chỉ lại bằng tiếng Việt. Trò luật dài (danh sách `LONG` trong `js/guide.js`) thì lần đầu có cả hai thứ tiếng.
+- **Luôn nói tiếng Việt**: bài còn khóa, hết lúa, lời khen của bố mẹ (danh sách `ALWAYS`), và góc Bố mẹ.
+- **Tắt hẳn**: góc Bố mẹ, "Lời dặn tiếng Việt". Khi đó mọi lời dặn, kể cả lúc bài còn khóa, chỉ còn tiếng Anh. "Hiện nghĩa tiếng Việt" là nút riêng, cho nghĩa của từ và lời kể chuyện. Chữ trên nút (Học, Trò chơi, Chợ…) vẫn là tiếng Việt.
+- **Thêm lời dặn mới**: viết câu tiếng Việt ở mục "guide", chọn câu tiếng Anh đi cùng ở mục "cue" (tên một câu trong "lines") của `js/extra-data.js`. Trong trò dùng `Guide.first` để chỉ lần đầu, `Guide.open` cho câu lệnh đầu ván, `Guide.again` khi chọn sai, `Guide.tell` cho lời nhắn ngoài lúc chơi; đừng gọi thẳng `talk("vi-…")`, vì sẽ không theo nút tắt của bố mẹ. Kiểm bằng `python tests/play_games.py words`.
+
 ## Trong app có gì
 
 - **Làng của Bô** (màn hình chính): con vật, cây, xe bé mua về đặt ở đây, kéo đi đâu cũng được, kéo xuống thanh dưới là trả lại lấy lúa. Bô, thú cưng, con vật và một, hai nhân vật tới chơi tự đi lại, ôm nhau, đuổi bắt, đá bóng, nhảy múa, rồng rắn. Chạm vào bãi cỏ thì Bô chạy tới đó, chạm vào bạn nào thì Bô tới chơi với bạn đó. Khi Bô cần gì thì Bô đứng giữa sân chờ bé.
 - **Nhà của Bô** (chạm vào ngôi nhà hoặc bong bóng cạnh đầu Bô): nuôi Bô như nuôi thú. Sáu vòng tròn ở dưới (ăn, uống, vệ sinh, tắm, ngủ, chơi) vơi dần khi bé chơi; vòng nào dưới một nửa là Bô đòi, nhìn mặt là biết. Bé phải nghe hiểu tiếng Anh mới chăm đúng: đưa đúng món, cọ đúng chỗ, ném đúng quả bóng. Đói nhiều thì phải ăn mấy món mới no. Ăn 8 lúa, uống 5, tắm 6, làm bánh 15; vệ sinh, ngủ, chơi thì không mất lúa.
 - **Bô lớn lên**: năm nấc, từ nghé con mặc bỉm tới trâu lớn sừng dài đeo chuông, sau 8, 25, 60 và 120 lần chăm. Mỗi lần lớn được tặng 50 lúa. Bé nghỉ mấy hôm thì Bô chỉ đói và nhớ bé, không ốm, không bé lại. Mức vơi, giá và số lần chăm chỉnh ở đầu `js/pet.js`.
 - **Thú cưng** (Chợ, mục "Thú cưng"): cún, mèo, thỏ, lợn, gấu trúc, rồng, giá 60 tới 250 lúa. Mua về thì đi quanh làng, có đủ sáu vòng tròn, nét mặt và phòng chăm như Bô, nhưng vơi chậm bằng nửa. Năm cấp, lên cấp sau 5, 15, 35 và 70 lần chăm, mỗi lần tặng 30 lúa. Trong nhà có cột ảnh nhỏ bên trái để đổi con đang chăm, chấm đỏ là con đang cần. Bé mới chơi thì cún con là món để dành đầu tiên.
-- **Chỉ cách chơi**: lần đầu vào mỗi trò, màn hình tối lại, bàn tay chỉ đúng chỗ và có giọng tiếng Việt; bé tự chạm đúng thì mới đi tiếp. Nút **?** ở đầu trò chơi chỉ lại. Các bước nằm ngay trong từng trò (`Guide.first`), câu dặn ở mục "guide" của `js/extra-data.js`.
+- **Chỉ cách chơi**: lần đầu vào mỗi trò, màn hình tối lại, bàn tay chỉ đúng chỗ và Bô dặn cách chơi (tiếng nào thì xem mục Lời dặn ở trên); bé tự chạm đúng thì mới đi tiếp. Nút **?** ở đầu trò chơi chỉ lại. Các bước nằm ngay trong từng trò (`Guide.first`), câu dặn ở mục "guide" của `js/extra-data.js`.
 - **Kiếm lúa** (chạm ô lúa có dấu +, hoặc tự hiện khi hết lúa): chỉ cho bé bốn cách kiếm lúa và lúa dùng để làm gì, có lời dặn tiếng Việt. Kiếm xong thì đưa bé về đúng chỗ đang chăm dở.
 - **Chợ** (thanh dưới, hoặc chạm vào ô đếm lúa): nơi tiêu lúa. Có đồ cho làng (từ bé đã học), đồ cho Bô mặc, nhà mới, vùng đất mới. Món chưa đủ lúa thì thành món để dành, thanh màu cam cho thấy còn thiếu bao nhiêu.
 - **Nút đỏ ở giữa** (hành trình hôm nay): dẫn bé đi 5 chặng: bài học, hai trò nghe hiểu khác nhau, một món nhẹ nhàng (chuyện, tô màu, hát hoặc tô chữ, thay nhau), rồi mở rương kho báu. Mỗi ngày một hành trình mới, mỗi rương một kho báu chưa có (15 món, xem ở đầu sổ sticker).
@@ -81,7 +92,7 @@ Vào góc **Bố mẹ**, mục "Nhờ AI soạn chuyện mới", gõ ý tưởng
 | `js/cast.js`, `js/me.js` | Nhân vật Bô biến thành; trang bé chọn hình |
 | `js/yard.js` | Bô và các bạn đi lại, chơi với nhau trong làng |
 | `js/sky.js` | Nhảy mây, Nối đúng |
-| `js/guide.js` | Bàn tay chỉ cách chơi lần đầu |
+| `js/guide.js` | Bàn tay chỉ cách chơi lần đầu; luật lời dặn nói tiếng Anh hay tiếng Việt |
 | `js/journey.js` | Hành trình hôm nay, phòng trò chơi |
 | `js/kids.js` | Hồ sơ từng bé |
 | `js/games.js`, `js/hands.js`, `js/stories.js` | Chạy, bán hàng, tìm đêm; tô chữ, tô màu, mê cung, đàn hát; đọc chuyện |
